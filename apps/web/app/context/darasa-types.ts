@@ -210,5 +210,6 @@ export interface DarasaContextValue {
 		flagId: string,
 		resolution: AnomalyResolution,
 	) => Promise<void>;
+	upsertPlace: (place: PlaceWithMetrics) => void;
 	resetPrototypeData: () => Promise<void>;
 }

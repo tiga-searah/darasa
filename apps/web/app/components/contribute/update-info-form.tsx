@@ -20,6 +20,7 @@ import { Textarea } from "~/components/ui/textarea";
 import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { readImageFiles } from "~/data/contribute";
+import { ApiClientError } from "~/lib/api-client";
 import type { CulinaryPlace } from "~/lib/types";
 import {
 	formatWhatsappAfter62,
@@ -48,8 +49,8 @@ interface UpdateInfoFormProps {
 			>
 		>,
 		note?: string,
-	) => void;
-	onAddPhoto: (placeId: string, photoUrl: string) => void;
+	) => Promise<void> | void;
+	onAddPhoto: (placeId: string, photoUrl: string) => Promise<void> | void;
 	onRequestAddNewPlace: (prefillName: string) => void;
 }
 
@@ -164,7 +165,7 @@ export function UpdateInfoForm({
 		if (selectedPlace) syncFormFromPlace(selectedPlace);
 	};
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		if (!selectedPlace) return;
 		if (!hasAnyChange) {
@@ -214,41 +215,49 @@ export function UpdateInfoForm({
 			}
 		}
 
-		if (hasInfoChanges) {
-			onSuggestUpdate(
-				selectedPlace.id,
-				{
-					address: address.trim() || selectedPlace.address,
-					openingHours: nextOpeningHours,
-					priceRange: nextPriceRange,
-					phone: nextPhone,
-					description: description.trim() || selectedPlace.description,
-				},
-				note,
+		try {
+			if (hasInfoChanges) {
+				await onSuggestUpdate(
+					selectedPlace.id,
+					{
+						address: address.trim() || selectedPlace.address,
+						openingHours: nextOpeningHours,
+						priceRange: nextPriceRange,
+						phone: nextPhone,
+						description: description.trim() || selectedPlace.description,
+					},
+					note,
+				);
+			}
+
+			const addedPhotoCount = queuedPhotos.length;
+			for (const url of queuedPhotos) {
+				await onAddPhoto(selectedPlace.id, url);
+			}
+
+			const message =
+				hasInfoChanges && addedPhotoCount > 0
+					? `Pembaruan info dan ${addedPhotoCount} foto untuk "${selectedPlace.name}" telah disimpan.`
+					: addedPhotoCount > 0
+						? `${addedPhotoCount} foto baru berhasil ditambahkan ke "${selectedPlace.name}".`
+						: `Pembaruan informasi "${selectedPlace.name}" telah disimpan.`;
+
+			setNote("");
+			setQueuedPhotos([]);
+			setPhotoError(null);
+			setError(null);
+			setSavedSummary({
+				name: selectedPlace.name,
+				slug: selectedPlace.slug,
+				message,
+			});
+		} catch (err) {
+			setError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal menyimpan pembaruan informasi. Silakan coba lagi.",
 			);
 		}
-
-		const addedPhotoCount = queuedPhotos.length;
-		for (const url of queuedPhotos) {
-			onAddPhoto(selectedPlace.id, url);
-		}
-
-		const message =
-			hasInfoChanges && addedPhotoCount > 0
-				? `Pembaruan info dan ${addedPhotoCount} foto untuk "${selectedPlace.name}" telah disimpan.`
-				: addedPhotoCount > 0
-					? `${addedPhotoCount} foto baru berhasil ditambahkan ke "${selectedPlace.name}".`
-					: `Pembaruan informasi "${selectedPlace.name}" telah disimpan.`;
-
-		setNote("");
-		setQueuedPhotos([]);
-		setPhotoError(null);
-		setError(null);
-		setSavedSummary({
-			name: selectedPlace.name,
-			slug: selectedPlace.slug,
-			message,
-		});
 	};
 
 	return (

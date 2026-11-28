@@ -12,6 +12,7 @@ import { AdminPlacesTab } from "~/components/admin/admin-places-tab";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useDarasa } from "~/context/darasa-store";
+import { ApiClientError } from "~/lib/api-client";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/admin";
 
@@ -37,6 +38,7 @@ export default function AdminVerificationPage() {
 		resolveAnomalyFlag,
 		switchDemoAccount,
 		resetPrototypeData,
+		notify,
 	} = useDarasa();
 
 	const [activeTab, setActiveTab] = useState<"claims" | "places" | "anomalies">(
@@ -172,20 +174,56 @@ export default function AdminVerificationPage() {
 				</TabsList>
 
 				<TabsContent value="claims">
-					<AdminClaimsTab claims={claims} onReviewClaim={reviewClaim} />
+					<AdminClaimsTab
+						claims={claims}
+						onReviewClaim={async (claimId, decision, adminNote) => {
+							try {
+								await reviewClaim(claimId, decision, adminNote);
+							} catch (err) {
+								notify(
+									err instanceof ApiClientError
+										? err.message
+										: "Gagal memproses keputusan klaim.",
+									"info",
+								);
+							}
+						}}
+					/>
 				</TabsContent>
 
 				<TabsContent value="places">
 					<AdminPlacesTab
 						places={places}
-						onSetPlaceVerification={setPlaceVerification}
+						onSetPlaceVerification={async (placeId, status, approvePending) => {
+							try {
+								await setPlaceVerification(placeId, status, approvePending);
+							} catch (err) {
+								notify(
+									err instanceof ApiClientError
+										? err.message
+										: "Gagal memperbarui verifikasi tempat.",
+									"info",
+								);
+							}
+						}}
 					/>
 				</TabsContent>
 
 				<TabsContent value="anomalies">
 					<AdminAnomaliesTab
 						anomalies={anomalies}
-						onResolveAnomaly={resolveAnomalyFlag}
+						onResolveAnomaly={async (flagId, resolution) => {
+							try {
+								await resolveAnomalyFlag(flagId, resolution);
+							} catch (err) {
+								notify(
+									err instanceof ApiClientError
+										? err.message
+										: "Gagal memperbarui status anomali.",
+									"info",
+								);
+							}
+						}}
 					/>
 				</TabsContent>
 			</Tabs>

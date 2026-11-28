@@ -16,6 +16,7 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
+import { ApiClientError } from "~/lib/api-client";
 import {
 	formatWhatsappAfter62,
 	toStoredWhatsappNumber,
@@ -31,7 +32,7 @@ interface OwnerProfileFormProps {
 		priceRange: string;
 		phone: string;
 		description: string;
-	}) => void;
+	}) => Promise<void> | void;
 }
 
 export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
@@ -73,7 +74,7 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 		setFormError(null);
 	}, [place]);
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		if (name.trim().length < 3) {
 			setFormError("Nama usaha minimal 3 karakter.");
@@ -109,18 +110,27 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 		}
 
 		setFormError(null);
+		setSavedNotice(null);
 		setHoursError(null);
 		setPriceError(null);
 		setPhoneError(null);
-		onSave({
-			name: name.trim(),
-			address: address.trim(),
-			openingHours: hoursCheck.formatted,
-			priceRange: priceCheck.formatted,
-			phone: storedPhone,
-			description: description.trim(),
-		});
-		setSavedNotice("Informasi profil usaha berhasil diperbarui.");
+		try {
+			await onSave({
+				name: name.trim(),
+				address: address.trim(),
+				openingHours: hoursCheck.formatted,
+				priceRange: priceCheck.formatted,
+				phone: storedPhone,
+				description: description.trim(),
+			});
+			setSavedNotice("Informasi profil usaha berhasil diperbarui.");
+		} catch (err) {
+			setFormError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal memperbarui profil usaha. Silakan coba lagi.",
+			);
+		}
 	};
 
 	return (

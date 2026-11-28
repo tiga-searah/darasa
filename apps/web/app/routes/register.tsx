@@ -37,9 +37,9 @@ export default function RegisterPage() {
 	const passwordId = useId();
 	const errorId = useId();
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
-		const res = registerAccount(name, email, password);
+		const res = await registerAccount(name, email, password);
 		if (!res.ok) {
 			setErrorMsg(res.error);
 			return;

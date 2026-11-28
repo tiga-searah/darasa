@@ -19,6 +19,7 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import { useDarasa } from "~/context/darasa-store";
+import { ApiClientError } from "~/lib/api-client";
 import { DEFAULT_PLACES_PAGE_SIZE, paginateItems } from "~/lib/pagination";
 import type { ClaimStatus } from "~/lib/types";
 import { toStoredWhatsappNumber, validateWhatsappNumber } from "~/lib/whatsapp";
@@ -93,7 +94,7 @@ export default function ClaimBusinessPage() {
 		[myClaims, claimsPage],
 	);
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		if (!targetPlace || targetPlace.ownerId) {
 			setFormError(
@@ -122,26 +123,34 @@ export default function ClaimBusinessPage() {
 			return;
 		}
 
-		submitClaim({
-			placeId: targetPlace.id,
-			businessRole,
-			whatsappNumber: fullWhatsapp,
-			evidenceSummary,
-			evidenceFileName,
-			evidenceFileUrl,
-		});
+		try {
+			await submitClaim({
+				placeId: targetPlace.id,
+				businessRole,
+				whatsappNumber: fullWhatsapp,
+				evidenceSummary,
+				evidenceFileName,
+				evidenceFileUrl,
+			});
 
-		setFormError(null);
-		setWhatsappError(null);
-		setFileError(null);
-		setWhatsappSuffix("");
-		setEvidenceSummary("");
-		setEvidenceFileName("");
-		setEvidenceFileUrl("");
-		setClaimsPage(1);
-		setSubmittedNotice(
-			`Pengajuan klaim untuk "${targetPlace.name}" beserta surat legalitas berhasil dicatat dengan status Menunggu Tinjauan Admin.`,
-		);
+			setFormError(null);
+			setWhatsappError(null);
+			setFileError(null);
+			setWhatsappSuffix("");
+			setEvidenceSummary("");
+			setEvidenceFileName("");
+			setEvidenceFileUrl("");
+			setClaimsPage(1);
+			setSubmittedNotice(
+				`Pengajuan klaim untuk "${targetPlace.name}" beserta surat legalitas berhasil dicatat dengan status Menunggu Tinjauan Admin.`,
+			);
+		} catch (err) {
+			setFormError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal mengirim pengajuan klaim. Silakan coba lagi.",
+			);
+		}
 	};
 
 	const renderClaimFormBody = () => {

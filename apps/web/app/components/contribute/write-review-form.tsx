@@ -6,6 +6,7 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { RATING_LABELS } from "~/data/contribute";
+import { ApiClientError } from "~/lib/api-client";
 import { cn } from "~/lib/utils";
 import { PlacePicker } from "./place-picker";
 
@@ -20,7 +21,7 @@ interface WriteReviewFormProps {
 		placeId: string;
 		rating: number;
 		comment: string;
-	}) => void;
+	}) => Promise<unknown>;
 	onRequestAddNewPlace: (prefillName: string) => void;
 }
 
@@ -65,7 +66,7 @@ export function WriteReviewForm({
 		});
 	};
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		if (!selectedPlace) {
 			setError("Pilih tempat kuliner terlebih dahulu.");
@@ -75,15 +76,23 @@ export function WriteReviewForm({
 			setError("Tulis ulasan minimal 10 karakter agar informatif bagi warga.");
 			return;
 		}
-		onSubmitReview({
-			placeId: selectedPlace.id,
-			rating,
-			comment,
-		});
-		setError(null);
-		setComment("");
-		onChangeRating(5);
-		setSuccessPlace({ name: selectedPlace.name, slug: selectedPlace.slug });
+		try {
+			await onSubmitReview({
+				placeId: selectedPlace.id,
+				rating,
+				comment,
+			});
+			setError(null);
+			setComment("");
+			onChangeRating(5);
+			setSuccessPlace({ name: selectedPlace.name, slug: selectedPlace.slug });
+		} catch (err) {
+			setError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal menerbitkan ulasan. Silakan coba lagi.",
+			);
+		}
 	};
 
 	const displayedRating = hoverRating ?? rating;

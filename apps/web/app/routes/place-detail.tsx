@@ -11,6 +11,8 @@ import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { useDarasa } from "~/context/darasa-store";
 import { INITIAL_PLACES } from "~/data/batang-places";
+import { ApiClientError, api } from "~/lib/api-client";
+import { mapApiPlaceDetail, mapApiReview } from "~/lib/api-mappers";
 import type { Route } from "./+types/place-detail";
 
 function formatSlugTitle(slug?: string): string {
@@ -50,6 +52,8 @@ export default function PlaceDetailPage() {
 		isReviewLiked,
 		toggleReviewLike,
 		getReviewLikeCount,
+		upsertPlace,
+		notify,
 	} = useDarasa();
 	const place = places.find((p) => p.slug === slug);
 	const recordedPlaceIdRef = useRef<string | null>(null);
@@ -57,6 +61,7 @@ export default function PlaceDetailPage() {
 	const [ratingFilter, setRatingFilter] = useState<number | null>(null);
 	const [reviewModalOpen, setReviewModalOpen] = useState(false);
 	const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+	const [detailLoading, setDetailLoading] = useState(false);
 
 	useEffect(() => {
 		if (place) {
@@ -77,7 +82,44 @@ export default function PlaceDetailPage() {
 		recordPlaceView(place.id);
 	}, [hydrated, place?.id, recordPlaceView]);
 
+	useEffect(() => {
+		if (!slug) return;
+		let cancelled = false;
+		setDetailLoading(true);
+
+		(async () => {
+			try {
+				const { data: detail } = await api.places.detail(slug);
+				const { data: apiReviews } = await api.places.reviews(detail.id, {
+					limit: 50,
+				});
+				if (cancelled) return;
+				const mapped = mapApiPlaceDetail(detail, apiReviews.map(mapApiReview));
+				upsertPlace(mapped);
+			} catch {
+				// Keep fallback state if place detail fetch fails or 404s.
+			} finally {
+				if (!cancelled) setDetailLoading(false);
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [slug, upsertPlace]);
+
 	if (!place) {
+		if (!hydrated || detailLoading) {
+			return (
+				<div className="space-y-6 py-8" aria-busy="true">
+					<div className="h-8 w-32 rounded-[8px] bg-muted" />
+					<div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+						<div className="lg:col-span-6 h-80 rounded-[12px] bg-muted" />
+						<div className="lg:col-span-6 h-80 rounded-[12px] bg-muted" />
+					</div>
+				</div>
+			);
+		}
 		return (
 			<div className="py-16 text-center space-y-4">
 				<h1 className="text-2xl font-bold text-foreground">
@@ -170,9 +212,18 @@ export default function PlaceDetailPage() {
 						onToggleReviewLike={toggleReviewLike}
 						currentUserId={currentUser.id}
 						canDeleteAnyReview={currentUser.role === "admin"}
-						onDeleteReview={(reviewId) => {
-							deleteReview(reviewId);
-							setSubmitSuccess(null);
+						onDeleteReview={async (reviewId) => {
+							try {
+								await deleteReview(reviewId);
+								setSubmitSuccess(null);
+							} catch (err) {
+								notify(
+									err instanceof ApiClientError
+										? err.message
+										: "Gagal menghapus ulasan.",
+									"info",
+								);
+							}
 						}}
 					/>
 				</section>
@@ -195,8 +246,8 @@ export default function PlaceDetailPage() {
 				open={reviewModalOpen}
 				placeName={place.name}
 				onOpenChange={setReviewModalOpen}
-				onSubmitReview={({ rating, comment }) => {
-					submitReview({
+				onSubmitReview={async ({ rating, comment }) => {
+					await submitReview({
 						placeId: place.id,
 						rating,
 						comment,
