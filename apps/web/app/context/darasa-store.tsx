@@ -24,6 +24,7 @@ import {
 	mapApiPlaceListItem,
 	mapApiReview,
 	mapApiUserToAccount,
+	toIso,
 } from "~/lib/api-mappers";
 import { uploadMedia } from "~/lib/media-upload";
 import {
@@ -167,7 +168,7 @@ function mapOwnerPlaceFallback(
 		ownerId,
 		submittedByUserId: ownerId,
 		submittedByName: "Pemilik Usaha",
-		createdAt: ownerPlace.createdAt,
+		createdAt: toIso(ownerPlace.createdAt),
 		isPendingModeration: ownerPlace.status === "pending",
 	};
 
@@ -846,7 +847,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					undefined,
 				evidenceFileUrl: evidenceFileUrl || undefined,
 				status: res.data.status,
-				submittedAt: res.data.createdAt,
+				submittedAt: toIso(res.data.createdAt),
 			};
 
 			setState((prev) => ({
@@ -875,7 +876,9 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 								...c,
 								status: res.data.status,
 								adminNote: res.data.decisionNote ?? trimmedNote,
-								reviewedAt: res.data.reviewedAt ?? new Date().toISOString(),
+								reviewedAt: res.data.reviewedAt
+									? toIso(res.data.reviewedAt)
+									: new Date().toISOString(),
 							}
 						: c,
 				),
@@ -994,7 +997,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 													id: res.data.id,
 													authorName: res.data.authorName,
 													message: res.data.body,
-													createdAt: res.data.createdAt,
+													createdAt: toIso(res.data.createdAt),
 												},
 											}
 										: r,

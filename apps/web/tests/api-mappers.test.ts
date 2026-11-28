@@ -9,7 +9,7 @@ import type {
 	ApiPlaceDetail,
 	ApiPlaceListItem,
 	ApiUser,
-} from "./api-client";
+} from "../app/lib/api-client";
 import {
 	formatOpeningHours,
 	mapApiAdminPlace,
@@ -20,7 +20,7 @@ import {
 	mapApiPlaceListItem,
 	mapApiReview,
 	mapApiUserToAccount,
-} from "./api-mappers";
+} from "../app/lib/api-mappers";
 
 describe("formatOpeningHours", () => {
 	it("returns fallback for null, undefined, or empty string", () => {
@@ -74,7 +74,7 @@ describe("mapApiUserToAccount", () => {
 			xpTotal: 145,
 			hasPassword: true,
 			linkedProviders: ["credentials"],
-			createdAt: "2026-11-01T00:00:00Z",
+			createdAt: new Date("2026-11-01T00:00:00Z"),
 		};
 
 		assert.deepEqual(mapApiUserToAccount(apiUser, "p-1"), {
@@ -214,16 +214,16 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 			placeId: "p-1",
 			rating: 5,
 			body: "Mantap!",
-			createdAt: "2026-11-10T08:00:00Z",
-			updatedAt: "2026-11-10T08:00:00Z",
+			createdAt: new Date("2026-11-10T08:00:00Z"),
+			updatedAt: new Date("2026-11-10T08:00:00Z"),
 			user: { id: "u-2", name: "Budi", avatarUrl: null },
 			photos: [{ id: "rp-1", url: "https://cdn.example/rev.jpg" }],
 			ownerReply: {
 				id: "rep-1",
 				authorName: "Bu Darmi",
 				body: "Terima kasih!",
-				createdAt: "2026-11-11T09:00:00Z",
-				updatedAt: "2026-11-11T09:00:00Z",
+				createdAt: new Date("2026-11-11T09:00:00Z"),
+				updatedAt: new Date("2026-11-11T09:00:00Z"),
 			},
 			mine: false,
 			likeCount: 7,
@@ -238,12 +238,12 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 			rating: 5,
 			comment: "Mantap!",
 			photoUrl: "https://cdn.example/rev.jpg",
-			createdAt: "2026-11-10T08:00:00Z",
+			createdAt: "2026-11-10T08:00:00.000Z",
 			ownerReply: {
 				id: "rep-1",
 				authorName: "Bu Darmi",
 				message: "Terima kasih!",
-				createdAt: "2026-11-11T09:00:00Z",
+				createdAt: "2026-11-11T09:00:00.000Z",
 			},
 			likeCount: 7,
 			liked: true,
@@ -278,8 +278,8 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 			reviewedById: null,
 			reviewedAt: null,
 			decisionNote: null,
-			createdAt: "2026-11-12T00:00:00Z",
-			updatedAt: "2026-11-12T00:00:00Z",
+			createdAt: new Date("2026-11-12T00:00:00Z"),
+			updatedAt: new Date("2026-11-12T00:00:00Z"),
 			documentUrls: ["https://cdn.example/doc.pdf"],
 			claimant: { id: "u-5", name: "Siti", email: "siti@example.com" },
 			place: { id: "p-1", slug: "megono", name: "Warung Megono" },
@@ -299,7 +299,7 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 			evidenceFileUrl: "https://cdn.example/doc.pdf",
 			status: "pending",
 			adminNote: undefined,
-			submittedAt: "2026-11-12T00:00:00Z",
+			submittedAt: "2026-11-12T00:00:00.000Z",
 			reviewedAt: undefined,
 		});
 
@@ -315,8 +315,8 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 				contactPhone: "0855555",
 			},
 			decisionNote: "Valid",
-			reviewedAt: "2026-11-13T00:00:00Z",
-			createdAt: "2026-11-12T00:00:00Z",
+			reviewedAt: new Date("2026-11-13T00:00:00Z"),
+			createdAt: new Date("2026-11-12T00:00:00Z"),
 			place: null,
 		};
 
@@ -373,7 +373,13 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 			id: "anom-1",
 			kind: "rating_outlier",
 			status: "open",
-			metrics: { zScore: -2.45 },
+			metrics: {
+				zScore: -2.45,
+				mean: 4.5,
+				stdDev: 0.8,
+				windowDays: 30,
+				sampleSize: 12,
+			},
 			reason: "Rating menyimpang",
 			resolutionNote: null,
 			resolvedAt: null,
@@ -414,7 +420,7 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 				placeId: "p-1",
 				placeSlug: "warung-a",
 				placeName: "Warung A",
-				createdAt: "2026-11-19T00:00:00Z",
+				createdAt: new Date("2026-11-19T00:00:00Z"),
 			},
 			{
 				id: "t-2",
@@ -424,7 +430,7 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 				placeId: "p-1",
 				placeSlug: "warung-a",
 				placeName: "Warung A",
-				createdAt: "2026-11-19T01:00:00Z",
+				createdAt: new Date("2026-11-19T01:00:00Z"),
 			},
 			{
 				id: "t-3",
@@ -434,7 +440,7 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 				placeId: "p-1",
 				placeSlug: "warung-a",
 				placeName: "Warung A",
-				createdAt: "2026-11-19T02:00:00Z",
+				createdAt: new Date("2026-11-19T02:00:00Z"),
 			},
 			{
 				id: "t-4",
@@ -444,7 +450,7 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 				placeId: "p-1",
 				placeSlug: "warung-a",
 				placeName: "Warung A",
-				createdAt: "2026-11-19T03:00:00Z",
+				createdAt: new Date("2026-11-19T03:00:00Z"),
 			},
 		];
 

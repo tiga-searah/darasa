@@ -31,6 +31,10 @@ import type {
 	VerificationStatus,
 } from "./types";
 
+export function toIso(value: string | Date): string {
+	return value instanceof Date ? value.toISOString() : value;
+}
+
 const VALID_CATEGORIES: readonly PlaceCategory[] = [
 	"Makanan berat",
 	"Minuman",
@@ -203,13 +207,13 @@ export function mapApiReview(review: ApiReviewItem): ReviewItem {
 		rating: review.rating,
 		comment: review.body ?? "",
 		photoUrl: review.photos[0]?.url,
-		createdAt: review.createdAt,
+		createdAt: toIso(review.createdAt),
 		ownerReply: review.ownerReply
 			? {
 					id: review.ownerReply.id,
 					authorName: review.ownerReply.authorName,
 					message: review.ownerReply.body,
-					createdAt: review.ownerReply.createdAt,
+					createdAt: toIso(review.ownerReply.createdAt),
 				}
 			: undefined,
 		likeCount: review.likeCount,
@@ -330,8 +334,8 @@ export function mapApiClaim(
 			"documentUrls" in claim ? claim.documentUrls[0] : undefined,
 		status: claim.status,
 		adminNote: claim.decisionNote ?? undefined,
-		submittedAt: claim.createdAt,
-		reviewedAt: claim.reviewedAt ?? undefined,
+		submittedAt: toIso(claim.createdAt),
+		reviewedAt: claim.reviewedAt ? toIso(claim.reviewedAt) : undefined,
 	};
 }
 
@@ -357,7 +361,7 @@ export function mapApiAdminPlace(place: ApiAdminPlaceItem): CulinaryPlace {
 		),
 		submittedByUserId: place.createdBy?.id ?? place.createdById ?? "",
 		submittedByName: place.createdBy?.name ?? "Komunitas Darasa",
-		createdAt: place.createdAt,
+		createdAt: toIso(place.createdAt),
 		isPendingModeration: place.status === "pending",
 		legalityDocumentName: place.legalityDocumentMediaId ?? undefined,
 		legalityDocumentUrl: place.legalityDocumentUrl ?? undefined,
@@ -381,7 +385,7 @@ export function mapApiAnomaly(anomaly: ApiAdminAnomalyItem): AnomalyFlag {
 		reviewId: anomaly.review?.id,
 		zScore,
 		reason: anomaly.reason,
-		detectedAt: anomaly.createdAt,
+		detectedAt: toIso(anomaly.createdAt),
 		resolution,
 	};
 }
@@ -407,6 +411,6 @@ export function mapApiContribution(
 		placeId: item.placeId ?? "",
 		placeName: item.placeName ?? "",
 		summary: item.summary,
-		createdAt: item.createdAt,
+		createdAt: toIso(item.createdAt),
 	};
 }

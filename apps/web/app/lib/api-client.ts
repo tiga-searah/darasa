@@ -1,3 +1,6 @@
+import { type Treaty, treaty } from "@elysia/eden";
+import type { App } from "../../../api/src/app";
+
 export class ApiClientError extends Error {
 	status: number;
 	code: string;
@@ -17,738 +20,295 @@ export class ApiClientError extends Error {
 	}
 }
 
-export async function apiFetch<T>(
-	path: string,
-	init?: RequestInit,
-): Promise<T> {
-	const base = `${import.meta.env?.VITE_API_URL ?? ""}/api`;
-	const headers = new Headers(init?.headers);
-	if (typeof init?.body === "string" && !headers.has("Content-Type")) {
-		headers.set("Content-Type", "application/json");
+function getApiOrigin(): string {
+	const configured = import.meta.env?.VITE_API_URL;
+	if (configured) return configured;
+	if (typeof window !== "undefined" && window.location?.origin) {
+		return window.location.origin;
 	}
+	return "http://localhost:3000";
+}
 
-	const res = await fetch(`${base}${path}`, {
-		...init,
-		credentials: "include",
-		headers,
+export function createEdenClient() {
+	return treaty<App>(getApiOrigin(), {
+		fetch: { credentials: "include" },
+		parseDate: false,
+		fetcher: ((input, init) => globalThis.fetch(input, init)) as typeof fetch,
 	});
+}
 
-	if (res.status === 204) {
-		return undefined as T;
-	}
+const _edenTypeRef = null as unknown as ReturnType<typeof createEdenClient>;
 
-	if (!res.ok) {
+async function unwrap<T>(
+	promise: Promise<{
+		data: T;
+		error: { status: unknown; value: unknown } | null;
+	}>,
+): Promise<NonNullable<T>> {
+	const { data, error } = await promise;
+	if (error) {
+		const status = typeof error.status === "number" ? error.status : 500;
 		let code = "HTTP_ERROR";
-		let message = res.statusText || `Request failed (${res.status})`;
+		let message = `Request failed (${status})`;
 		let fields: Record<string, string> | undefined;
 
-		try {
-			const payload = (await res.json()) as {
-				error?: {
-					code?: string;
-					message?: string;
-					fields?: Record<string, string>;
-				};
-			};
-			if (payload?.error) {
-				if (payload.error.code) code = payload.error.code;
-				if (payload.error.message) message = payload.error.message;
-				if (payload.error.fields) fields = payload.error.fields;
-			}
-		} catch {
-			// Non-JSON error body; keep fallback status/message.
+		const raw = error.value;
+		if (raw && typeof raw === "object" && "error" in raw) {
+			const errObj = (
+				raw as {
+					error?: {
+						code?: string;
+						message?: string;
+						fields?: Record<string, string>;
+					};
+				}
+			).error;
+			if (errObj?.code) code = errObj.code;
+			if (errObj?.message) message = errObj.message;
+			if (errObj?.fields) fields = errObj.fields;
+		} else if (typeof raw === "string" && raw.length > 0) {
+			message = raw;
 		}
 
-		throw new ApiClientError(res.status, code, message, fields);
+		throw new ApiClientError(status, code, message, fields);
 	}
-
-	return (await res.json()) as T;
+	return data as NonNullable<T>;
 }
 
-function toQueryString(
-	query?: Record<string, string | number | boolean | undefined>,
-): string {
-	if (!query) return "";
-	const params = new URLSearchParams();
-	for (const [key, value] of Object.entries(query)) {
-		if (value !== undefined) {
-			params.set(key, String(value));
-		}
-	}
-	const qs = params.toString();
-	return qs ? `?${qs}` : "";
-}
-
-export interface PaginationMeta {
-	page: number;
-	limit: number;
-	total: number;
-	totalPages: number;
-}
-
-export interface ApiUser {
-	id: string;
-	name: string;
-	email: string;
-	role: "user" | "owner" | "admin";
-	avatarUrl: string | null;
-	xpTotal: number;
-	hasPassword: boolean;
-	linkedProviders: string[];
-	createdAt: string;
-	session?: { expiresAt: string };
-}
-
-export interface ApiCategory {
-	id: string;
-	name: string;
-	slug: string;
-	icon: string | null;
-	sortOrder: number;
-}
-
-export interface ApiPlaceListItem {
-	id: string;
-	slug: string;
-	name: string;
-	description: string | null;
-	category: { id: string; name: string; slug: string; icon: string | null };
-	address: string | null;
-	district: string | null;
-	priceRange: string | null;
-	latitude: number;
-	openingHours: unknown;
-	longitude: number;
-	coverUrl: string | null;
-	status: string;
-	communityVerified: boolean;
-	ownerVerified: boolean;
-	ratingAvg: number;
-	reviewCount: number;
-	exploreScore: number;
-	hiddenGemScore: number;
-	views: number;
-	bookmarked: boolean;
-	distanceKm: number | null;
-	lastReviewAt: string | null;
-}
-
-export interface ApiPlacePhoto {
-	id: string;
-	mediaId: string;
-	url: string;
-	sortOrder: number;
-}
-
-export interface ApiPlaceDetail {
-	id: string;
-	slug: string;
-	name: string;
-	category: { id: string; name: string; slug: string; icon: string | null };
-	description: string | null;
-	address: string | null;
-	district: string | null;
-	priceRange: string | null;
-	latitude: number;
-	longitude: number;
-	phone: string | null;
-	openingHours: unknown;
-	coverMediaId: string | null;
-	coverUrl: string | null;
-	legalityDocumentMediaId: string | null;
-	legalityDocumentUrl: string | null;
-	photos: ApiPlacePhoto[];
-	status: string;
-	communityVerified: boolean;
-	ownerVerified: boolean;
-	ratingAvg: number;
-	reviewCount: number;
-	ratingHistogram: {
-		"1": number;
-		"2": number;
-		"3": number;
-		"4": number;
-		"5": number;
-	};
-	exploreScore: number;
-	hiddenGemScore: number;
-	views: number;
-	bookmarked: boolean;
-	createdByName: string | null;
-	ownerId: string | null;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ApiActivityItem {
-	id: string;
-	kind: "review" | "place";
-	placeId: string;
-	placeSlug: string;
-	placeName: string;
-	district: string | null;
-	coverUrl: string | null;
-	description: string | null;
-	authorName: string | null;
-	rating: number | null;
-	comment: string | null;
-	createdAt: string;
-}
-
-export interface ApiReviewItem {
-	id: string;
-	placeId: string;
-	rating: number;
-	body: string | null;
-	createdAt: string;
-	updatedAt: string;
-	user: { id: string; name: string; avatarUrl: string | null };
-	photos: { id: string; url: string }[];
-	ownerReply: {
-		id: string;
-		authorName: string;
-		body: string;
-		createdAt: string;
-		updatedAt: string;
-	} | null;
-	mine: boolean;
-	likeCount: number;
-	liked: boolean;
-}
-
-export type PlaceListQuery = {
-	q?: string;
-	category?: string;
-	district?: string;
-	minRating?: number;
-	priceTier?: "under_25k" | "25k_50k" | "50k_100k" | "over_100k";
-	onlyHiddenGem?: boolean;
-	onlyBookmarked?: boolean;
-	sort?:
-		| "explore"
-		| "newest"
-		| "rating"
-		| "nearby"
-		| "reviews"
-		| "views"
-		| "az"
-		| "za";
-	lat?: number;
-	lng?: number;
-	radiusKm?: number;
-	verified?:
-		| "community"
-		| "owner"
-		| "any"
-		| "unverified"
-		| "community_verified"
-		| "owner_verified";
-	page?: number;
-	limit?: number;
-};
-
-export type HiddenGemsQuery = {
-	q?: string;
-	category?: string;
-	district?: string;
-	verified?: PlaceListQuery["verified"];
-	page?: number;
-	limit?: number;
-};
-
-export type OpeningHoursInput =
-	| {
-			mon?: { open: string; close: string } | null;
-			tue?: { open: string; close: string } | null;
-			wed?: { open: string; close: string } | null;
-			thu?: { open: string; close: string } | null;
-			fri?: { open: string; close: string } | null;
-			sat?: { open: string; close: string } | null;
-			sun?: { open: string; close: string } | null;
-	  }
-	| string;
-
-export type CreatePlaceBody = {
-	name: string;
-	categoryId: string;
-	latitude: number;
-	longitude: number;
-	address?: string;
-	district?: string;
-	description?: string;
-	phone?: string;
-	priceRange?: string;
-	openingHours?: OpeningHoursInput;
-	photoMediaIds?: string[];
-	legalityDocumentMediaId?: string;
-};
-
-export type SuggestPlaceUpdateBody = {
-	address?: string | null;
-	openingHours?: OpeningHoursInput | null;
-	priceRange?: string | null;
-	phone?: string | null;
-	description?: string | null;
-	note?: string;
-};
-
-export type ClaimEvidence = {
-	note: string;
-	documentMediaIds: string[];
-	contactPhone: string;
-	businessRole?: string;
-};
-
-export interface ApiClaimItem {
-	id: string;
-	placeId: string;
-	claimantId: string;
-	status: "pending" | "approved" | "rejected";
-	evidence: ClaimEvidence;
-	reviewedById: string | null;
-	reviewedAt: string | null;
-	decisionNote: string | null;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ApiMyClaimItem {
-	id: string;
-	placeId: string;
-	placeName: string;
-	claimantName: string;
-	status: "pending" | "approved" | "rejected";
-	evidence: ClaimEvidence;
-	decisionNote: string | null;
-	reviewedAt: string | null;
-	createdAt: string;
-	place: {
-		id: string;
-		slug: string;
-		name: string;
-		coverUrl: string | null;
-	} | null;
-}
-
-export interface ApiAdminClaimItem extends ApiClaimItem {
-	documentUrls: string[];
-	claimant: { id: string; name: string; email: string } | null;
-	place: { id: string; slug: string; name: string } | null;
-}
-
-export interface ApiOwnerPlaceItem {
-	id: string;
-	slug: string;
-	name: string;
-	categoryId: string;
-	categoryName: string;
-	address: string | null;
-	phone: string | null;
-	status: "pending" | "published" | "rejected" | "archived";
-	ownerVerified: boolean;
-	coverUrl: string | null;
-	district: string | null;
-	priceRange: string | null;
-	views: number;
-	exploreScore: number;
-	hiddenGemScore: number;
-	description: string | null;
-	openingHours: unknown;
-	ratingAvg: number;
-	reviewCount: number;
-	pendingClaims: number;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ApiAdminPlaceItem {
-	id: string;
-	slug: string;
-	name: string;
-	categoryId: string;
-	description: string | null;
-	address: string | null;
-	district: string | null;
-	priceRange: string | null;
-	views: number;
-	latitude: number;
-	longitude: number;
-	phone: string | null;
-	openingHours: unknown;
-	coverMediaId: string | null;
-	legalityDocumentMediaId: string | null;
-	legalityDocumentUrl: string | null;
-	status: "pending" | "published" | "rejected" | "archived";
-	createdById: string | null;
-	communityVerified: boolean;
-	ownerVerified: boolean;
-	ratingAvg: number;
-	reviewCount: number;
-	lastReviewAt: string | null;
-	exploreScore: number;
-	hiddenGemScore: number;
-	createdAt: string;
-	updatedAt: string;
-	category: { id: string; name: string; slug: string };
-	createdBy: { id: string; name: string; email: string } | null;
-}
-
-export interface ApiAdminAnomalyItem {
-	id: string;
-	kind: "rating_outlier" | "review_burst";
-	status: "open" | "dismissed" | "confirmed";
-	metrics: Record<string, unknown>;
-	reason: string;
-	resolutionNote: string | null;
-	resolvedAt: string | null;
-	createdAt: string;
-	place: { id: string; slug: string; name: string };
-	review: {
-		id: string;
-		rating: number;
-		status: "published" | "hidden" | "removed";
-		body: string | null;
-	} | null;
-	user: { id: string; name: string; email: string } | null;
-}
-export interface ApiAdminPlaceVerification {
-	id: string;
-	slug: string;
-	name: string;
-	categoryId: string;
-	description: string | null;
-	address: string | null;
-	latitude: number;
-	longitude: number;
-	phone: string | null;
-	openingHours: unknown;
-	coverMediaId: string | null;
-	legalityDocumentMediaId: string | null;
-	status: "pending" | "published" | "rejected" | "archived";
-	createdById: string | null;
-	communityVerified: boolean;
-	ownerVerified: boolean;
-	ratingAvg: number;
-	reviewCount: number;
-	lastReviewAt: string | null;
-	exploreScore: number;
-	hiddenGemScore: number;
-	createdAt: string;
-	updatedAt: string;
-}
-
-export interface ApiAdminAnomalyResolved {
-	id: string;
-	placeId: string;
-	reviewId: string | null;
-	userId: string | null;
-	kind: "rating_outlier" | "review_burst";
-	status: "open" | "dismissed" | "confirmed";
-	metrics: Record<string, unknown>;
-	reason: string;
-	resolvedById: string | null;
-	resolvedAt: string | null;
-	resolutionNote: string | null;
-	createdAt: string;
-}
-
-export interface ApiContributionsData {
-	xpTotal: number;
-	level: {
-		level: number;
-		title: string;
-		xp: number;
-		currentLevelMinXp: number;
-		nextLevelXp: number | null;
-		nextLevelTitle: string | null;
-		progressPercent: number;
-		xpToNext: number;
-	};
-	counts: {
-		places: number;
-		reviews: number;
-		photos: number;
-		edits: number;
-	};
-	timeline: {
-		id: string;
-		action: "add_place" | "write_review" | "add_photo" | "update_info";
-		xpDelta: number;
-		summary: string;
-		placeId: string | null;
-		placeSlug: string | null;
-		placeName: string | null;
-		createdAt: string;
-	}[];
-}
+export type ApiUser = Treaty.Data<typeof _edenTypeRef.api.auth.me.get>["data"];
+export type ApiCategory = Treaty.Data<
+	typeof _edenTypeRef.api.categories.get
+>["data"][number];
+export type ApiPlaceListItem = Treaty.Data<
+	typeof _edenTypeRef.api.places.get
+>["data"][number];
+export type ApiPlaceDetail = Treaty.Data<
+	ReturnType<typeof _edenTypeRef.api.places>["get"]
+>["data"];
+export type ApiReviewItem = Treaty.Data<
+	ReturnType<typeof _edenTypeRef.api.places>["reviews"]["get"]
+>["data"][number];
+export type ApiClaimItem = Treaty.Data<
+	ReturnType<typeof _edenTypeRef.api.places>["claims"]["post"]
+>["data"];
+export type ApiMyClaimItem = Treaty.Data<
+	typeof _edenTypeRef.api.claims.mine.get
+>["data"][number];
+export type ApiAdminClaimItem = Treaty.Data<
+	typeof _edenTypeRef.api.admin.claims.get
+>["data"][number];
+export type ApiOwnerPlaceItem = Treaty.Data<
+	typeof _edenTypeRef.api.owner.places.get
+>["data"][number];
+export type ApiAdminPlaceItem = Treaty.Data<
+	typeof _edenTypeRef.api.admin.places.get
+>["data"][number];
+export type ApiAdminAnomalyItem = Treaty.Data<
+	typeof _edenTypeRef.api.admin.anomalies.get
+>["data"][number];
+export type ApiContributionsData = Treaty.Data<
+	typeof _edenTypeRef.api.me.contributions.get
+>["data"];
 
 export const api = {
 	auth: {
-		me: () => apiFetch<{ data: ApiUser }>("/auth/me"),
-		login: (body: { email: string; password: string }) =>
-			apiFetch<{ data: ApiUser }>("/auth/login", {
-				method: "POST",
-				body: JSON.stringify(body),
-			}),
-		register: (body: { name: string; email: string; password: string }) =>
-			apiFetch<{ data: ApiUser }>("/auth/register", {
-				method: "POST",
-				body: JSON.stringify(body),
-			}),
-		logout: () => apiFetch<void>("/auth/logout", { method: "POST" }),
+		me: () => unwrap(createEdenClient().api.auth.me.get()),
+		login: (body: Parameters<typeof _edenTypeRef.api.auth.login.post>[0]) =>
+			unwrap(createEdenClient().api.auth.login.post(body)),
+		register: (
+			body: Parameters<typeof _edenTypeRef.api.auth.register.post>[0],
+		) => unwrap(createEdenClient().api.auth.register.post(body)),
+		logout: () => unwrap(createEdenClient().api.auth.logout.post()),
 	},
-
 	categories: {
-		list: () => apiFetch<{ data: ApiCategory[] }>("/categories"),
+		list: () => unwrap(createEdenClient().api.categories.get()),
 	},
 
 	places: {
-		list: (query?: PlaceListQuery) =>
-			apiFetch<{ data: ApiPlaceListItem[]; meta: PaginationMeta }>(
-				`/places${toQueryString(query)}`,
-			),
-		hiddenGems: (query?: HiddenGemsQuery) =>
-			apiFetch<{ data: ApiPlaceListItem[]; meta: PaginationMeta }>(
-				`/places/hidden-gems${toQueryString(query)}`,
-			),
+		list: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.places.get>[0]
+			>["query"],
+		) => unwrap(createEdenClient().api.places.get({ query })),
+		hiddenGems: (
+			query?: NonNullable<
+				Parameters<(typeof _edenTypeRef.api.places)["hidden-gems"]["get"]>[0]
+			>["query"],
+		) => unwrap(createEdenClient().api.places["hidden-gems"].get({ query })),
 		detail: (slug: string) =>
-			apiFetch<{ data: ApiPlaceDetail }>(`/places/${encodeURIComponent(slug)}`),
+			unwrap(createEdenClient().api.places({ id: slug }).get()),
 		reviews: (
 			placeId: string,
-			query?: {
-				page?: number;
-				limit?: number;
-				sort?: "recent" | "highest" | "lowest";
-				withPhotos?: boolean;
-			},
+			query?: NonNullable<
+				Parameters<
+					ReturnType<typeof _edenTypeRef.api.places>["reviews"]["get"]
+				>[0]
+			>["query"],
 		) =>
-			apiFetch<{ data: ApiReviewItem[]; meta: PaginationMeta }>(
-				`/places/${placeId}/reviews${toQueryString(query)}`,
+			unwrap(
+				createEdenClient().api.places({ id: placeId }).reviews.get({ query }),
 			),
 		recordView: (placeId: string) =>
-			apiFetch<void>(`/places/${placeId}/view`, { method: "POST" }),
-		create: (body: CreatePlaceBody) =>
-			apiFetch<{ data: ApiPlaceDetail }>("/places", {
-				method: "POST",
-				body: JSON.stringify(body),
-			}),
+			unwrap(createEdenClient().api.places({ id: placeId }).view.post()),
+		create: (body: Parameters<typeof _edenTypeRef.api.places.post>[0]) =>
+			unwrap(createEdenClient().api.places.post(body)),
 		addPhotos: (placeId: string, photoMediaIds: string[]) =>
-			apiFetch<{ data: ApiPlacePhoto[] }>(`/places/${placeId}/photos`, {
-				method: "POST",
-				body: JSON.stringify({ photoMediaIds }),
-			}),
-		suggestUpdate: (placeId: string, body: SuggestPlaceUpdateBody) =>
-			apiFetch<{ data: ApiPlaceDetail }>(`/places/${placeId}/suggestions`, {
-				method: "POST",
-				body: JSON.stringify(body),
-			}),
-		activity: (limit?: number) =>
-			apiFetch<{ data: ApiActivityItem[] }>(
-				`/activity${toQueryString({ limit })}`,
+			unwrap(
+				createEdenClient()
+					.api.places({ id: placeId })
+					.photos.post({ photoMediaIds }),
 			),
+		suggestUpdate: (
+			placeId: string,
+			body: Parameters<
+				ReturnType<typeof _edenTypeRef.api.places>["suggestions"]["post"]
+			>[0],
+		) =>
+			unwrap(
+				createEdenClient().api.places({ id: placeId }).suggestions.post(body),
+			),
+		activity: (limit?: number) =>
+			unwrap(createEdenClient().api.activity.get({ query: { limit } })),
 	},
 
 	bookmarks: {
-		list: (query?: { q?: string; page?: number; limit?: number }) =>
-			apiFetch<{ data: ApiPlaceListItem[]; meta: PaginationMeta }>(
-				`/bookmarks${toQueryString(query)}`,
-			),
+		list: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.bookmarks.get>[0]
+			>["query"],
+		) => unwrap(createEdenClient().api.bookmarks.get({ query })),
 		add: (placeId: string) =>
-			apiFetch<{ data: { bookmarked: boolean } }>(
-				`/places/${placeId}/bookmark`,
-				{ method: "POST" },
-			),
+			unwrap(createEdenClient().api.places({ id: placeId }).bookmark.post()),
 		remove: (placeId: string) =>
-			apiFetch<{ data: { bookmarked: boolean } }>(
-				`/places/${placeId}/bookmark`,
-				{ method: "DELETE" },
-			),
+			unwrap(createEdenClient().api.places({ id: placeId }).bookmark.delete()),
 	},
 
 	reviews: {
-		create: (placeId: string, body: { rating: number; body?: string }) =>
-			apiFetch<{ data: ApiReviewItem }>(`/places/${placeId}/reviews`, {
-				method: "POST",
-				body: JSON.stringify(body),
-			}),
+		create: (
+			placeId: string,
+			body: Parameters<
+				ReturnType<typeof _edenTypeRef.api.places>["reviews"]["post"]
+			>[0],
+		) =>
+			unwrap(createEdenClient().api.places({ id: placeId }).reviews.post(body)),
 		delete: (reviewId: string) =>
-			apiFetch<void>(`/reviews/${reviewId}`, { method: "DELETE" }),
+			unwrap(createEdenClient().api.reviews({ id: reviewId }).delete()),
 		like: (reviewId: string) =>
-			apiFetch<{ data: { liked: boolean; likeCount: number } }>(
-				`/reviews/${reviewId}/like`,
-				{ method: "POST" },
-			),
+			unwrap(createEdenClient().api.reviews({ id: reviewId }).like.post()),
 		unlike: (reviewId: string) =>
-			apiFetch<{ data: { liked: boolean; likeCount: number } }>(
-				`/reviews/${reviewId}/like`,
-				{ method: "DELETE" },
-			),
+			unwrap(createEdenClient().api.reviews({ id: reviewId }).like.delete()),
 	},
 
 	claims: {
-		submit: (placeId: string, evidence: ClaimEvidence) =>
-			apiFetch<{ data: ApiClaimItem }>(`/places/${placeId}/claims`, {
-				method: "POST",
-				body: JSON.stringify({ evidence }),
-			}),
-		mine: () => apiFetch<{ data: ApiMyClaimItem[] }>("/claims/mine"),
+		submit: (
+			placeId: string,
+			evidence: Parameters<
+				ReturnType<typeof _edenTypeRef.api.places>["claims"]["post"]
+			>[0]["evidence"],
+		) =>
+			unwrap(
+				createEdenClient()
+					.api.places({ id: placeId })
+					.claims.post({ evidence }),
+			),
+		mine: () => unwrap(createEdenClient().api.claims.mine.get()),
 	},
 
 	owner: {
-		places: () => apiFetch<{ data: ApiOwnerPlaceItem[] }>("/owner/places"),
+		places: () => unwrap(createEdenClient().api.owner.places.get()),
 		updatePlace: (
 			placeId: string,
-			body: {
-				name?: string;
-				address?: string | null;
-				description?: string | null;
-				phone?: string | null;
-				priceRange?: string | null;
-				openingHours?: OpeningHoursInput | null;
-				coverMediaId?: string | null;
-			},
+			body: Parameters<
+				ReturnType<typeof _edenTypeRef.api.owner.places>["patch"]
+			>[0],
 		) =>
-			apiFetch<{ data: ApiPlaceDetail }>(`/owner/places/${placeId}`, {
-				method: "PATCH",
-				body: JSON.stringify(body),
-			}),
+			unwrap(createEdenClient().api.owner.places({ id: placeId }).patch(body)),
 		reviews: (
 			placeId: string,
-			query?: { page?: number; limit?: number; unanswered?: boolean },
+			query?: NonNullable<
+				Parameters<
+					ReturnType<typeof _edenTypeRef.api.owner.places>["reviews"]["get"]
+				>[0]
+			>["query"],
 		) =>
-			apiFetch<{ data: ApiReviewItem[]; meta: PaginationMeta }>(
-				`/owner/places/${placeId}/reviews${toQueryString(query)}`,
+			unwrap(
+				createEdenClient().api.owner.places({ id: placeId }).reviews.get({
+					query,
+				}),
 			),
 		reply: (reviewId: string, body: { body: string }) =>
-			apiFetch<{
-				data: {
-					id: string;
-					authorName: string;
-					body: string;
-					createdAt: string;
-					updatedAt: string;
-				};
-			}>(`/owner/reviews/${reviewId}/reply`, {
-				method: "PUT",
-				body: JSON.stringify(body),
-			}),
+			unwrap(
+				createEdenClient().api.owner.reviews({ id: reviewId }).reply.put(body),
+			),
 	},
 
 	admin: {
-		places: (query?: {
-			status?: "all" | "pending" | "published" | "rejected" | "archived";
-			q?: string;
-			district?: string;
-			verified?: "none" | "community" | "owner" | "both";
-			page?: number;
-			limit?: number;
-		}) =>
-			apiFetch<{ data: ApiAdminPlaceItem[]; meta: PaginationMeta }>(
-				`/admin/places${toQueryString(query)}`,
-			),
-		claims: (query?: {
-			status?: "all" | "pending" | "approved" | "rejected";
-			q?: string;
-			page?: number;
-			limit?: number;
-		}) =>
-			apiFetch<{ data: ApiAdminClaimItem[]; meta: PaginationMeta }>(
-				`/admin/claims${toQueryString(query)}`,
-			),
-		anomalies: (query?: {
-			status?: "all" | "open" | "dismissed" | "confirmed";
-			q?: string;
-			kind?: "rating_outlier" | "review_burst";
-			placeId?: string;
-			page?: number;
-			limit?: number;
-		}) =>
-			apiFetch<{ data: ApiAdminAnomalyItem[]; meta: PaginationMeta }>(
-				`/admin/anomalies${toQueryString(query)}`,
-			),
+		places: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.admin.places.get>[0]
+			>["query"],
+		) => unwrap(createEdenClient().api.admin.places.get({ query })),
+		claims: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.admin.claims.get>[0]
+			>["query"],
+		) => unwrap(createEdenClient().api.admin.claims.get({ query })),
+		anomalies: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.admin.anomalies.get>[0]
+			>["query"],
+		) => unwrap(createEdenClient().api.admin.anomalies.get({ query })),
 		approveClaim: (claimId: string, note?: string) =>
-			apiFetch<{ data: ApiClaimItem }>(`/admin/claims/${claimId}/approve`, {
-				method: "POST",
-				body: JSON.stringify(note !== undefined ? { note } : {}),
-			}),
+			unwrap(
+				createEdenClient()
+					.api.admin.claims({ id: claimId })
+					.approve.post(note !== undefined ? { note } : {}),
+			),
 		rejectClaim: (claimId: string, note?: string) =>
-			apiFetch<{ data: ApiClaimItem }>(`/admin/claims/${claimId}/reject`, {
-				method: "POST",
-				body: JSON.stringify(note !== undefined ? { note } : {}),
-			}),
+			unwrap(
+				createEdenClient()
+					.api.admin.claims({ id: claimId })
+					.reject.post(note !== undefined ? { note } : {}),
+			),
 		setVerification: (
 			placeId: string,
-			body: { communityVerified?: boolean; ownerVerified?: boolean },
+			body: Parameters<
+				ReturnType<
+					typeof _edenTypeRef.api.admin.places
+				>["verification"]["patch"]
+			>[0],
 		) =>
-			apiFetch<{ data: ApiAdminPlaceVerification }>(
-				`/admin/places/${placeId}/verification`,
-				{
-					method: "PATCH",
-					body: JSON.stringify(body),
-				},
+			unwrap(
+				createEdenClient()
+					.api.admin.places({ id: placeId })
+					.verification.patch(body),
 			),
 		updatePlace: (
 			placeId: string,
-			body: {
-				name?: string;
-				categoryId?: string;
-				latitude?: number;
-				longitude?: number;
-				address?: string | null;
-				district?: string | null;
-				description?: string | null;
-				phone?: string | null;
-				priceRange?: string | null;
-				openingHours?: OpeningHoursInput | null;
-				coverMediaId?: string | null;
-				status?: "pending" | "published" | "rejected" | "archived";
-			},
-		) =>
-			apiFetch<{ data: ApiPlaceDetail }>(`/places/${placeId}`, {
-				method: "PATCH",
-				body: JSON.stringify(body),
-			}),
+			body: Parameters<ReturnType<typeof _edenTypeRef.api.places>["patch"]>[0],
+		) => unwrap(createEdenClient().api.places({ id: placeId }).patch(body)),
 		resolveAnomaly: (
 			flagId: string,
-			body: {
-				status: "dismissed" | "confirmed" | "cleared" | "flagged_hold";
-				note?: string;
-			},
+			body: Parameters<
+				ReturnType<typeof _edenTypeRef.api.admin.anomalies>["resolve"]["post"]
+			>[0],
 		) =>
-			apiFetch<{ data: ApiAdminAnomalyResolved }>(
-				`/admin/anomalies/${flagId}/resolve`,
-				{
-					method: "POST",
-					body: JSON.stringify(body),
-				},
+			unwrap(
+				createEdenClient()
+					.api.admin.anomalies({ id: flagId })
+					.resolve.post(body),
 			),
 	},
 
 	contributions: {
-		mine: () => apiFetch<{ data: ApiContributionsData }>("/me/contributions"),
+		mine: () => unwrap(createEdenClient().api.me.contributions.get()),
 	},
 
 	media: {
-		requestUpload: (body: {
-			purpose: "place_photo" | "review_photo" | "claim_document";
-			mime: string;
-			sizeBytes: number;
-		}) =>
-			apiFetch<{
-				data: {
-					id: string;
-					uploadUrl: string;
-					method: "PUT";
-					headers: Record<string, string>;
-					expiresIn: number;
-				};
-			}>("/media/uploads", {
-				method: "POST",
-				body: JSON.stringify(body),
-			}),
+		requestUpload: (
+			body: Parameters<typeof _edenTypeRef.api.media.uploads.post>[0],
+		) => unwrap(createEdenClient().api.media.uploads.post(body)),
 		commit: (mediaId: string) =>
-			apiFetch<{
-				data: { id: string; url: string; mime: string; sizeBytes: number };
-			}>(`/media/${mediaId}/commit`, { method: "POST" }),
+			unwrap(createEdenClient().api.media({ id: mediaId }).commit.post()),
 	},
 };

@@ -57,3 +57,5 @@ export const createApp = (deps: AppDeps = {}) => {
 		.use(ownerRoutes)
 		.use(adminRoutes);
 };
+
+export type App = ReturnType<typeof createApp>;
