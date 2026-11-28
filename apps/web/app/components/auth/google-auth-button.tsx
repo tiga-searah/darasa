@@ -64,14 +64,10 @@ export function GoogleAuthButton({ redirectTo, mode }: GoogleAuthButtonProps) {
 	const emailId = useId();
 
 	const handleClick = () => {
-		if (API_BASE_URL) {
-			const base = API_BASE_URL.replace(/\/$/, "");
-			window.location.assign(
-				`${base}/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`,
-			);
-			return;
-		}
-		setChooserOpen(true);
+		const base = API_BASE_URL.replace(/\/$/, "");
+		window.location.assign(
+			`${base}/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`,
+		);
 	};
 
 	const handleSelectDemoGoogle = (acc: (typeof DEMO_ACCOUNTS)[number]) => {

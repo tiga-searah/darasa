@@ -78,13 +78,17 @@ export default function ContributeDashboardPage() {
 
 	const totalXp = useMemo(
 		() =>
-			calculateContributorXp({
-				places: userSubmittedPlaces.length,
-				reviews: userReviews.length,
-				photos: userPhotoCount,
-				edits: userEditCount,
-			}),
+			!isVisitor && typeof currentUser.xpTotal === "number"
+				? currentUser.xpTotal
+				: calculateContributorXp({
+						places: userSubmittedPlaces.length,
+						reviews: userReviews.length,
+						photos: userPhotoCount,
+						edits: userEditCount,
+					}),
 		[
+			isVisitor,
+			currentUser.xpTotal,
 			userSubmittedPlaces.length,
 			userReviews.length,
 			userPhotoCount,
