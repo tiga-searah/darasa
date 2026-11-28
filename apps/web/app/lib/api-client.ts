@@ -411,6 +411,46 @@ export interface ApiAdminAnomalyItem {
 	} | null;
 	user: { id: string; name: string; email: string } | null;
 }
+export interface ApiAdminPlaceVerification {
+	id: string;
+	slug: string;
+	name: string;
+	categoryId: string;
+	description: string | null;
+	address: string | null;
+	latitude: number;
+	longitude: number;
+	phone: string | null;
+	openingHours: unknown;
+	coverMediaId: string | null;
+	legalityDocumentMediaId: string | null;
+	status: "pending" | "published" | "rejected" | "archived";
+	createdById: string | null;
+	communityVerified: boolean;
+	ownerVerified: boolean;
+	ratingAvg: number;
+	reviewCount: number;
+	lastReviewAt: string | null;
+	exploreScore: number;
+	hiddenGemScore: number;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface ApiAdminAnomalyResolved {
+	id: string;
+	placeId: string;
+	reviewId: string | null;
+	userId: string | null;
+	kind: "rating_outlier" | "review_burst";
+	status: "open" | "dismissed" | "confirmed";
+	metrics: Record<string, unknown>;
+	reason: string;
+	resolvedById: string | null;
+	resolvedAt: string | null;
+	resolutionNote: string | null;
+	createdAt: string;
+}
 
 export interface ApiContributionsData {
 	xpTotal: number;
@@ -498,7 +538,7 @@ export const api = {
 				body: JSON.stringify({ photoMediaIds }),
 			}),
 		suggestUpdate: (placeId: string, body: SuggestPlaceUpdateBody) =>
-			apiFetch<{ data: unknown }>(`/places/${placeId}/suggestions`, {
+			apiFetch<{ data: ApiPlaceDetail }>(`/places/${placeId}/suggestions`, {
 				method: "POST",
 				body: JSON.stringify(body),
 			}),
@@ -568,7 +608,7 @@ export const api = {
 				coverMediaId?: string | null;
 			},
 		) =>
-			apiFetch<{ data: ApiOwnerPlaceItem }>(`/owner/places/${placeId}`, {
+			apiFetch<{ data: ApiPlaceDetail }>(`/owner/places/${placeId}`, {
 				method: "PATCH",
 				body: JSON.stringify(body),
 			}),
@@ -640,7 +680,7 @@ export const api = {
 			placeId: string,
 			body: { communityVerified?: boolean; ownerVerified?: boolean },
 		) =>
-			apiFetch<{ data: ApiAdminPlaceItem }>(
+			apiFetch<{ data: ApiAdminPlaceVerification }>(
 				`/admin/places/${placeId}/verification`,
 				{
 					method: "PATCH",
@@ -675,7 +715,7 @@ export const api = {
 				note?: string;
 			},
 		) =>
-			apiFetch<{ data: ApiAdminAnomalyItem }>(
+			apiFetch<{ data: ApiAdminAnomalyResolved }>(
 				`/admin/anomalies/${flagId}/resolve`,
 				{
 					method: "POST",
