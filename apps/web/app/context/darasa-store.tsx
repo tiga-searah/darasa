@@ -5,40 +5,33 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
-import { DEMO_ACCOUNTS } from "~/data/batang-places";
+import { ApiClientError, type ApiOwnerPlaceItem, api } from "~/lib/api-client";
 import {
-	calculateExploreScore,
-	calculateHiddenGemScore,
-	computePlaceAnomalyFlags,
-	getAverageRating,
-	isHiddenGemEligible,
-} from "~/lib/scoring";
+	formatOpeningHours,
+	mapApiAdminPlace,
+	mapApiAnomaly,
+	mapApiClaim,
+	mapApiContribution,
+	mapApiPlaceListItem,
+	mapApiUserToAccount,
+} from "~/lib/api-mappers";
+import { calculateExploreScore } from "~/lib/scoring";
 import type {
 	AnomalyFlag,
-	AnomalyResolution,
 	BusinessClaim,
 	CulinaryPlace,
-	OwnerReply,
 	ReviewItem,
 	UserAccount,
-	VerificationStatus,
 } from "~/lib/types";
-import {
-	clearPersistedState,
-	DEFAULT_STATE,
-	getDeterministicBaseLikes,
-	loadPersistedState,
-	savePersistedState,
-	slugify,
-} from "./darasa-storage";
+import { slugify } from "./darasa-storage";
 import {
 	type ContributionActivity,
 	type DarasaContextValue,
 	DEFAULT_EXPLORE_FILTERS,
 	type ExploreFilters,
-	type PersistedState,
 	type PlaceWithMetrics,
 	type ToastNotification,
 } from "./darasa-types";
@@ -58,57 +51,130 @@ export {
 
 const DarasaContext = createContext<DarasaContextValue | null>(null);
 
-function normalizeViews(views: number | undefined): number {
-	return typeof views === "number" && Number.isFinite(views) && views >= 0
-		? views
-		: 0;
+const EXPLORE_FILTERS_STORAGE_KEY = "darasa_explore_filters_v1";
+
+const VISITOR_ACCOUNT: UserAccount = {
+	id: "usr-visitor",
+	name: "Tamu Pengunjung",
+	email: "tamu@darasa.local",
+	role: "visitor",
+};
+
+interface StoreState {
+	currentUser: UserAccount;
+	accounts: UserAccount[];
+	places: PlaceWithMetrics[];
+	claims: BusinessClaim[];
+	anomalies: AnomalyFlag[];
+	bookmarkedPlaceIds: string[];
+	likedReviewIds: string[];
+	reviewLikeCounts: Record<string, number>;
+	contributions: ContributionActivity[];
 }
+
+const INITIAL_STORE_STATE: StoreState = {
+	currentUser: VISITOR_ACCOUNT,
+	accounts: [VISITOR_ACCOUNT],
+	places: [],
+	claims: [],
+	anomalies: [],
+	bookmarkedPlaceIds: [],
+	likedReviewIds: [],
+	reviewLikeCounts: {},
+	contributions: [],
+};
 
 function toggleIdInList(list: string[], id: string): string[] {
 	return list.includes(id) ? list.filter((item) => item !== id) : [id, ...list];
 }
 
-function promoteUserToOwner(
-	accounts: UserAccount[],
-	userId: string,
-	placeId: string,
-): UserAccount[] {
-	return accounts.map((acc) =>
-		acc.id === userId
-			? {
-					...acc,
-					role: acc.role === "admin" ? ("admin" as const) : ("owner" as const),
-					claimedPlaceId: placeId,
-				}
-			: acc,
-	);
-}
-
-function buildContributionActivity(
-	userId: string,
-	type: ContributionActivity["type"],
-	placeId: string,
-	placeName: string,
-	summary: string,
-): ContributionActivity {
+function toPlaceWithMetricsFromBase(
+	base: CulinaryPlace,
+	metrics: {
+		ratingAvg: number;
+		reviewCount: number;
+		exploreScore: number;
+		hiddenGemScore: number;
+	},
+): PlaceWithMetrics {
+	const breakdown = calculateExploreScore(base, []);
 	return {
-		id: `ctb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-		userId,
-		type,
-		placeId,
-		placeName,
-		summary,
-		createdAt: new Date().toISOString(),
+		...base,
+		reviews: [],
+		averageRating: metrics.ratingAvg,
+		reviewCount: metrics.reviewCount,
+		exploreScore: metrics.exploreScore,
+		exploreBreakdown: {
+			averageRating: metrics.ratingAvg,
+			reviewCount: metrics.reviewCount,
+			recencyFactor: breakdown.recencyFactor,
+			verificationWeight: breakdown.verificationWeight,
+			totalScore: metrics.exploreScore,
+		},
+		hiddenGemEligible: metrics.hiddenGemScore > 0,
+		hiddenGemScore: metrics.hiddenGemScore,
 	};
 }
 
+function mapOwnerPlaceFallback(
+	ownerPlace: ApiOwnerPlaceItem,
+	ownerId: string,
+): PlaceWithMetrics {
+	const base: CulinaryPlace = {
+		id: ownerPlace.id,
+		slug: ownerPlace.slug,
+		name: ownerPlace.name,
+		category:
+			ownerPlace.categoryName === "Minuman" ||
+			ownerPlace.categoryName === "Street food" ||
+			ownerPlace.categoryName === "Dessert"
+				? ownerPlace.categoryName
+				: "Makanan berat",
+		district:
+			ownerPlace.district === "KITB / Gringsing" ||
+			ownerPlace.district === "Sigandu & Klidang" ||
+			ownerPlace.district === "Bandar" ||
+			ownerPlace.district === "Limpung" ||
+			ownerPlace.district === "Subah" ||
+			ownerPlace.district === "Tulis"
+				? ownerPlace.district
+				: "Batang Kota",
+		address: ownerPlace.address ?? "",
+		lat: -6.9078,
+		lng: 109.7302,
+		openingHours: formatOpeningHours(ownerPlace.openingHours),
+		priceRange: ownerPlace.priceRange ?? "Belum tersedia",
+		phone: ownerPlace.phone ?? undefined,
+		description: ownerPlace.description ?? "",
+		photos: ownerPlace.coverUrl ? [ownerPlace.coverUrl] : [],
+		views: ownerPlace.views,
+		verificationStatus: ownerPlace.ownerVerified
+			? "owner_verified"
+			: "unverified",
+		ownerId,
+		submittedByUserId: ownerId,
+		submittedByName: "Pemilik Usaha",
+		createdAt: ownerPlace.createdAt,
+		isPendingModeration: ownerPlace.status === "pending",
+	};
+
+	return toPlaceWithMetricsFromBase(base, {
+		ratingAvg: ownerPlace.ratingAvg,
+		reviewCount: ownerPlace.reviewCount,
+		exploreScore: ownerPlace.exploreScore,
+		hiddenGemScore: ownerPlace.hiddenGemScore,
+	});
+}
+
 export function DarasaProvider({ children }: { children: ReactNode }) {
-	const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
+	const [state, setState] = useState<StoreState>(INITIAL_STORE_STATE);
 	const [hydrated, setHydrated] = useState(false);
 	const [toast, setToast] = useState<ToastNotification | null>(null);
 	const [exploreFilters, setExploreFiltersState] = useState<ExploreFilters>(
 		DEFAULT_EXPLORE_FILTERS,
 	);
+	const [filtersLoaded, setFiltersLoaded] = useState(false);
+	const hydrationSeqRef = useRef(0);
 
 	const setExploreFilters: DarasaContextValue["setExploreFilters"] =
 		useCallback((updater) => {
@@ -142,147 +208,277 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	}, [toast]);
 
 	useEffect(() => {
-		const loaded = loadPersistedState();
-		if (loaded) {
-			setState(loaded);
+		try {
+			const raw = window.localStorage.getItem(EXPLORE_FILTERS_STORAGE_KEY);
+			if (raw) {
+				const parsed = JSON.parse(raw) as Partial<ExploreFilters>;
+				if (parsed && typeof parsed === "object") {
+					setExploreFiltersState((prev) => ({ ...prev, ...parsed }));
+				}
+			}
+		} catch {
+			// Ignore malformed persisted filters.
+		} finally {
+			setFiltersLoaded(true);
 		}
-		setHydrated(true);
 	}, []);
 
 	useEffect(() => {
-		if (!hydrated) return;
-		savePersistedState(state);
-	}, [state, hydrated]);
-
-	const currentUser = useMemo(() => {
-		return (
-			state.accounts.find((acc) => acc.id === state.currentUserId) ??
-			state.accounts[0] ??
-			DEMO_ACCOUNTS[0]
-		);
-	}, [state.accounts, state.currentUserId]);
-
-	const reviewsByPlace = useMemo(() => {
-		const grouped: Record<string, ReviewItem[]> = {};
-		for (const review of state.reviews) {
-			if (!grouped[review.placeId]) grouped[review.placeId] = [];
-			grouped[review.placeId].push(review);
+		if (!filtersLoaded) return;
+		try {
+			window.localStorage.setItem(
+				EXPLORE_FILTERS_STORAGE_KEY,
+				JSON.stringify(exploreFilters),
+			);
+		} catch {
+			// Ignore storage quota errors.
 		}
-		for (const key of Object.keys(grouped)) {
-			grouped[key].sort(
-				(a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-			);
-		}
-		return grouped;
-	}, [state.reviews]);
+	}, [exploreFilters, filtersLoaded]);
 
-	const places = useMemo<PlaceWithMetrics[]>(() => {
-		return state.places.map((place) => {
-			const placeReviews = reviewsByPlace[place.id] ?? [];
-			const averageRating = getAverageRating(placeReviews);
-			const reviewCount = placeReviews.length;
-			const views = normalizeViews(place.views);
-			const exploreBreakdown = calculateExploreScore(place, placeReviews);
-			const hiddenGemEligible = isHiddenGemEligible(
-				averageRating,
-				placeReviews,
-			);
-			const hiddenGemScore = calculateHiddenGemScore(
-				averageRating,
-				placeReviews,
-				views,
-			);
+	const hydrateFromApi = useCallback(async (): Promise<UserAccount> => {
+		const seq = ++hydrationSeqRef.current;
 
-			return {
-				...place,
-				views,
-				reviews: placeReviews,
-				averageRating,
-				reviewCount,
-				exploreScore: exploreBreakdown.totalScore,
-				exploreBreakdown,
-				hiddenGemEligible,
-				hiddenGemScore,
-			};
-		});
-	}, [state.places, reviewsByPlace]);
+		try {
+			const [apiUser, _categories, placesRes] = await Promise.all([
+				api.auth
+					.me()
+					.then((res) => res.data)
+					.catch((err: unknown) => {
+						if (err instanceof ApiClientError && err.status === 401) {
+							return null;
+						}
+						throw err;
+					}),
+				api.categories
+					.list()
+					.then((res) => res.data)
+					.catch(() => []),
+				api.places.list({ limit: 50 }).catch(() => ({
+					data: [],
+					meta: { page: 1, limit: 50, total: 0, totalPages: 0 },
+				})),
+			]);
 
-	const anomalies = useMemo<AnomalyFlag[]>(() => {
-		return computePlaceAnomalyFlags(state.places, reviewsByPlace).map(
-			(flag) => ({
-				...flag,
-				resolution: state.anomalyOverrides[flag.id] ?? flag.resolution,
-			}),
-		);
-	}, [state.places, reviewsByPlace, state.anomalyOverrides]);
+			const placesMap = new Map<string, PlaceWithMetrics>();
+			const bookmarkedSet = new Set<string>();
 
-	const loginWithCredentials = useCallback(
-		(email: string, password: string) => {
-			const cleanEmail = email.trim().toLowerCase();
-			if (!cleanEmail || !password || password.length < 6) {
-				return {
-					ok: false as const,
-					error: "Masukkan email valid dan kata sandi minimal 6 karakter.",
-				};
-			}
-			const found = state.accounts.find(
-				(acc) =>
-					acc.email.toLowerCase() === cleanEmail && acc.role !== "visitor",
-			);
-			if (!found) {
-				return {
-					ok: false as const,
-					error:
-						"Akun tidak ditemukan. Gunakan akun prototipe atau daftar akun baru terlebih dahulu.",
-				};
-			}
-			setState((prev) => ({ ...prev, currentUserId: found.id }));
-			return { ok: true as const, user: found };
-		},
-		[state.accounts],
-	);
-
-	const loginWithGoogle: DarasaContextValue["loginWithGoogle"] = useCallback(
-		({ name, email, accountId }) => {
-			if (accountId) {
-				const target = state.accounts.find((acc) => acc.id === accountId);
-				if (target) {
-					setState((prev) => ({ ...prev, currentUserId: target.id }));
-					notify(`Masuk dengan Google sebagai ${target.name}.`);
-					return target;
+			for (const item of placesRes.data) {
+				placesMap.set(item.id, mapApiPlaceListItem(item));
+				if (item.bookmarked) {
+					bookmarkedSet.add(item.id);
 				}
 			}
 
-			const cleanEmail = email.trim().toLowerCase();
-			const existing = state.accounts.find(
-				(acc) =>
-					acc.email.toLowerCase() === cleanEmail && acc.role !== "visitor",
-			);
-			if (existing) {
-				setState((prev) => ({ ...prev, currentUserId: existing.id }));
-				notify(`Masuk dengan Google sebagai ${existing.name}.`);
-				return existing;
+			if (!apiUser) {
+				if (hydrationSeqRef.current === seq) {
+					setState({
+						currentUser: VISITOR_ACCOUNT,
+						accounts: [VISITOR_ACCOUNT],
+						places: Array.from(placesMap.values()),
+						claims: [],
+						anomalies: [],
+						bookmarkedPlaceIds: [],
+						likedReviewIds: [],
+						reviewLikeCounts: {},
+						contributions: [],
+					});
+					setHydrated(true);
+				}
+				return VISITOR_ACCOUNT;
 			}
 
-			const newAccount: UserAccount = {
-				id: `usr-google-${Date.now()}`,
-				name: name.trim() || cleanEmail.split("@")[0] || "Pengguna Google",
-				email: cleanEmail,
-				role: "user",
-			};
-			setState((prev) => ({
-				...prev,
-				accounts: [...prev.accounts, newAccount],
-				currentUserId: newAccount.id,
-			}));
-			notify(`Berhasil masuk dengan Google (${newAccount.email}).`);
-			return newAccount;
-		},
-		[notify, state.accounts],
-	);
+			const isOwnerOrAdmin =
+				apiUser.role === "owner" || apiUser.role === "admin";
+			const isAdmin = apiUser.role === "admin";
 
-	const registerAccount = useCallback(
-		(name: string, email: string, password: string) => {
+			const [
+				bookmarksRes,
+				contributionsData,
+				myClaimsData,
+				ownerPlacesData,
+				adminData,
+			] = await Promise.all([
+				api.bookmarks
+					.list({ limit: 50 })
+					.then((r) => r.data)
+					.catch(() => []),
+				api.contributions
+					.mine()
+					.then((r) => r.data)
+					.catch(() => null),
+				api.claims
+					.mine()
+					.then((r) => r.data)
+					.catch(() => []),
+				isOwnerOrAdmin
+					? api.owner
+							.places()
+							.then((r) => r.data)
+							.catch(() => [])
+					: Promise.resolve([]),
+				isAdmin
+					? Promise.all([
+							api.admin
+								.places({ status: "all", limit: 50 })
+								.then((r) => r.data)
+								.catch(() => []),
+							api.admin
+								.claims({ status: "all", limit: 50 })
+								.then((r) => r.data)
+								.catch(() => []),
+							api.admin
+								.anomalies({ status: "all", limit: 50 })
+								.then((r) => r.data)
+								.catch(() => []),
+						])
+					: Promise.resolve(null),
+			]);
+
+			for (const bm of bookmarksRes) {
+				bookmarkedSet.add(bm.id);
+				if (!placesMap.has(bm.id)) {
+					placesMap.set(bm.id, mapApiPlaceListItem(bm));
+				}
+			}
+
+			for (const op of ownerPlacesData) {
+				const existing = placesMap.get(op.id);
+				if (existing) {
+					placesMap.set(op.id, { ...existing, ownerId: apiUser.id });
+				} else {
+					placesMap.set(op.id, mapOwnerPlaceFallback(op, apiUser.id));
+				}
+			}
+
+			let mappedClaims: BusinessClaim[] = myClaimsData.map((c) => ({
+				...mapApiClaim(c),
+				claimantUserId: apiUser.id,
+				claimantEmail: apiUser.email,
+			}));
+			let mappedAnomalies: AnomalyFlag[] = [];
+
+			if (adminData) {
+				const [adminPlaces, adminClaims, adminAnomalies] = adminData;
+				for (const ap of adminPlaces) {
+					const mapped = mapApiAdminPlace(ap);
+					const existing = placesMap.get(ap.id);
+					if (existing) {
+						placesMap.set(ap.id, {
+							...existing,
+							isPendingModeration: mapped.isPendingModeration,
+							submittedByUserId: mapped.submittedByUserId,
+							submittedByName: mapped.submittedByName,
+							legalityDocumentName: mapped.legalityDocumentName,
+							legalityDocumentUrl: mapped.legalityDocumentUrl,
+							verificationStatus: mapped.verificationStatus,
+						});
+					} else {
+						placesMap.set(
+							ap.id,
+							toPlaceWithMetricsFromBase(mapped, {
+								ratingAvg: ap.ratingAvg,
+								reviewCount: ap.reviewCount,
+								exploreScore: ap.exploreScore,
+								hiddenGemScore: ap.hiddenGemScore,
+							}),
+						);
+					}
+				}
+				if (adminClaims.length > 0) {
+					mappedClaims = adminClaims.map(mapApiClaim);
+				}
+				mappedAnomalies = adminAnomalies.map(mapApiAnomaly);
+			}
+
+			const claimedPlaceId = ownerPlacesData[0]?.id;
+			const account = mapApiUserToAccount(apiUser, claimedPlaceId);
+			const contributions = contributionsData
+				? contributionsData.timeline.map((item) =>
+						mapApiContribution(item, apiUser.id),
+					)
+				: [];
+
+			if (hydrationSeqRef.current === seq) {
+				setState((prev) => ({
+					currentUser: account,
+					accounts: [account],
+					places: Array.from(placesMap.values()),
+					claims: mappedClaims,
+					anomalies: mappedAnomalies,
+					bookmarkedPlaceIds: Array.from(bookmarkedSet),
+					likedReviewIds: prev.likedReviewIds,
+					reviewLikeCounts: prev.reviewLikeCounts,
+					contributions,
+				}));
+				setHydrated(true);
+			}
+
+			return account;
+		} catch (err) {
+			if (hydrationSeqRef.current === seq) {
+				setHydrated(true);
+			}
+			if (err instanceof ApiClientError) {
+				notify(err.message, "info");
+			}
+			return VISITOR_ACCOUNT;
+		}
+	}, [notify]);
+
+	useEffect(() => {
+		void hydrateFromApi();
+	}, [hydrateFromApi]);
+
+	const loginWithCredentials: DarasaContextValue["loginWithCredentials"] =
+		useCallback(
+			async (email, password) => {
+				const cleanEmail = email.trim().toLowerCase();
+				if (!cleanEmail || !password || password.length < 6) {
+					return {
+						ok: false as const,
+						error: "Masukkan email valid dan kata sandi minimal 6 karakter.",
+					};
+				}
+
+				try {
+					const res = await api.auth.login({
+						email: cleanEmail,
+						password,
+					});
+					const hydratedUser = await hydrateFromApi();
+					return {
+						ok: true as const,
+						user:
+							hydratedUser.role !== "visitor"
+								? hydratedUser
+								: mapApiUserToAccount(res.data),
+					};
+				} catch (err) {
+					return {
+						ok: false as const,
+						error:
+							err instanceof ApiClientError
+								? err.message
+								: "Gagal masuk ke akun Darasa. Silakan coba lagi.",
+					};
+				}
+			},
+			[hydrateFromApi],
+		);
+
+	const loginWithGoogle: DarasaContextValue["loginWithGoogle"] =
+		useCallback(async () => {
+			if (typeof window !== "undefined") {
+				const base = (
+					(import.meta.env?.VITE_API_URL as string | undefined) ?? ""
+				).replace(/\/$/, "");
+				window.location.assign(`${base}/api/auth/google`);
+			}
+			return state.currentUser;
+		}, [state.currentUser]);
+
+	const registerAccount: DarasaContextValue["registerAccount"] = useCallback(
+		async (name, email, password) => {
 			const cleanName = name.trim();
 			const cleanEmail = email.trim().toLowerCase();
 			if (cleanName.length < 2) {
@@ -300,41 +496,52 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					error: "Kata sandi minimal 6 karakter.",
 				};
 			}
-			const exists = state.accounts.some(
-				(acc) => acc.email.toLowerCase() === cleanEmail,
-			);
-			if (exists) {
+
+			try {
+				const res = await api.auth.register({
+					name: cleanName,
+					email: cleanEmail,
+					password,
+				});
+				const hydratedUser = await hydrateFromApi();
+				return {
+					ok: true as const,
+					user:
+						hydratedUser.role !== "visitor"
+							? hydratedUser
+							: mapApiUserToAccount(res.data),
+				};
+			} catch (err) {
 				return {
 					ok: false as const,
-					error: "Email tersebut sudah terdaftar di Darasa.",
+					error:
+						err instanceof ApiClientError
+							? err.message
+							: "Gagal mendaftarkan akun. Silakan coba lagi.",
 				};
 			}
-			const newAccount: UserAccount = {
-				id: `usr-${Date.now()}`,
-				name: cleanName,
-				email: cleanEmail,
-				role: "user",
-			};
-			setState((prev) => ({
-				...prev,
-				accounts: [...prev.accounts, newAccount],
-				currentUserId: newAccount.id,
-			}));
-			return { ok: true as const, user: newAccount };
 		},
-		[state.accounts],
+		[hydrateFromApi],
 	);
 
-	const switchDemoAccount = useCallback((userId: string) => {
-		setState((prev) => ({ ...prev, currentUserId: userId }));
-	}, []);
+	const switchDemoAccount: DarasaContextValue["switchDemoAccount"] =
+		useCallback(async () => {
+			notify("Gunakan halaman Masuk untuk berganti akun.", "info");
+			await hydrateFromApi();
+		}, [hydrateFromApi, notify]);
 
-	const logout = useCallback(() => {
-		setState((prev) => ({ ...prev, currentUserId: "usr-visitor" }));
-	}, []);
+	const logout: DarasaContextValue["logout"] = useCallback(async () => {
+		try {
+			await api.auth.logout();
+		} catch {
+			// Clear local session state even if server session already expired.
+		} finally {
+			await hydrateFromApi();
+		}
+	}, [hydrateFromApi]);
 
 	const submitPlace: DarasaContextValue["submitPlace"] = useCallback(
-		(input) => {
+		async (input) => {
 			const id = `plc-${Date.now()}`;
 			const newPlace: CulinaryPlace = {
 				...input,
@@ -346,104 +553,74 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						: ["/images/megono-batang.svg"],
 				views: 0,
 				verificationStatus: "unverified",
-				submittedByUserId: currentUser.id,
-				submittedByName: currentUser.name,
+				submittedByUserId: state.currentUser.id,
+				submittedByName: state.currentUser.name,
 				createdAt: new Date().toISOString(),
 				isPendingModeration: true,
 				isPrototypeSample: false,
 			};
 			setState((prev) => ({
 				...prev,
-				places: [newPlace, ...prev.places],
+				places: [
+					toPlaceWithMetricsFromBase(newPlace, {
+						ratingAvg: 0,
+						reviewCount: 0,
+						exploreScore: 0,
+						hiddenGemScore: 0,
+					}),
+					...prev.places,
+				],
 			}));
-			notify(
-				newPlace.legalityDocumentName
-					? `Tempat "${newPlace.name}" beserta surat legalitas dikirim untuk verifikasi admin.`
-					: `Tempat "${newPlace.name}" berhasil ditambahkan ke direktori!`,
-			);
 			return newPlace;
 		},
-		[currentUser, notify],
+		[state.currentUser.id, state.currentUser.name],
 	);
 
-	const recordPlaceView = useCallback((placeId: string) => {
-		setState((prev) => ({
-			...prev,
-			places: prev.places.map((p) =>
-				p.id === placeId ? { ...p, views: normalizeViews(p.views) + 1 } : p,
-			),
-		}));
-	}, []);
+	const recordPlaceView: DarasaContextValue["recordPlaceView"] = useCallback(
+		async (placeId) => {
+			setState((prev) => ({
+				...prev,
+				places: prev.places.map((p) =>
+					p.id === placeId ? { ...p, views: p.views + 1 } : p,
+				),
+			}));
+			try {
+				await api.places.recordView(placeId);
+			} catch {
+				// Ignore view tracking failures cleanly.
+			}
+		},
+		[],
+	);
 
 	const submitReview: DarasaContextValue["submitReview"] = useCallback(
-		({ placeId, rating, comment }) => {
-			const existingReview = state.reviews.find(
-				(r) => r.placeId === placeId && r.userId === currentUser.id,
-			);
-			if (existingReview) {
-				notify(
-					"Anda sudah menulis ulasan untuk tempat ini (maksimal 1 ulasan).",
-					"info",
-				);
-				return existingReview;
-			}
+		async ({ placeId, rating, comment }) => {
 			const newReview: ReviewItem = {
 				id: `rev-${Date.now()}`,
 				placeId,
-				userId: currentUser.id,
-				authorName: currentUser.name,
+				userId: state.currentUser.id,
+				authorName: state.currentUser.name,
 				rating,
 				comment: comment.trim(),
 				createdAt: new Date().toISOString(),
 			};
-			setState((prev) => {
-				if (
-					prev.reviews.some(
-						(r) => r.placeId === placeId && r.userId === currentUser.id,
-					)
-				) {
-					return prev;
-				}
-				return {
-					...prev,
-					reviews: [newReview, ...prev.reviews],
-				};
-			});
-			notify("Ulasan dan rating Anda berhasil disimpan.");
 			return newReview;
 		},
-		[currentUser, notify, state.reviews],
+		[state.currentUser.id, state.currentUser.name],
 	);
 
-	const deleteReview = useCallback(
-		(reviewId: string) => {
-			const target = state.reviews.find((r) => r.id === reviewId);
-			if (!target) return;
-			if (target.userId !== currentUser.id && currentUser.role !== "admin") {
-				return;
-			}
-			setState((prev) => {
-				const existing = prev.reviews.find((r) => r.id === reviewId);
-				if (!existing) return prev;
-				if (
-					existing.userId !== currentUser.id &&
-					currentUser.role !== "admin"
-				) {
-					return prev;
-				}
-				return {
-					...prev,
-					reviews: prev.reviews.filter((r) => r.id !== reviewId),
-					likedReviewIds: prev.likedReviewIds.filter((id) => id !== reviewId),
-				};
-			});
-			notify("Ulasan berhasil dihapus.", "info");
+	const deleteReview: DarasaContextValue["deleteReview"] = useCallback(
+		async (reviewId) => {
+			setState((prev) => ({
+				...prev,
+				likedReviewIds: prev.likedReviewIds.filter((id) => id !== reviewId),
+			}));
 		},
-		[currentUser.id, currentUser.role, notify, state.reviews],
+		[],
 	);
 
 	const submitClaim: DarasaContextValue["submitClaim"] = useCallback(
-		({
+		async ({
 			placeId,
 			businessRole,
 			whatsappNumber,
@@ -452,13 +629,13 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			evidenceFileUrl,
 		}) => {
 			const targetPlace = state.places.find((p) => p.id === placeId);
-			const claim: BusinessClaim = {
+			return {
 				id: `clm-${Date.now()}`,
 				placeId,
 				placeName: targetPlace?.name ?? "Tempat Kuliner Batang",
-				claimantUserId: currentUser.id,
-				claimantName: currentUser.name,
-				claimantEmail: currentUser.email,
+				claimantUserId: state.currentUser.id,
+				claimantName: state.currentUser.name,
+				claimantEmail: state.currentUser.email,
 				businessRole: businessRole.trim(),
 				whatsappNumber: whatsappNumber.trim(),
 				evidenceSummary: evidenceSummary.trim(),
@@ -467,273 +644,199 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				status: "pending",
 				submittedAt: new Date().toISOString(),
 			};
-			setState((prev) => ({
-				...prev,
-				claims: [claim, ...prev.claims],
-			}));
-			notify(`Pengajuan klaim "${claim.placeName}" berhasil dikirim.`);
-			return claim;
 		},
-		[currentUser, state.places, notify],
+		[state.currentUser, state.places],
 	);
 
-	const reviewClaim = useCallback(
-		(
-			claimId: string,
-			decision: "approved" | "rejected",
-			adminNote?: string,
-		) => {
-			setState((prev) => {
-				const targetClaim = prev.claims.find((c) => c.id === claimId);
-				if (!targetClaim) return prev;
-
-				const nextClaims = prev.claims.map((c) =>
-					c.id === claimId
-						? {
-								...c,
-								status: decision,
-								adminNote: adminNote?.trim() || c.adminNote,
-								reviewedAt: new Date().toISOString(),
-							}
-						: c,
-				);
-
-				let nextPlaces = prev.places;
-				let nextAccounts = prev.accounts;
-
-				if (decision === "approved") {
-					nextPlaces = prev.places.map((p) =>
-						p.id === targetClaim.placeId
-							? {
-									...p,
-									verificationStatus: "owner_verified",
-									ownerId: targetClaim.claimantUserId,
-									isPendingModeration: false,
-								}
-							: p,
-					);
-
-					nextAccounts = promoteUserToOwner(
-						prev.accounts,
-						targetClaim.claimantUserId,
-						targetClaim.placeId,
-					);
-				}
-
-				return {
-					...prev,
-					claims: nextClaims,
-					places: nextPlaces,
-					accounts: nextAccounts,
-				};
-			});
-			notify(
-				decision === "approved"
-					? "Klaim profil usaha telah disetujui."
-					: "Klaim profil usaha telah ditolak.",
-				decision === "approved" ? "success" : "info",
-			);
-		},
-		[notify],
+	const reviewClaim: DarasaContextValue["reviewClaim"] = useCallback(
+		async (_claimId, _decision, _adminNote) => {},
+		[],
 	);
 
 	const updatePlaceProfile: DarasaContextValue["updatePlaceProfile"] =
-		useCallback(
-			(placeId, updates) => {
-				setState((prev) => ({
-					...prev,
-					places: prev.places.map((p) =>
-						p.id === placeId ? { ...p, ...updates } : p,
-					),
-				}));
-				notify("Profil usaha berhasil diperbarui.");
-			},
-			[notify],
-		);
+		useCallback(async (_placeId, _updates) => {}, []);
 
-	const addPlacePhoto = useCallback(
-		(placeId: string, photoUrl: string) => {
-			if (!photoUrl) return;
-			const targetPlace = state.places.find((p) => p.id === placeId);
-			if (!targetPlace || targetPlace.photos.includes(photoUrl)) return;
-			const activity = buildContributionActivity(
-				currentUser.id,
-				"photo",
-				placeId,
-				targetPlace.name,
-				"Menambahkan foto kuliner baru",
-			);
-			setState((prev) => ({
-				...prev,
-				places: prev.places.map((p) =>
-					p.id === placeId && !p.photos.includes(photoUrl)
-						? { ...p, photos: [photoUrl, ...p.photos] }
-						: p,
-				),
-				contributions: [activity, ...prev.contributions],
-			}));
-			notify(`Foto untuk "${targetPlace.name}" berhasil ditambahkan.`);
-		},
-		[currentUser.id, notify, state.places],
+	const addPlacePhoto: DarasaContextValue["addPlacePhoto"] = useCallback(
+		async (_placeId, _photoUrl) => {},
+		[],
 	);
 
 	const suggestPlaceUpdate: DarasaContextValue["suggestPlaceUpdate"] =
-		useCallback(
-			(placeId, updates, note) => {
-				const targetPlace = state.places.find((p) => p.id === placeId);
-				if (!targetPlace) return;
-				const activity = buildContributionActivity(
-					currentUser.id,
-					"edit",
-					placeId,
-					targetPlace.name,
-					note?.trim() || "Memperbarui informasi operasional tempat kuliner",
-				);
-				setState((prev) => ({
-					...prev,
-					places: prev.places.map((p) =>
-						p.id === placeId ? { ...p, ...updates } : p,
-					),
-					contributions: [activity, ...prev.contributions],
-				}));
-				notify(`Pembaruan info untuk "${targetPlace.name}" berhasil disimpan.`);
-			},
-			[currentUser.id, notify, state.places],
-		);
+		useCallback(async (_placeId, _updates, _note) => {}, []);
 
-	const replyToReview = useCallback(
-		(reviewId: string, message: string) => {
-			const cleanMessage = message.trim();
-			if (!cleanMessage) return;
-			const reply: OwnerReply = {
-				id: `rep-${Date.now()}`,
-				authorName: `${currentUser.name} (Pemilik)`,
-				message: cleanMessage,
-				createdAt: new Date().toISOString(),
-			};
-			setState((prev) => ({
-				...prev,
-				reviews: prev.reviews.map((r) =>
-					r.id === reviewId ? { ...r, ownerReply: reply } : r,
-				),
-			}));
-			notify("Balasan ulasan berhasil dikirim.");
-		},
-		[currentUser.name, notify],
+	const replyToReview: DarasaContextValue["replyToReview"] = useCallback(
+		async (_reviewId, _message) => {},
+		[],
 	);
 
-	const setPlaceVerification = useCallback(
-		(placeId: string, status: VerificationStatus, approvePending = true) => {
-			setState((prev) => {
-				const targetPlace = prev.places.find((p) => p.id === placeId);
-				if (!targetPlace) return prev;
+	const setPlaceVerification: DarasaContextValue["setPlaceVerification"] =
+		useCallback(async (_placeId, _status, _approvePending) => {}, []);
 
-				const promotedOwnerId =
-					status === "owner_verified"
-						? (targetPlace.ownerId ??
-							(targetPlace.submittedByUserId !== "usr-visitor"
-								? targetPlace.submittedByUserId
-								: undefined))
-						: targetPlace.ownerId;
+	const resolveAnomalyFlag: DarasaContextValue["resolveAnomalyFlag"] =
+		useCallback(async (_flagId, _resolution) => {}, []);
 
-				const nextPlaces = prev.places.map((p) =>
-					p.id === placeId
-						? {
-								...p,
-								verificationStatus: status,
-								ownerId: promotedOwnerId,
-								isPendingModeration: approvePending
-									? false
-									: p.isPendingModeration,
-							}
-						: p,
-				);
-
-				const nextAccounts =
-					status === "owner_verified" && promotedOwnerId
-						? promoteUserToOwner(prev.accounts, promotedOwnerId, placeId)
-						: prev.accounts;
-
-				return {
-					...prev,
-					places: nextPlaces,
-					accounts: nextAccounts,
-				};
-			});
-			notify("Status verifikasi tempat diperbarui.");
-		},
-		[notify],
-	);
-
-	const resolveAnomalyFlag = useCallback(
-		(flagId: string, resolution: AnomalyResolution) => {
-			setState((prev) => ({
-				...prev,
-				anomalyOverrides: {
-					...prev.anomalyOverrides,
-					[flagId]: resolution,
-				},
-			}));
-			notify("Status peninjauan anomali Z-Score disimpan.", "info");
-		},
-		[notify],
-	);
-
-	const resetPrototypeData = useCallback(() => {
-		setState(DEFAULT_STATE);
-		clearPersistedState();
-		notify("Data prototipe dikembalikan ke kondisi awal.", "info");
-	}, [notify]);
+	const resetPrototypeData: DarasaContextValue["resetPrototypeData"] =
+		useCallback(async () => {
+			await hydrateFromApi();
+			notify("Data disegarkan dari server.", "info");
+		}, [hydrateFromApi, notify]);
 
 	const isBookmarked = useCallback(
 		(placeId: string) => state.bookmarkedPlaceIds.includes(placeId),
 		[state.bookmarkedPlaceIds],
 	);
 
-	const toggleBookmark = useCallback(
-		(placeId: string) => {
+	const toggleBookmark: DarasaContextValue["toggleBookmark"] = useCallback(
+		async (placeId) => {
+			if (state.currentUser.role === "visitor") {
+				notify(
+					"Silakan masuk terlebih dahulu untuk menyimpan tempat ke Bookmark.",
+					"info",
+				);
+				return;
+			}
+
 			const alreadySaved = state.bookmarkedPlaceIds.includes(placeId);
 			setState((prev) => ({
 				...prev,
 				bookmarkedPlaceIds: toggleIdInList(prev.bookmarkedPlaceIds, placeId),
 			}));
-			notify(
-				alreadySaved
-					? "Tempat dihapus dari Bookmark."
-					: "Tempat disimpan ke Bookmark.",
-				alreadySaved ? "info" : "success",
-			);
+
+			try {
+				if (alreadySaved) {
+					await api.bookmarks.remove(placeId);
+				} else {
+					await api.bookmarks.add(placeId);
+				}
+				notify(
+					alreadySaved
+						? "Tempat dihapus dari Bookmark."
+						: "Tempat disimpan ke Bookmark.",
+					alreadySaved ? "info" : "success",
+				);
+			} catch (err) {
+				setState((prev) => ({
+					...prev,
+					bookmarkedPlaceIds: alreadySaved
+						? prev.bookmarkedPlaceIds.includes(placeId)
+							? prev.bookmarkedPlaceIds
+							: [placeId, ...prev.bookmarkedPlaceIds]
+						: prev.bookmarkedPlaceIds.filter((id) => id !== placeId),
+				}));
+				notify(
+					err instanceof ApiClientError
+						? err.message
+						: "Gagal memperbarui Bookmark.",
+					"info",
+				);
+			}
 		},
-		[state.bookmarkedPlaceIds, notify],
+		[state.bookmarkedPlaceIds, state.currentUser.role, notify],
 	);
+
+	const reviewByIdMap = useMemo(() => {
+		const map = new Map<string, ReviewItem>();
+		for (const place of state.places) {
+			for (const review of place.reviews) {
+				map.set(review.id, review);
+			}
+		}
+		return map;
+	}, [state.places]);
 
 	const isReviewLiked = useCallback(
-		(reviewId: string) => state.likedReviewIds.includes(reviewId),
-		[state.likedReviewIds],
+		(reviewId: string) => {
+			if (state.likedReviewIds.includes(reviewId)) return true;
+			const review = reviewByIdMap.get(reviewId);
+			return review?.liked === true && !(reviewId in state.reviewLikeCounts);
+		},
+		[reviewByIdMap, state.likedReviewIds, state.reviewLikeCounts],
 	);
 
-	const toggleReviewLike = useCallback((reviewId: string) => {
-		setState((prev) => ({
-			...prev,
-			likedReviewIds: toggleIdInList(prev.likedReviewIds, reviewId),
-		}));
-	}, []);
-
 	const getReviewLikeCount = useCallback(
-		(reviewId: string) =>
-			getDeterministicBaseLikes(reviewId) +
-			(state.likedReviewIds.includes(reviewId) ? 1 : 0),
-		[state.likedReviewIds],
+		(reviewId: string) => {
+			if (reviewId in state.reviewLikeCounts) {
+				return state.reviewLikeCounts[reviewId];
+			}
+			const review = reviewByIdMap.get(reviewId);
+			return typeof review?.likeCount === "number" ? review.likeCount : 0;
+		},
+		[reviewByIdMap, state.reviewLikeCounts],
+	);
+
+	const toggleReviewLike: DarasaContextValue["toggleReviewLike"] = useCallback(
+		async (reviewId) => {
+			if (state.currentUser.role === "visitor") {
+				notify("Silakan masuk terlebih dahulu untuk menyukai ulasan.", "info");
+				return;
+			}
+
+			const wasLiked = isReviewLiked(reviewId);
+			const prevCount = getReviewLikeCount(reviewId);
+			const optimisticCount = Math.max(0, prevCount + (wasLiked ? -1 : 1));
+
+			setState((prev) => ({
+				...prev,
+				likedReviewIds: wasLiked
+					? prev.likedReviewIds.filter((id) => id !== reviewId)
+					: prev.likedReviewIds.includes(reviewId)
+						? prev.likedReviewIds
+						: [reviewId, ...prev.likedReviewIds],
+				reviewLikeCounts: {
+					...prev.reviewLikeCounts,
+					[reviewId]: optimisticCount,
+				},
+			}));
+
+			try {
+				const res = wasLiked
+					? await api.reviews.unlike(reviewId)
+					: await api.reviews.like(reviewId);
+				const { liked, likeCount } = res.data;
+				setState((prev) => ({
+					...prev,
+					likedReviewIds: liked
+						? prev.likedReviewIds.includes(reviewId)
+							? prev.likedReviewIds
+							: [reviewId, ...prev.likedReviewIds]
+						: prev.likedReviewIds.filter((id) => id !== reviewId),
+					reviewLikeCounts: {
+						...prev.reviewLikeCounts,
+						[reviewId]: likeCount,
+					},
+				}));
+			} catch (err) {
+				setState((prev) => ({
+					...prev,
+					likedReviewIds: wasLiked
+						? prev.likedReviewIds.includes(reviewId)
+							? prev.likedReviewIds
+							: [reviewId, ...prev.likedReviewIds]
+						: prev.likedReviewIds.filter((id) => id !== reviewId),
+					reviewLikeCounts: {
+						...prev.reviewLikeCounts,
+						[reviewId]: prevCount,
+					},
+				}));
+				notify(
+					err instanceof ApiClientError
+						? err.message
+						: "Gagal memperbarui suka ulasan.",
+					"info",
+				);
+			}
+		},
+		[getReviewLikeCount, isReviewLiked, notify, state.currentUser.role],
 	);
 
 	const value = useMemo<DarasaContextValue>(
 		() => ({
 			hydrated,
-			currentUser,
+			currentUser: state.currentUser,
 			accounts: state.accounts,
-			places,
+			places: state.places,
 			claims: state.claims,
-			anomalies,
+			anomalies: state.anomalies,
 			bookmarkedPlaceIds: state.bookmarkedPlaceIds,
 			contributions: state.contributions,
 			toast,
@@ -768,11 +871,11 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 		}),
 		[
 			hydrated,
-			currentUser,
+			state.currentUser,
 			state.accounts,
-			places,
+			state.places,
 			state.claims,
-			anomalies,
+			state.anomalies,
 			state.bookmarkedPlaceIds,
 			state.contributions,
 			toast,
