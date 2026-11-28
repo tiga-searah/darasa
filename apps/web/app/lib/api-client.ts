@@ -129,12 +129,26 @@ export const api = {
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.places.get>[0]
 			>["query"],
-		) => unwrap(createEdenClient().api.places.get({ query })),
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.places.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
 		hiddenGems: (
 			query?: NonNullable<
 				Parameters<(typeof _edenTypeRef.api.places)["hidden-gems"]["get"]>[0]
 			>["query"],
-		) => unwrap(createEdenClient().api.places["hidden-gems"].get({ query })),
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.places["hidden-gems"].get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
 		detail: (slug: string) =>
 			unwrap(createEdenClient().api.places({ id: slug }).get()),
 		reviews: (

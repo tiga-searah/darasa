@@ -31,6 +31,10 @@ import type {
 	VerificationStatus,
 } from "./types";
 
+export function toCategorySlug(category: PlaceCategory): string {
+	return category.toLowerCase().replace(/\s+/g, "-");
+}
+
 export function toIso(value: string | Date): string {
 	return value instanceof Date ? value.toISOString() : value;
 }

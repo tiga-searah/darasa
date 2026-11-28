@@ -1,5 +1,5 @@
 import { MapPin, RotateCcw } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ActiveFilterChip } from "~/components/active-filter-chip";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
@@ -18,6 +18,8 @@ import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { useDarasa } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
 import { VERIFICATION_LABELS } from "~/data/explore-filters";
+import { api } from "~/lib/api-client";
+import { mapApiPlaceListItem, toCategorySlug } from "~/lib/api-mappers";
 import type { BatangDistrict } from "~/lib/types";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
@@ -35,7 +37,7 @@ export function meta(_args: Route.MetaArgs) {
 }
 
 export default function HiddenGemPage() {
-	const { places, exploreFilters, setExploreFilters, resetExploreFilters } =
+	const { exploreFilters, setExploreFilters, resetExploreFilters } =
 		useDarasa();
 	const [keyword, setKeyword] = useState("");
 	const districtId = useId();
@@ -48,34 +50,46 @@ export default function HiddenGemPage() {
 		viewMode,
 	} = exploreFilters;
 
-	const hiddenGems = useMemo(() => {
-		const q = keyword.trim().toLowerCase();
-		return places
-			.filter((place) => {
-				if (!place.hiddenGemEligible) return false;
-				if (q) {
-					const haystack =
-						`${place.name} ${place.category} ${place.district} ${place.address} ${place.description}`.toLowerCase();
-					if (!haystack.includes(q)) return false;
-				}
-				if (categoryFilter !== "all" && place.category !== categoryFilter) {
-					return false;
-				}
-				if (districtFilter !== "all" && place.district !== districtFilter) {
-					return false;
-				}
-				if (
-					verificationFilter !== "all" &&
-					place.verificationStatus !== verificationFilter
-				) {
-					return false;
-				}
-				return true;
-			})
-			.sort((a, b) => b.hiddenGemScore - a.hiddenGemScore);
-	}, [places, keyword, categoryFilter, districtFilter, verificationFilter]);
-
 	const filterSignature = `${keyword.trim()}|${categoryFilter}|${districtFilter}|${verificationFilter}`;
+
+	const fetchHiddenGemPage = useCallback(
+		async ({
+			page,
+			limit,
+			signal,
+		}: {
+			page: number;
+			limit: number;
+			signal: AbortSignal;
+		}) => {
+			const res = await api.places.hiddenGems(
+				{
+					q: keyword.trim() || undefined,
+					category:
+						categoryFilter !== "all"
+							? toCategorySlug(categoryFilter)
+							: undefined,
+					district: districtFilter !== "all" ? districtFilter : undefined,
+					verified:
+						verificationFilter !== "all" ? verificationFilter : undefined,
+					page,
+					limit,
+				},
+				{ signal },
+			);
+			const data = res.data.map((item) => mapApiPlaceListItem(item));
+			return {
+				data,
+				meta: {
+					...res.meta,
+					totalPages: res.meta.total === 0 ? 0 : res.meta.totalPages,
+				},
+			};
+		},
+		[keyword, categoryFilter, districtFilter, verificationFilter],
+	);
+
+	const emptyPlaces = useMemo(() => [], []);
 
 	const {
 		visibleItems: visibleHiddenGems,
@@ -87,8 +101,10 @@ export default function HiddenGemPage() {
 		batchSize,
 		sentinelRef,
 		retry,
-	} = useInfiniteList(hiddenGems, { filterKey: filterSignature });
-
+	} = useInfiniteList(emptyPlaces, {
+		filterKey: filterSignature,
+		fetchPage: fetchHiddenGemPage,
+	});
 	useIncrementalReveal(
 		gridRef,
 		visibleHiddenGems.length,
@@ -183,7 +199,7 @@ export default function HiddenGemPage() {
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="text-sm text-muted-foreground">
 						<strong className="font-semibold text-foreground tabular-nums">
-							{hiddenGems.length}
+							{totalItems}
 						</strong>{" "}
 						tempat ditemukan
 					</span>
@@ -229,7 +245,7 @@ export default function HiddenGemPage() {
 					) : null}
 				</div>
 
-				{!isInitialLoading && hiddenGems.length === 0 ? (
+				{!isInitialLoading && totalItems === 0 ? (
 					<div className="border-t border-border py-14 text-center space-y-4">
 						<h2 className="text-lg font-semibold text-foreground">
 							Belum ada hidden gems yang cocok dengan filter ini
