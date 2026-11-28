@@ -319,7 +319,6 @@ export default function OwnerDashboardPage() {
 	}
 	const ownedPlace = selectedEntry.place;
 
-
 	return (
 		<div className="space-y-6 pb-8">
 			<header className="space-y-3 border-b border-border pb-5">

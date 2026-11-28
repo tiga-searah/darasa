@@ -38,31 +38,7 @@ export default function ContributeDashboardPage() {
 
 	const userContributions = useMemo(
 		() =>
-			isVisitor
-				? []
-				: places.filter((p) => p.submittedByUserId === currentUser.id),
-		[isVisitor, places, currentUser.id],
-	);
-
-	const userReviews = useMemo(
-		() =>
-			isVisitor
-				? []
-				: places.flatMap((place) =>
-						place.reviews
-							.filter((r) => r.userId === currentUser.id)
-							.map((review) => ({ place, review })),
-					),
-		[isVisitor, places, currentUser.id],
-	);
-
-	const userPhotoCount = useMemo(
-		() =>
-			isVisitor
-				? 0
-				: contributions.filter(
-						(c) => c.userId === currentUser.id && c.type === "photo",
-					).length,
+			isVisitor ? [] : contributions.filter((c) => c.userId === currentUser.id),
 		[isVisitor, contributions, currentUser.id],
 	);
 
