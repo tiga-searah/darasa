@@ -1,4 +1,4 @@
-import { LogIn, PlusCircle, UserCheck } from "lucide-react";
+import { LogIn, PlusCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
@@ -18,7 +18,7 @@ export function ContributeSubpageShell({
 	redirectPath,
 	children,
 }: ContributeSubpageShellProps) {
-	const { hydrated, currentUser, switchDemoAccount } = useDarasa();
+	const { hydrated, currentUser } = useDarasa();
 	const isVisitor = currentUser.role === "visitor";
 
 	if (!hydrated) {
@@ -76,14 +76,6 @@ export function ContributeSubpageShell({
 						</p>
 					</div>
 					<div className="flex flex-wrap justify-center gap-2.5">
-						<Button
-							type="button"
-							onClick={() => switchDemoAccount("usr-warga")}
-							className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						>
-							<UserCheck className="size-4" aria-hidden="true" />
-							Coba sebagai Warga (Raka)
-						</Button>
 						<Button
 							asChild
 							variant="outline"

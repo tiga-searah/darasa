@@ -9,7 +9,7 @@ import {
 	syncColorSchemeFromStorage,
 	THEME_COLOR_DARK,
 	THEME_COLOR_LIGHT,
-} from "./theme";
+} from "../app/lib/theme";
 
 const originalWindow = globalThis.window;
 const originalDocument = globalThis.document;

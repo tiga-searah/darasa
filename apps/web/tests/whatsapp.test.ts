@@ -8,7 +8,7 @@ import {
 	normalizeIndonesianWhatsapp,
 	toStoredWhatsappNumber,
 	validateWhatsappNumber,
-} from "./whatsapp";
+} from "../app/lib/whatsapp";
 
 describe("Indonesian WhatsApp input and validation", () => {
 	it("strips non-digit characters and formats local and +62 numbers", () => {

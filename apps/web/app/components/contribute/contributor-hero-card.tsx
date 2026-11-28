@@ -1,4 +1,4 @@
-import { LogIn, UserCheck } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import type { ContributorLevelInfo } from "~/data/contribute-xp";
@@ -22,7 +22,6 @@ interface ContributorHeroCardProps {
 		photos: number;
 		edits: number;
 	};
-	onTryAsWarga: () => void;
 }
 
 export function ContributorHeroCard({
@@ -30,7 +29,6 @@ export function ContributorHeroCard({
 	isVisitor,
 	levelInfo,
 	counts,
-	onTryAsWarga,
 }: ContributorHeroCardProps) {
 	return (
 		<section
@@ -66,9 +64,8 @@ export function ContributorHeroCard({
 
 				{isVisitor ? (
 					<div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-						<Button type="button" onClick={onTryAsWarga}>
-							<UserCheck className="size-4" aria-hidden="true" />
-							Coba sebagai Warga
+						<Button asChild variant="outline">
+							<Link to="/register?redirect=/contribute">Daftar Akun</Link>
 						</Button>
 						<Button asChild variant="outline">
 							<Link to="/login?redirect=/contribute">

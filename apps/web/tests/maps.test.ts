@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isWithinBatangBounds, parseGoogleMapsCoordinates } from "./maps";
-import { resolveGoogleMapsLink } from "./maps-server";
+import {
+	isWithinBatangBounds,
+	parseGoogleMapsCoordinates,
+} from "../app/lib/maps";
+import { resolveGoogleMapsLink } from "../app/lib/maps-server";
 
 describe("Google Maps coordinate parsing", () => {
 	it("prefers exact !3d...!4d... pin coordinates over @ viewport center", () => {
@@ -77,14 +80,14 @@ describe("Google Maps coordinate parsing", () => {
 
 describe("resolveGoogleMapsLink", () => {
 	it("follows maps.app.goo.gl redirects to extract exact coordinates", async () => {
-		const fakeFetch: typeof fetch = async () =>
+		const fakeFetch = (async () =>
 			new Response(null, {
 				status: 302,
 				headers: {
 					location:
 						"https://www.google.com/maps/place/Warung+Batang/@-6.912000,109.735000,17z/data=!3m1!4b1!8m2!3d-6.907412!4d109.731845",
 				},
-			});
+			})) as unknown as typeof fetch;
 
 		const res = await resolveGoogleMapsLink(
 			"https://maps.app.goo.gl/abc123",
@@ -96,14 +99,14 @@ describe("resolveGoogleMapsLink", () => {
 	});
 
 	it("extracts coordinates from HTML meta staticmap when final URL lacks coordinates", async () => {
-		const fakeFetch: typeof fetch = async () =>
+		const fakeFetch = (async () =>
 			new Response(
-				`<html><head><meta property="og:image" content="https://maps.google.com/maps/api/staticmap?center=-6.908123%2C109.731456&amp;zoom=15" /></head></html>`,
+				`<html><head><meta property="og:image" content="https://maps.google.com/maps/api/staticmap?center=-6.908123%2C109.731456&amp;zoom=15"/></head></html>`,
 				{
 					status: 200,
 					headers: { "content-type": "text/html" },
 				},
-			);
+			)) as unknown as typeof fetch;
 
 		const res = await resolveGoogleMapsLink(
 			"https://maps.app.goo.gl/htmlonly",

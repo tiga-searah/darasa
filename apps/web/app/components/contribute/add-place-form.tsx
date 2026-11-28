@@ -23,6 +23,7 @@ import {
 	PLACE_CATEGORIES,
 } from "~/data/batang-places";
 import { readImageFiles } from "~/data/contribute";
+import { ApiClientError } from "~/lib/api-client";
 import type { BatangDistrict, PlaceCategory } from "~/lib/types";
 import { cn } from "~/lib/utils";
 import { AddPlaceLocationSection } from "./add-place-location-section";
@@ -54,7 +55,7 @@ interface AddPlaceFormProps {
 		photos: string[];
 		legalityDocumentName?: string;
 		legalityDocumentUrl?: string;
-	}) => { slug: string; name: string; legalityDocumentName?: string };
+	}) => Promise<{ slug: string; name: string; legalityDocumentName?: string }>;
 	onResetDraft: () => void;
 }
 
@@ -69,6 +70,8 @@ export function AddPlaceForm({
 	const [hasCustomLocation, setHasCustomLocation] = useState(false);
 	const [photoError, setPhotoError] = useState<string | null>(null);
 	const [errors, setErrors] = useState<AddPlaceErrors>({});
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [createdPlace, setCreatedPlace] = useState<{
 		slug: string;
 		name: string;
@@ -135,28 +138,41 @@ export function AddPlaceForm({
 		}
 	};
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
+		if (isSubmitting) return;
+		setSubmitError(null);
 		const validation = validateAddPlaceDraft(draft);
 		setErrors(validation.errors);
 		if (!validation.isValid) return;
 
-		const created = onSubmitPlace({
-			name: draft.name.trim().replace(/\s+/g, " "),
-			category: draft.category,
-			district: draft.district,
-			address: draft.address.trim().replace(/\s+/g, " "),
-			lat: validation.parsedLat,
-			lng: validation.parsedLng,
-			openingHours: validation.formattedOpeningHours,
-			priceRange: validation.formattedPriceRange,
-			description: draft.description.trim().replace(/\s+/g, " "),
-			photos: [draft.photoPreview],
-			legalityDocumentName: draft.legalityDocumentName.trim() || undefined,
-			legalityDocumentUrl: draft.legalityDocumentUrl.trim() || undefined,
-		});
+		setIsSubmitting(true);
+		try {
+			const created = await onSubmitPlace({
+				name: draft.name.trim().replace(/\s+/g, " "),
+				category: draft.category,
+				district: draft.district,
+				address: draft.address.trim().replace(/\s+/g, " "),
+				lat: validation.parsedLat,
+				lng: validation.parsedLng,
+				openingHours: validation.formattedOpeningHours,
+				priceRange: validation.formattedPriceRange,
+				description: draft.description.trim().replace(/\s+/g, " "),
+				photos: [draft.photoPreview],
+				legalityDocumentName: draft.legalityDocumentName.trim() || undefined,
+				legalityDocumentUrl: draft.legalityDocumentUrl.trim() || undefined,
+			});
 
-		setCreatedPlace(created);
+			setCreatedPlace(created);
+		} catch (err) {
+			setSubmitError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal mengirim data tempat kuliner. Silakan coba lagi.",
+			);
+		} finally {
+			setIsSubmitting(false);
+		}
 	};
 
 	if (createdPlace) {
@@ -484,14 +500,19 @@ export function AddPlaceForm({
 							Periksa kembali data wajib bertanda bintang (*) yang belum valid.
 						</p>
 					) : null}
+					{submitError ? (
+						<p role="alert" className="text-xs font-medium text-red-text">
+							{submitError}
+						</p>
+					) : null}
 
 					<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
 						<Button asChild variant="ghost">
 							<Link to="/contribute">Batal</Link>
 						</Button>
-						<Button type="submit" size="lg">
+						<Button type="submit" size="lg" disabled={isSubmitting}>
 							<MapPinPlus className="size-4" aria-hidden="true" />
-							Kirim
+							{isSubmitting ? "Mengirim..." : "Kirim"}
 						</Button>
 					</div>
 				</section>

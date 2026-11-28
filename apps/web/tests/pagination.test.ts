@@ -6,7 +6,7 @@ import {
 	normalizePageSize,
 	paginateItems,
 	parsePositiveIntParam,
-} from "./pagination";
+} from "../app/lib/pagination";
 
 describe("paginateItems", () => {
 	const sample = Array.from({ length: 14 }, (_, idx) => `item-${idx + 1}`);

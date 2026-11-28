@@ -46,9 +46,9 @@ export default function LoginPage() {
 	const passwordId = useId();
 	const errorId = useId();
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
-		const result = loginWithCredentials(email, password);
+		const result = await loginWithCredentials(email, password);
 		if (!result.ok) {
 			setErrorMsg(result.error);
 			return;

@@ -1,4 +1,4 @@
-import { PlusCircle, RotateCcw } from "lucide-react";
+import { PlusCircle, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 
@@ -26,7 +26,7 @@ export function HomeSkeleton() {
 	);
 }
 
-export function HomeEmptyState({ onResetData }: { onResetData: () => void }) {
+export function HomeEmptyState({ onRefresh }: { onRefresh: () => void }) {
 	return (
 		<section
 			aria-labelledby="home-empty-heading"
@@ -40,7 +40,7 @@ export function HomeEmptyState({ onResetData }: { onResetData: () => void }) {
 			</h1>
 			<p className="mt-2 text-sm text-muted-foreground">
 				Katalog beranda belum memiliki data warung atau kedai. Anda dapat
-				menambahkan tempat baru atau memulihkan data bawaan prototipe.
+				menambahkan tempat baru atau memuat ulang dari server.
 			</p>
 			<div className="mt-5 flex flex-wrap items-center justify-center gap-3">
 				<Button asChild className="min-h-[44px] rounded-[8px]">
@@ -52,11 +52,11 @@ export function HomeEmptyState({ onResetData }: { onResetData: () => void }) {
 				<Button
 					type="button"
 					variant="outline"
-					onClick={onResetData}
+					onClick={onRefresh}
 					className="min-h-[44px] rounded-[8px] border-input"
 				>
-					<RotateCcw className="size-4" aria-hidden="true" />
-					Muat Ulang Data Bawaan
+					<RefreshCw className="size-4" aria-hidden="true" />
+					Muat Ulang
 				</Button>
 			</div>
 		</section>

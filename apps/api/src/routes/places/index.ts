@@ -74,15 +74,15 @@ export const placeRoutes = new Elysia({ prefix: "/places" })
 					listHiddenGems(storageFrom(ctx), ctx.query, ctx.sessionUser),
 			)
 			.get(
-				"/:slug",
+				"/:id",
 				{
-					params: t.Object({ slug: t.String() }),
+					params: t.Object({ id: t.String() }),
 					response: { 200: PlaceDetailResponse },
 				},
 				async (ctx) => ({
 					data: await getPlaceDetail(
 						storageFrom(ctx),
-						ctx.params.slug,
+						ctx.params.id,
 						ctx.sessionUser,
 					),
 				}),

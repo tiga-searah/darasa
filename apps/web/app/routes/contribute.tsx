@@ -31,65 +31,32 @@ export function meta(_args: MetaArgs) {
 }
 
 export default function ContributeDashboardPage() {
-	const { hydrated, currentUser, places, contributions, switchDemoAccount } =
-		useDarasa();
+	const { hydrated, currentUser, places, contributions } = useDarasa();
 
 	const isVisitor = currentUser.role === "visitor";
 
-	const userSubmittedPlaces = useMemo(
+	const userContributions = useMemo(
 		() =>
-			isVisitor
-				? []
-				: places.filter((p) => p.submittedByUserId === currentUser.id),
-		[isVisitor, places, currentUser.id],
-	);
-
-	const userReviews = useMemo(
-		() =>
-			isVisitor
-				? []
-				: places.flatMap((place) =>
-						place.reviews
-							.filter((r) => r.userId === currentUser.id)
-							.map((review) => ({ place, review })),
-					),
-		[isVisitor, places, currentUser.id],
-	);
-
-	const userPhotoCount = useMemo(
-		() =>
-			isVisitor
-				? 0
-				: contributions.filter(
-						(c) => c.userId === currentUser.id && c.type === "photo",
-					).length,
+			isVisitor ? [] : contributions.filter((c) => c.userId === currentUser.id),
 		[isVisitor, contributions, currentUser.id],
 	);
 
-	const userEditCount = useMemo(
-		() =>
-			isVisitor
-				? 0
-				: contributions.filter(
-						(c) => c.userId === currentUser.id && c.type === "edit",
-					).length,
-		[isVisitor, contributions, currentUser.id],
+	const contributionCounts = useMemo(
+		() => ({
+			places: userContributions.filter((c) => c.type === "place").length,
+			reviews: userContributions.filter((c) => c.type === "review").length,
+			photos: userContributions.filter((c) => c.type === "photo").length,
+			edits: userContributions.filter((c) => c.type === "edit").length,
+		}),
+		[userContributions],
 	);
 
 	const totalXp = useMemo(
 		() =>
-			calculateContributorXp({
-				places: userSubmittedPlaces.length,
-				reviews: userReviews.length,
-				photos: userPhotoCount,
-				edits: userEditCount,
-			}),
-		[
-			userSubmittedPlaces.length,
-			userReviews.length,
-			userPhotoCount,
-			userEditCount,
-		],
+			!isVisitor && typeof currentUser.xpTotal === "number"
+				? currentUser.xpTotal
+				: calculateContributorXp(contributionCounts),
+		[isVisitor, currentUser.xpTotal, contributionCounts],
 	);
 
 	const levelInfo = useMemo(() => getContributorLevel(totalXp), [totalXp]);
@@ -127,61 +94,28 @@ export default function ContributeDashboardPage() {
 	const timelineEntries = useMemo<TimelineEntry[]>(() => {
 		if (isVisitor) return [];
 
-		const placeEntries: TimelineEntry[] = userSubmittedPlaces.map((p) => ({
-			id: `place-${p.id}`,
-			kind: "place",
-			title: `Menambahkan ${p.name}`,
-			subtitle: `${p.district} · ${formatRelativeContributionDate(p.createdAt)}`,
-			slug: p.slug,
-			createdAt: p.createdAt,
-			xp: XP_REWARDS.place,
-		}));
-
-		const reviewEntries: TimelineEntry[] = userReviews.map(
-			({ place, review }) => ({
-				id: `rev-${review.id}`,
-				kind: "review",
-				title: `Mengulas ${place.name}`,
-				subtitle: `${review.rating}/5 · ${formatRelativeContributionDate(review.createdAt)}`,
-				slug: place.slug,
-				createdAt: review.createdAt,
-				xp: XP_REWARDS.review,
-			}),
-		);
-
-		const extraEntries: TimelineEntry[] = contributions
-			.filter(
-				(c) =>
-					c.userId === currentUser.id &&
-					(c.type === "photo" || c.type === "edit"),
-			)
+		return userContributions
 			.map((item) => {
 				const target = places.find((p) => p.id === item.placeId);
-				const isPhoto = item.type === "photo";
+				const titleByType = {
+					place: `Menambahkan ${item.placeName}`,
+					review: `Mengulas ${item.placeName}`,
+					photo: `Foto baru di ${item.placeName}`,
+					edit: `Edit info ${item.placeName}`,
+				} as const;
+
 				return {
 					id: item.id,
-					kind: isPhoto ? "photo" : "edit",
-					title: isPhoto
-						? `Foto baru di ${item.placeName}`
-						: `Edit info ${item.placeName}`,
+					kind: item.type,
+					title: titleByType[item.type],
 					subtitle: `${item.summary} · ${formatRelativeContributionDate(item.createdAt)}`,
 					slug: target?.slug ?? "",
 					createdAt: item.createdAt,
-					xp: isPhoto ? XP_REWARDS.photo : XP_REWARDS.edit,
+					xp: XP_REWARDS[item.type],
 				};
-			});
-
-		return [...placeEntries, ...reviewEntries, ...extraEntries].sort(
-			(a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-		);
-	}, [
-		isVisitor,
-		userSubmittedPlaces,
-		userReviews,
-		contributions,
-		currentUser.id,
-		places,
-	]);
+			})
+			.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+	}, [isVisitor, userContributions, places]);
 
 	if (!hydrated) {
 		return (
@@ -214,13 +148,7 @@ export default function ContributeDashboardPage() {
 				currentUser={currentUser}
 				isVisitor={isVisitor}
 				levelInfo={levelInfo}
-				counts={{
-					places: userSubmittedPlaces.length,
-					reviews: userReviews.length,
-					photos: userPhotoCount,
-					edits: userEditCount,
-				}}
-				onTryAsWarga={() => switchDemoAccount("usr-warga")}
+				counts={contributionCounts}
 			/>
 
 			<section

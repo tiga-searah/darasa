@@ -30,7 +30,7 @@ export default function HomePage() {
 		toggleBookmark,
 		setExploreFilters,
 		resetExploreFilters,
-		resetPrototypeData,
+		refreshData,
 	} = useDarasa();
 	const navigate = useNavigate();
 
@@ -110,7 +110,7 @@ export default function HomePage() {
 	}
 
 	if (!Array.isArray(places) || places.length === 0) {
-		return <HomeEmptyState onResetData={resetPrototypeData} />;
+		return <HomeEmptyState onRefresh={refreshData} />;
 	}
 
 	return (

@@ -19,6 +19,7 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import { useDarasa } from "~/context/darasa-store";
+import { ApiClientError } from "~/lib/api-client";
 import { DEFAULT_PLACES_PAGE_SIZE, paginateItems } from "~/lib/pagination";
 import type { ClaimStatus } from "~/lib/types";
 import { toStoredWhatsappNumber, validateWhatsappNumber } from "~/lib/whatsapp";
@@ -76,6 +77,7 @@ export default function ClaimBusinessPage() {
 	const [fileError, setFileError] = useState<string | null>(null);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [claimsPage, setClaimsPage] = useState(1);
 
 	const roleInputId = useId();
@@ -93,8 +95,9 @@ export default function ClaimBusinessPage() {
 		[myClaims, claimsPage],
 	);
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
+		if (isSubmitting) return;
 		if (!targetPlace || targetPlace.ownerId) {
 			setFormError(
 				"Pilih profil tempat kuliner yang belum diklaim dari halaman detail tempat.",
@@ -122,26 +125,37 @@ export default function ClaimBusinessPage() {
 			return;
 		}
 
-		submitClaim({
-			placeId: targetPlace.id,
-			businessRole,
-			whatsappNumber: fullWhatsapp,
-			evidenceSummary,
-			evidenceFileName,
-			evidenceFileUrl,
-		});
+		setIsSubmitting(true);
+		try {
+			await submitClaim({
+				placeId: targetPlace.id,
+				businessRole,
+				whatsappNumber: fullWhatsapp,
+				evidenceSummary,
+				evidenceFileName,
+				evidenceFileUrl,
+			});
 
-		setFormError(null);
-		setWhatsappError(null);
-		setFileError(null);
-		setWhatsappSuffix("");
-		setEvidenceSummary("");
-		setEvidenceFileName("");
-		setEvidenceFileUrl("");
-		setClaimsPage(1);
-		setSubmittedNotice(
-			`Pengajuan klaim untuk "${targetPlace.name}" beserta surat legalitas berhasil dicatat dengan status Menunggu Tinjauan Admin.`,
-		);
+			setFormError(null);
+			setWhatsappError(null);
+			setFileError(null);
+			setWhatsappSuffix("");
+			setEvidenceSummary("");
+			setEvidenceFileName("");
+			setEvidenceFileUrl("");
+			setClaimsPage(1);
+			setSubmittedNotice(
+				`Pengajuan klaim untuk "${targetPlace.name}" beserta surat legalitas berhasil dicatat dengan status Menunggu Tinjauan Admin.`,
+			);
+		} catch (err) {
+			setFormError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal mengirim pengajuan klaim. Silakan coba lagi.",
+			);
+		} finally {
+			setIsSubmitting(false);
+		}
 	};
 
 	const renderClaimFormBody = () => {
@@ -325,9 +339,9 @@ export default function ClaimBusinessPage() {
 					onError={setFileError}
 				/>
 
-				<Button type="submit" size="lg">
+				<Button type="submit" size="lg" disabled={isSubmitting}>
 					<Award className="size-4" aria-hidden="true" />
-					Ajukan Klaim Profil Usaha
+					{isSubmitting ? "Mengirim..." : "Ajukan Klaim Profil Usaha"}
 				</Button>
 			</form>
 		);

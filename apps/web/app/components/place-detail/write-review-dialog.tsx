@@ -11,6 +11,7 @@ import {
 } from "~/components/ui/dialog";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
+import { ApiClientError } from "~/lib/api-client";
 
 const RATING_TEXT_LABELS = [
 	"Kurang Memuaskan",
@@ -24,7 +25,10 @@ interface WriteReviewDialogProps {
 	open: boolean;
 	placeName: string;
 	onOpenChange: (open: boolean) => void;
-	onSubmitReview: (input: { rating: number; comment: string }) => void;
+	onSubmitReview: (input: {
+		rating: number;
+		comment: string;
+	}) => Promise<unknown>;
 }
 
 export function WriteReviewDialog({
@@ -41,7 +45,7 @@ export function WriteReviewDialog({
 	const commentId = useId();
 	const errorId = useId();
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		if (comment.trim().length < 10) {
 			setFormError(
@@ -49,14 +53,22 @@ export function WriteReviewDialog({
 			);
 			return;
 		}
-		onSubmitReview({
-			rating,
-			comment,
-		});
-		setFormError(null);
-		setComment("");
-		setRating(5);
-		onOpenChange(false);
+		try {
+			await onSubmitReview({
+				rating,
+				comment,
+			});
+			setFormError(null);
+			setComment("");
+			setRating(5);
+			onOpenChange(false);
+		} catch (err) {
+			setFormError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal mengirim ulasan. Silakan coba lagi.",
+			);
+		}
 	};
 
 	return (

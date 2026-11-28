@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fetchPlacesPage } from "./places-preview-api";
+import { fetchPlacesPage } from "../app/lib/places-preview-api";
 
 describe("fetchPlacesPage", () => {
 	const sample = Array.from({ length: 15 }, (_, idx) => ({

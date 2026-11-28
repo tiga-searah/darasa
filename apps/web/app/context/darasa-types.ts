@@ -117,28 +117,28 @@ export interface DarasaContextValue {
 	) => void;
 	resetExploreFilters: () => void;
 	isBookmarked: (placeId: string) => boolean;
-	toggleBookmark: (placeId: string) => void;
+	toggleBookmark: (placeId: string) => Promise<void>;
 	isReviewLiked: (reviewId: string) => boolean;
-	toggleReviewLike: (reviewId: string) => void;
+	toggleReviewLike: (reviewId: string) => Promise<void>;
 	getReviewLikeCount: (reviewId: string) => number;
 	notify: (message: string, tone?: "success" | "info") => void;
 	dismissToast: () => void;
 	loginWithCredentials: (
 		email: string,
 		password: string,
-	) => { ok: true; user: UserAccount } | { ok: false; error: string };
+	) => Promise<{ ok: true; user: UserAccount } | { ok: false; error: string }>;
 	loginWithGoogle: (input: {
 		name: string;
 		email: string;
 		accountId?: string;
-	}) => UserAccount;
+	}) => Promise<UserAccount>;
 	registerAccount: (
 		name: string,
 		email: string,
 		password: string,
-	) => { ok: true; user: UserAccount } | { ok: false; error: string };
-	switchDemoAccount: (userId: string) => void;
-	logout: () => void;
+	) => Promise<{ ok: true; user: UserAccount } | { ok: false; error: string }>;
+
+	logout: () => Promise<void>;
 	submitPlace: (
 		input: Omit<
 			CulinaryPlace,
@@ -151,14 +151,15 @@ export interface DarasaContextValue {
 			| "createdAt"
 			| "isPendingModeration"
 		>,
-	) => CulinaryPlace;
-	recordPlaceView: (placeId: string) => void;
+	) => Promise<CulinaryPlace>;
+	recordPlaceView: (placeId: string) => Promise<void>;
 	submitReview: (input: {
 		placeId: string;
 		rating: number;
 		comment: string;
-	}) => ReviewItem;
-	deleteReview: (reviewId: string) => void;
+		photoDataUrl?: string;
+	}) => Promise<ReviewItem>;
+	deleteReview: (reviewId: string) => Promise<void>;
 	submitClaim: (input: {
 		placeId: string;
 		businessRole: string;
@@ -166,12 +167,12 @@ export interface DarasaContextValue {
 		evidenceSummary: string;
 		evidenceFileName: string;
 		evidenceFileUrl?: string;
-	}) => BusinessClaim;
+	}) => Promise<BusinessClaim>;
 	reviewClaim: (
 		claimId: string,
 		decision: "approved" | "rejected",
 		adminNote?: string,
-	) => void;
+	) => Promise<void>;
 	updatePlaceProfile: (
 		placeId: string,
 		updates: Partial<
@@ -187,8 +188,8 @@ export interface DarasaContextValue {
 				| "district"
 			>
 		>,
-	) => void;
-	addPlacePhoto: (placeId: string, photoUrl: string) => void;
+	) => Promise<void>;
+	addPlacePhoto: (placeId: string, photoUrl: string) => Promise<void>;
 	suggestPlaceUpdate: (
 		placeId: string,
 		updates: Partial<
@@ -198,13 +199,17 @@ export interface DarasaContextValue {
 			>
 		>,
 		note?: string,
-	) => void;
-	replyToReview: (reviewId: string, message: string) => void;
+	) => Promise<void>;
+	replyToReview: (reviewId: string, message: string) => Promise<void>;
 	setPlaceVerification: (
 		placeId: string,
 		status: VerificationStatus,
 		approvePending?: boolean,
-	) => void;
-	resolveAnomalyFlag: (flagId: string, resolution: AnomalyResolution) => void;
-	resetPrototypeData: () => void;
+	) => Promise<void>;
+	resolveAnomalyFlag: (
+		flagId: string,
+		resolution: AnomalyResolution,
+	) => Promise<void>;
+	upsertPlace: (place: PlaceWithMetrics) => void;
+	refreshData: () => Promise<void>;
 }

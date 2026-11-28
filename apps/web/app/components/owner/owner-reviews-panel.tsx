@@ -8,12 +8,13 @@ import { ReviewListSkeleton } from "~/components/review-list-skeleton";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
+import { ApiClientError } from "~/lib/api-client";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
 interface OwnerReviewsPanelProps {
 	place: PlaceWithMetrics;
-	onReplyToReview: (reviewId: string, message: string) => void;
+	onReplyToReview: (reviewId: string, message: string) => Promise<void> | void;
 }
 
 export function OwnerReviewsPanel({
@@ -24,6 +25,7 @@ export function OwnerReviewsPanel({
 	const [reviewFilter, setReviewFilter] = useState<"all" | "unanswered">("all");
 	const [ratingFilter, setRatingFilter] = useState<number | null>(null);
 	const [keyword, setKeyword] = useState("");
+	const [replyError, setReplyError] = useState<string | null>(null);
 	const listRef = useRef<HTMLUListElement>(null);
 
 	const unansweredCount = place.reviews.filter((r) => !r.ownerReply).length;
@@ -68,11 +70,20 @@ export function OwnerReviewsPanel({
 		setKeyword("");
 	};
 
-	const handleReplySubmit = (reviewId: string) => {
+	const handleReplySubmit = async (reviewId: string) => {
 		const msg = replyDrafts[reviewId] ?? "";
 		if (!msg.trim()) return;
-		onReplyToReview(reviewId, msg);
-		setReplyDrafts((prev) => ({ ...prev, [reviewId]: "" }));
+		try {
+			await onReplyToReview(reviewId, msg);
+			setReplyError(null);
+			setReplyDrafts((prev) => ({ ...prev, [reviewId]: "" }));
+		} catch (err) {
+			setReplyError(
+				err instanceof ApiClientError
+					? err.message
+					: "Gagal mengirim balasan ulasan. Silakan coba lagi.",
+			);
+		}
 	};
 
 	return (
@@ -140,6 +151,14 @@ export function OwnerReviewsPanel({
 						) : null}
 					</div>
 				</div>
+				{replyError ? (
+					<div
+						role="alert"
+						className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
+					>
+						{replyError}
+					</div>
+				) : null}
 
 				{place.reviews.length > 0 ? (
 					<ClearableSearchInput

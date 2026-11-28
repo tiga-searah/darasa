@@ -26,6 +26,7 @@ export interface UserAccount {
 	email: string;
 	role: UserRole;
 	claimedPlaceId?: string;
+	xpTotal?: number;
 }
 
 export interface OwnerReply {
@@ -45,6 +46,8 @@ export interface ReviewItem {
 	photoUrl?: string;
 	createdAt: string;
 	ownerReply?: OwnerReply;
+	likeCount?: number;
+	liked?: boolean;
 }
 
 export interface CulinaryPlace {

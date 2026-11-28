@@ -11,13 +11,15 @@ import {
 	Store,
 	XCircle,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { OwnerProfileForm } from "~/components/owner/owner-profile-form";
 import { OwnerReviewsPanel } from "~/components/owner/owner-reviews-panel";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { type PlaceWithMetrics, useDarasa } from "~/context/darasa-store";
+import { api } from "~/lib/api-client";
+import { mapApiReview } from "~/lib/api-mappers";
 import type { BusinessClaim, ClaimStatus } from "~/lib/types";
 import type { Route } from "./+types/owner";
 
@@ -65,12 +67,14 @@ function ApprovalStatusBadge({ status }: { status: ClaimStatus }) {
 
 export default function OwnerDashboardPage() {
 	const {
+		hydrated,
 		currentUser,
 		places,
 		claims,
 		updatePlaceProfile,
 		replyToReview,
-		switchDemoAccount,
+
+		upsertPlace,
 	} = useDarasa();
 	const [searchParams] = useSearchParams();
 	const requestedPlaceId = searchParams.get("placeId")?.trim() ?? "";
@@ -134,6 +138,33 @@ export default function OwnerDashboardPage() {
 		(item) => item.approvalStatus === "approved",
 	);
 
+	const selectedPlace = selectedEntry?.place;
+	const isApproved =
+		Boolean(selectedEntry) &&
+		selectedEntry?.approvalStatus === "approved" &&
+		(currentUser.role === "owner" || hasAnyApproved);
+
+	const selectedPlaceRef = useRef(selectedPlace);
+	selectedPlaceRef.current = selectedPlace;
+
+	useEffect(() => {
+		if (!hydrated || !selectedPlace?.id || !isApproved) return;
+		let cancelled = false;
+		api.owner
+			.reviews(selectedPlace.id, { limit: 50 })
+			.then((res) => {
+				if (cancelled) return;
+				const latestPlace = selectedPlaceRef.current;
+				if (!latestPlace || latestPlace.id !== selectedPlace.id) return;
+				const reviews = res.data.map(mapApiReview);
+				upsertPlace({ ...latestPlace, reviews });
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, [hydrated, selectedPlace?.id, isApproved, upsertPlace]);
+
 	if (
 		(currentUser.role !== "owner" && ownerBusinesses.length === 0) ||
 		ownerBusinesses.length === 0
@@ -161,11 +192,8 @@ export default function OwnerDashboardPage() {
 								Cari Usaha di Jelajah
 							</Link>
 						</Button>
-						<Button
-							variant="outline"
-							onClick={() => switchDemoAccount("usr-owner")}
-						>
-							Coba sebagai Pemilik
+						<Button asChild variant="outline">
+							<Link to="/claim">Ajukan Klaim Usaha</Link>
 						</Button>
 					</div>
 				</section>
@@ -286,11 +314,7 @@ export default function OwnerDashboardPage() {
 			</div>
 		);
 	}
-
 	const ownedPlace = selectedEntry.place;
-	const isApproved =
-		selectedEntry.approvalStatus === "approved" &&
-		(currentUser.role === "owner" || hasAnyApproved);
 
 	return (
 		<div className="space-y-6 pb-8">

@@ -1,5 +1,12 @@
 import { ArrowUpDown, ChevronDown, SlidersHorizontal } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { Link, useSearchParams } from "react-router";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
 import { ExploreActiveChips } from "~/components/explore/explore-active-chips";
@@ -17,10 +24,9 @@ import {
 } from "~/components/ui/select";
 import { type ExploreSortOption, useDarasa } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
-import {
-	filterAndSortExplorePlaces,
-	SORT_LABELS,
-} from "~/data/explore-filters";
+import { SORT_LABELS } from "~/data/explore-filters";
+import { api } from "~/lib/api-client";
+import { mapApiPlaceListItem, toCategorySlug } from "~/lib/api-mappers";
 import type { BatangDistrict } from "~/lib/types";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
@@ -39,7 +45,6 @@ export function meta(_args: Route.MetaArgs) {
 
 export default function ExplorePage() {
 	const {
-		places,
 		bookmarkedPlaceIds,
 		exploreFilters,
 		setExploreFilters,
@@ -52,13 +57,72 @@ export default function ExplorePage() {
 	const advancedPanelId = useId();
 	const sortSelectId = useId();
 
-	const filteredPlaces = useMemo(
-		() =>
-			filterAndSortExplorePlaces(places, exploreFilters, bookmarkedPlaceIds),
-		[places, exploreFilters, bookmarkedPlaceIds],
+	const filterSignature = `${exploreFilters.keyword.trim()}|${exploreFilters.category}|${exploreFilters.district}|${exploreFilters.verification}|${exploreFilters.minRating}|${exploreFilters.priceTier}|${exploreFilters.onlyHiddenGem}|${exploreFilters.onlyBookmarked}|${exploreFilters.sortBy}`;
+
+	const fetchExplorePage = useCallback(
+		async ({
+			page,
+			limit,
+			signal,
+		}: {
+			page: number;
+			limit: number;
+			signal: AbortSignal;
+		}) => {
+			const res = await api.places.list(
+				{
+					q: exploreFilters.keyword.trim() || undefined,
+					category:
+						exploreFilters.category !== "all"
+							? toCategorySlug(exploreFilters.category)
+							: undefined,
+					district:
+						exploreFilters.district !== "all"
+							? exploreFilters.district
+							: undefined,
+					verified:
+						exploreFilters.verification !== "all"
+							? exploreFilters.verification
+							: undefined,
+					minRating:
+						exploreFilters.minRating !== "all"
+							? Number(exploreFilters.minRating)
+							: undefined,
+					priceTier:
+						exploreFilters.priceTier !== "all"
+							? exploreFilters.priceTier
+							: undefined,
+					onlyHiddenGem: exploreFilters.onlyHiddenGem ? "true" : undefined,
+					onlyBookmarked: exploreFilters.onlyBookmarked ? "true" : undefined,
+					sort: exploreFilters.sortBy,
+					page,
+					limit,
+				},
+				{ signal },
+			);
+			const data = res.data.map((item) => mapApiPlaceListItem(item));
+			return {
+				data,
+				meta: {
+					...res.meta,
+					totalPages: res.meta.total === 0 ? 0 : res.meta.totalPages,
+				},
+			};
+		},
+		[
+			exploreFilters.keyword,
+			exploreFilters.category,
+			exploreFilters.district,
+			exploreFilters.verification,
+			exploreFilters.minRating,
+			exploreFilters.priceTier,
+			exploreFilters.onlyHiddenGem,
+			exploreFilters.onlyBookmarked,
+			exploreFilters.sortBy,
+		],
 	);
 
-	const filterSignature = `${exploreFilters.keyword.trim()}|${exploreFilters.category}|${exploreFilters.district}|${exploreFilters.verification}|${exploreFilters.minRating}|${exploreFilters.priceTier}|${exploreFilters.onlyHiddenGem}|${exploreFilters.onlyBookmarked}|${exploreFilters.sortBy}`;
+	const emptyPlaces = useMemo(() => [], []);
 
 	const {
 		visibleItems: visiblePlaces,
@@ -70,8 +134,11 @@ export default function ExplorePage() {
 		batchSize,
 		sentinelRef,
 		retry,
-	} = useInfiniteList(filteredPlaces, { filterKey: filterSignature });
-
+	} = useInfiniteList(emptyPlaces, {
+		filterKey: filterSignature,
+		batchSize: 18,
+		fetchPage: fetchExplorePage,
+	});
 	const urlDistrict = searchParams.get("district");
 	useEffect(() => {
 		if (
@@ -252,7 +319,7 @@ export default function ExplorePage() {
 
 			<div className="space-y-5">
 				<ExploreActiveChips
-					totalResults={filteredPlaces.length}
+					totalResults={totalItems}
 					filters={exploreFilters}
 					hasActiveFilters={hasActiveFilters}
 					onUpdateFilters={setExploreFilters}
@@ -261,7 +328,7 @@ export default function ExplorePage() {
 					onViewModeChange={(viewMode) => setExploreFilters({ viewMode })}
 				/>
 
-				{!isInitialLoading && filteredPlaces.length === 0 ? (
+				{!isInitialLoading && totalItems === 0 ? (
 					<div className="border-t border-border py-14 text-center space-y-4">
 						<h2 className="text-lg font-semibold text-foreground">
 							Tidak ada tempat kuliner yang cocok dengan filter Anda
