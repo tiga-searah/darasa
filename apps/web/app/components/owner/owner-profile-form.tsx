@@ -53,6 +53,7 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 	const [description, setDescription] = useState(place.description);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [savedNotice, setSavedNotice] = useState<string | null>(null);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const nameId = useId();
 	const addrId = useId();
@@ -76,6 +77,7 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
+		if (isSubmitting) return;
 		if (name.trim().length < 3) {
 			setFormError("Nama usaha minimal 3 karakter.");
 			return;
@@ -114,6 +116,7 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 		setHoursError(null);
 		setPriceError(null);
 		setPhoneError(null);
+		setIsSubmitting(true);
 		try {
 			await onSave({
 				name: name.trim(),
@@ -130,6 +133,8 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 					? err.message
 					: "Gagal memperbarui profil usaha. Silakan coba lagi.",
 			);
+		} finally {
+			setIsSubmitting(false);
 		}
 	};
 
@@ -234,9 +239,9 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 					/>
 				</div>
 
-				<Button type="submit" className="w-full">
+				<Button type="submit" className="w-full" disabled={isSubmitting}>
 					<Save className="size-4" aria-hidden="true" />
-					Simpan Perubahan Profil
+					{isSubmitting ? "Menyimpan..." : "Simpan Perubahan Profil"}
 				</Button>
 			</form>
 		</section>

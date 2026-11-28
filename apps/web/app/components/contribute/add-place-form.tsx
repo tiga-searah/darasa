@@ -70,6 +70,7 @@ export function AddPlaceForm({
 	const [hasCustomLocation, setHasCustomLocation] = useState(false);
 	const [photoError, setPhotoError] = useState<string | null>(null);
 	const [errors, setErrors] = useState<AddPlaceErrors>({});
+	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [createdPlace, setCreatedPlace] = useState<{
 		slug: string;
@@ -139,11 +140,13 @@ export function AddPlaceForm({
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
+		if (isSubmitting) return;
 		setSubmitError(null);
 		const validation = validateAddPlaceDraft(draft);
 		setErrors(validation.errors);
 		if (!validation.isValid) return;
 
+		setIsSubmitting(true);
 		try {
 			const created = await onSubmitPlace({
 				name: draft.name.trim().replace(/\s+/g, " "),
@@ -167,6 +170,8 @@ export function AddPlaceForm({
 					? err.message
 					: "Gagal mengirim data tempat kuliner. Silakan coba lagi.",
 			);
+		} finally {
+			setIsSubmitting(false);
 		}
 	};
 
@@ -505,9 +510,9 @@ export function AddPlaceForm({
 						<Button asChild variant="ghost">
 							<Link to="/contribute">Batal</Link>
 						</Button>
-						<Button type="submit" size="lg">
+						<Button type="submit" size="lg" disabled={isSubmitting}>
 							<MapPinPlus className="size-4" aria-hidden="true" />
-							Kirim
+							{isSubmitting ? "Mengirim..." : "Kirim"}
 						</Button>
 					</div>
 				</section>

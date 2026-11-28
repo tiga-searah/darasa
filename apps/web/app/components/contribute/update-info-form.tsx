@@ -85,6 +85,7 @@ export function UpdateInfoForm({
 	const [queuedPhotos, setQueuedPhotos] = useState<string[]>([]);
 	const [photoError, setPhotoError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [savedSummary, setSavedSummary] = useState<{
 		name: string;
 		slug: string;
@@ -167,7 +168,7 @@ export function UpdateInfoForm({
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
-		if (!selectedPlace) return;
+		if (isSubmitting || !selectedPlace) return;
 		if (!hasAnyChange) {
 			setError(
 				"Ubah minimal satu informasi tempat, tambahkan foto baru, atau tulis catatan perubahan terlebih dahulu.",
@@ -215,6 +216,7 @@ export function UpdateInfoForm({
 			}
 		}
 
+		setIsSubmitting(true);
 		try {
 			if (hasInfoChanges) {
 				await onSuggestUpdate(
@@ -257,6 +259,8 @@ export function UpdateInfoForm({
 					? err.message
 					: "Gagal menyimpan pembaruan informasi. Silakan coba lagi.",
 			);
+		} finally {
+			setIsSubmitting(false);
 		}
 	};
 
@@ -523,9 +527,13 @@ export function UpdateInfoForm({
 							Reset
 						</Button>
 					) : null}
-					<Button type="submit" size="lg" disabled={!selectedPlace}>
+					<Button
+						type="submit"
+						size="lg"
+						disabled={!selectedPlace || isSubmitting}
+					>
 						<PencilLine className="size-4" aria-hidden="true" />
-						Simpan Pembaruan
+						{isSubmitting ? "Menyimpan..." : "Simpan Pembaruan"}
 					</Button>
 				</div>
 			</div>

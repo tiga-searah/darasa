@@ -77,6 +77,7 @@ export default function ClaimBusinessPage() {
 	const [fileError, setFileError] = useState<string | null>(null);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [claimsPage, setClaimsPage] = useState(1);
 
 	const roleInputId = useId();
@@ -96,6 +97,7 @@ export default function ClaimBusinessPage() {
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
+		if (isSubmitting) return;
 		if (!targetPlace || targetPlace.ownerId) {
 			setFormError(
 				"Pilih profil tempat kuliner yang belum diklaim dari halaman detail tempat.",
@@ -123,6 +125,7 @@ export default function ClaimBusinessPage() {
 			return;
 		}
 
+		setIsSubmitting(true);
 		try {
 			await submitClaim({
 				placeId: targetPlace.id,
@@ -150,6 +153,8 @@ export default function ClaimBusinessPage() {
 					? err.message
 					: "Gagal mengirim pengajuan klaim. Silakan coba lagi.",
 			);
+		} finally {
+			setIsSubmitting(false);
 		}
 	};
 
@@ -334,9 +339,9 @@ export default function ClaimBusinessPage() {
 					onError={setFileError}
 				/>
 
-				<Button type="submit" size="lg">
+				<Button type="submit" size="lg" disabled={isSubmitting}>
 					<Award className="size-4" aria-hidden="true" />
-					Ajukan Klaim Profil Usaha
+					{isSubmitting ? "Mengirim..." : "Ajukan Klaim Profil Usaha"}
 				</Button>
 			</form>
 		);

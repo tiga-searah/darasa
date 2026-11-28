@@ -421,10 +421,30 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			if (hydrationSeqRef.current === seq) {
 				setState((prev) => {
 					const userChanged = prev.currentUser.id !== account.id;
+					const prevPlacesById = new Map(
+						prev.places.map((p) => [p.id, p] as const),
+					);
+					const mergedPlaces = Array.from(placesMap.values()).map(
+						(nextPlace) => {
+							const prevPlace = prevPlacesById.get(nextPlace.id);
+							if (!prevPlace) return nextPlace;
+							return {
+								...nextPlace,
+								reviews:
+									nextPlace.reviews.length > 0
+										? nextPlace.reviews
+										: prevPlace.reviews,
+								photos:
+									prevPlace.photos.length > nextPlace.photos.length
+										? prevPlace.photos
+										: nextPlace.photos,
+							};
+						},
+					);
 					return {
 						currentUser: account,
 						accounts: [account],
-						places: Array.from(placesMap.values()),
+						places: mergedPlaces,
 						claims: mappedClaims,
 						anomalies: mappedAnomalies,
 						bookmarkedPlaceIds: Array.from(bookmarkedSet),
@@ -688,38 +708,67 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				body: comment.trim(),
 			});
 			const created = mapApiReview(res.data);
-			setState((prev) => ({
-				...prev,
-				places: prev.places.map((p) => {
-					if (p.id !== placeId) return p;
-					const nextReviews = [
-						created,
-						...p.reviews.filter((r) => r.id !== created.id),
-					];
-					const averageRating = getAverageRating(nextReviews);
-					const exploreBreakdown = calculateExploreScore(p, nextReviews);
-					const hiddenGemScore = calculateHiddenGemScore(
-						averageRating,
-						nextReviews,
-						p.views,
-					);
-					return {
-						...p,
-						reviews: nextReviews,
-						averageRating,
-						reviewCount: Math.max(p.reviewCount + 1, nextReviews.length),
-						exploreScore: exploreBreakdown.totalScore,
-						exploreBreakdown,
-						hiddenGemEligible: isHiddenGemEligible(averageRating, nextReviews),
-						hiddenGemScore,
-					};
-				}),
-			}));
+			const targetSlug = state.places.find((p) => p.id === placeId)?.slug;
+			let refreshedFromServer = false;
+
+			if (targetSlug) {
+				try {
+					const [detailRes, reviewsRes] = await Promise.all([
+						api.places.detail(targetSlug),
+						api.places.reviews(placeId, { limit: 50 }).catch(() => null),
+					]);
+					const serverReviews = reviewsRes
+						? reviewsRes.data.map(mapApiReview)
+						: [
+								created,
+								...(
+									state.places.find((p) => p.id === placeId)?.reviews ?? []
+								).filter((r) => r.id !== created.id),
+							];
+					upsertPlace(mapApiPlaceDetail(detailRes.data, serverReviews));
+					refreshedFromServer = true;
+				} catch {
+					// Fallback to local update if detail refresh fails.
+				}
+			}
+
+			if (!refreshedFromServer) {
+				setState((prev) => ({
+					...prev,
+					places: prev.places.map((p) => {
+						if (p.id !== placeId) return p;
+						const nextReviews = [
+							created,
+							...p.reviews.filter((r) => r.id !== created.id),
+						];
+						const averageRating = getAverageRating(nextReviews);
+						const exploreBreakdown = calculateExploreScore(p, nextReviews);
+						const hiddenGemScore = calculateHiddenGemScore(
+							averageRating,
+							nextReviews,
+							p.views,
+						);
+						return {
+							...p,
+							reviews: nextReviews,
+							averageRating,
+							reviewCount: Math.max(p.reviewCount + 1, nextReviews.length),
+							exploreScore: exploreBreakdown.totalScore,
+							exploreBreakdown,
+							hiddenGemEligible: isHiddenGemEligible(
+								averageRating,
+								nextReviews,
+							),
+							hiddenGemScore,
+						};
+					}),
+				}));
+			}
 			void refreshContributions();
 			notify("Ulasan Anda berhasil diterbitkan!", "success");
 			return created;
 		},
-		[notify, refreshContributions],
+		[notify, refreshContributions, state.places, upsertPlace],
 	);
 
 	const deleteReview: DarasaContextValue["deleteReview"] = useCallback(
@@ -966,9 +1015,8 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					status === "owner_verified"
 						? { ownerVerified: true, communityVerified: true }
 						: status === "community_verified"
-							? { communityVerified: true }
+							? { communityVerified: true, ownerVerified: false }
 							: { ownerVerified: false, communityVerified: false };
-
 				await api.admin.setVerification(placeId, body);
 				const target = state.places.find((p) => p.id === placeId);
 				const shouldPublish = Boolean(

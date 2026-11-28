@@ -13,6 +13,7 @@ import { useDarasa } from "~/context/darasa-store";
 import { INITIAL_PLACES } from "~/data/batang-places";
 import { ApiClientError, api } from "~/lib/api-client";
 import { mapApiPlaceDetail, mapApiReview } from "~/lib/api-mappers";
+import type { ReviewItem } from "~/lib/types";
 import type { Route } from "./+types/place-detail";
 
 function formatSlugTitle(slug?: string): string {
@@ -83,19 +84,25 @@ export default function PlaceDetailPage() {
 	}, [hydrated, place?.id, recordPlaceView]);
 
 	useEffect(() => {
-		if (!slug) return;
+		if (!hydrated || !slug) return;
 		let cancelled = false;
 		setDetailLoading(true);
 
 		(async () => {
 			try {
 				const { data: detail } = await api.places.detail(slug);
-				const { data: apiReviews } = await api.places.reviews(detail.id, {
-					limit: 50,
-				});
 				if (cancelled) return;
-				const mapped = mapApiPlaceDetail(detail, apiReviews.map(mapApiReview));
-				upsertPlace(mapped);
+				let reviews: ReviewItem[] = [];
+				try {
+					const { data: apiReviews } = await api.places.reviews(detail.id, {
+						limit: 50,
+					});
+					reviews = apiReviews.map(mapApiReview);
+				} catch {
+					// Keep detail even if reviews fetch fails.
+				}
+				if (cancelled) return;
+				upsertPlace(mapApiPlaceDetail(detail, reviews));
 			} catch {
 				// Keep fallback state if place detail fetch fails or 404s.
 			} finally {
@@ -106,7 +113,7 @@ export default function PlaceDetailPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [slug, upsertPlace]);
+	}, [hydrated, slug, upsertPlace]);
 
 	if (!place) {
 		if (!hydrated || detailLoading) {
