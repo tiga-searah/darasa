@@ -136,6 +136,7 @@ export default function ExplorePage() {
 		retry,
 	} = useInfiniteList(emptyPlaces, {
 		filterKey: filterSignature,
+		batchSize: 18,
 		fetchPage: fetchExplorePage,
 	});
 	const urlDistrict = searchParams.get("district");

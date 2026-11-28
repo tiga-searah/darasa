@@ -103,6 +103,7 @@ export default function HiddenGemPage() {
 		retry,
 	} = useInfiniteList(emptyPlaces, {
 		filterKey: filterSignature,
+		batchSize: 18,
 		fetchPage: fetchHiddenGemPage,
 	});
 	useIncrementalReveal(
