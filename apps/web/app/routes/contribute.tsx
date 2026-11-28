@@ -31,8 +31,7 @@ export function meta(_args: MetaArgs) {
 }
 
 export default function ContributeDashboardPage() {
-	const { hydrated, currentUser, places, contributions, switchDemoAccount } =
-		useDarasa();
+	const { hydrated, currentUser, places, contributions } = useDarasa();
 
 	const isVisitor = currentUser.role === "visitor";
 
@@ -150,7 +149,6 @@ export default function ContributeDashboardPage() {
 				isVisitor={isVisitor}
 				levelInfo={levelInfo}
 				counts={contributionCounts}
-				onTryAsWarga={() => switchDemoAccount("usr-warga")}
 			/>
 
 			<section

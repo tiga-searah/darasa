@@ -173,6 +173,9 @@ export async function resolveMediaUrl(
 	storage: Storage,
 	key: string,
 ): Promise<string> {
+	if (key.startsWith("https://") || key.startsWith("http://")) {
+		return key;
+	}
 	return (
 		storage.publicUrl(key) ?? (await storage.presignGet(key, UPLOAD_EXPIRES_IN))
 	);
@@ -185,7 +188,7 @@ export async function resolveMediaUrlMap(
 ): Promise<Map<string, string>> {
 	const ids = [...new Set(mediaIds.filter((id): id is string => id !== null))];
 	const map = new Map<string, string>();
-	if (ids.length === 0 || !storage) return map;
+	if (ids.length === 0) return map;
 
 	const rows = await db
 		.select({ id: schema.media.id, key: schema.media.key })
@@ -194,7 +197,11 @@ export async function resolveMediaUrlMap(
 
 	await Promise.all(
 		rows.map(async (row) => {
-			map.set(row.id, await resolveMediaUrl(storage, row.key));
+			if (row.key.startsWith("https://") || row.key.startsWith("http://")) {
+				map.set(row.id, row.key);
+			} else if (storage) {
+				map.set(row.id, await resolveMediaUrl(storage, row.key));
+			}
 		}),
 	);
 	return map;

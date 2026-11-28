@@ -137,7 +137,7 @@ export interface DarasaContextValue {
 		email: string,
 		password: string,
 	) => Promise<{ ok: true; user: UserAccount } | { ok: false; error: string }>;
-	switchDemoAccount: (userId: string) => Promise<void>;
+
 	logout: () => Promise<void>;
 	submitPlace: (
 		input: Omit<
@@ -211,5 +211,5 @@ export interface DarasaContextValue {
 		resolution: AnomalyResolution,
 	) => Promise<void>;
 	upsertPlace: (place: PlaceWithMetrics) => void;
-	resetPrototypeData: () => Promise<void>;
+	refreshData: () => Promise<void>;
 }

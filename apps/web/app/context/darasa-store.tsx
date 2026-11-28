@@ -568,12 +568,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 		[hydrateFromApi],
 	);
 
-	const switchDemoAccount: DarasaContextValue["switchDemoAccount"] =
-		useCallback(async () => {
-			notify("Gunakan halaman Masuk untuk berganti akun.", "info");
-			await hydrateFromApi();
-		}, [hydrateFromApi, notify]);
-
 	const logout: DarasaContextValue["logout"] = useCallback(async () => {
 		try {
 			await api.auth.logout();
@@ -1069,7 +1063,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			},
 			[notify],
 		);
-	const resetPrototypeData: DarasaContextValue["resetPrototypeData"] =
+	const refreshData: DarasaContextValue["refreshData"] =
 		useCallback(async () => {
 			await hydrateFromApi();
 			notify("Data disegarkan dari server.", "info");
@@ -1255,7 +1249,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			loginWithCredentials,
 			loginWithGoogle,
 			registerAccount,
-			switchDemoAccount,
+
 			logout,
 			submitPlace,
 			recordPlaceView,
@@ -1270,7 +1264,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			setPlaceVerification,
 			resolveAnomalyFlag,
 			upsertPlace,
-			resetPrototypeData,
+			refreshData,
 		}),
 		[
 			hydrated,
@@ -1295,7 +1289,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			loginWithCredentials,
 			loginWithGoogle,
 			registerAccount,
-			switchDemoAccount,
+
 			logout,
 			submitPlace,
 			recordPlaceView,
@@ -1310,7 +1304,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			setPlaceVerification,
 			resolveAnomalyFlag,
 			upsertPlace,
-			resetPrototypeData,
+			refreshData,
 		],
 	);
 

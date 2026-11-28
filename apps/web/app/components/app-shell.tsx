@@ -25,8 +25,8 @@ import { cn } from "~/lib/utils";
 export function AppShell({ children }: { children: ReactNode }) {
 	const {
 		currentUser,
-		switchDemoAccount,
 		logout,
+
 		claims,
 		anomalies,
 		places,
@@ -226,11 +226,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 								}
 							/>
 
-							<ProfilePopover
-								currentUser={currentUser}
-								onSwitchDemoAccount={switchDemoAccount}
-								onLogout={logout}
-							/>
+							<ProfilePopover currentUser={currentUser} onLogout={logout} />
 						</div>
 					</div>
 				</header>

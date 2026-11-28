@@ -1,11 +1,6 @@
-import {
-	BadgeCheck,
-	Lock,
-	RotateCcw,
-	ShieldAlert,
-	ShieldCheck,
-} from "lucide-react";
+import { BadgeCheck, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { AdminAnomaliesTab } from "~/components/admin/admin-anomalies-tab";
 import { AdminClaimsTab } from "~/components/admin/admin-claims-tab";
 import { AdminPlacesTab } from "~/components/admin/admin-places-tab";
@@ -36,8 +31,7 @@ export default function AdminVerificationPage() {
 		reviewClaim,
 		setPlaceVerification,
 		resolveAnomalyFlag,
-		switchDemoAccount,
-		resetPrototypeData,
+
 		notify,
 	} = useDarasa();
 
@@ -62,8 +56,8 @@ export default function AdminVerificationPage() {
 						</p>
 					</div>
 
-					<Button onClick={() => switchDemoAccount("usr-admin")}>
-						Masuk sebagai Administrator Prototipe
+					<Button asChild>
+						<Link to="/login?redirect=/admin">Masuk sebagai Administrator</Link>
 					</Button>
 				</section>
 			</div>
@@ -86,11 +80,6 @@ export default function AdminVerificationPage() {
 						komunitas, dan tinjau indikasi anomali rating secara manual.
 					</p>
 				</div>
-
-				<Button variant="outline" onClick={resetPrototypeData}>
-					<RotateCcw className="size-4" aria-hidden="true" />
-					Reset Data Prototipe
-				</Button>
 			</div>
 
 			<div className="grid grid-cols-1 divide-y divide-border border-b border-border pb-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">

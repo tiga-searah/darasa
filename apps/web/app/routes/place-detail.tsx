@@ -10,7 +10,7 @@ import { WriteReviewDialog } from "~/components/place-detail/write-review-dialog
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { useDarasa } from "~/context/darasa-store";
-import { INITIAL_PLACES } from "~/data/batang-places";
+
 import { ApiClientError, api } from "~/lib/api-client";
 import { mapApiPlaceDetail, mapApiReview } from "~/lib/api-mappers";
 import type { ReviewItem } from "~/lib/types";
@@ -26,14 +26,12 @@ function formatSlugTitle(slug?: string): string {
 }
 
 export function meta({ params }: Route.MetaArgs) {
-	const matchedPlace = INITIAL_PLACES.find((p) => p.slug === params.slug);
-	const pageTitle = matchedPlace?.name ?? formatSlugTitle(params.slug);
+	const pageTitle = formatSlugTitle(params.slug);
 	return [
 		{ title: `${pageTitle} | Darasa` },
 		{
 			name: "description",
 			content:
-				matchedPlace?.description ??
 				"Detail tempat kuliner, foto, rating, ulasan komunitas, dan lokasi peta di Kabupaten Batang.",
 		},
 	];

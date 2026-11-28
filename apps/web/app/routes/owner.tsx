@@ -73,7 +73,7 @@ export default function OwnerDashboardPage() {
 		claims,
 		updatePlaceProfile,
 		replyToReview,
-		switchDemoAccount,
+
 		upsertPlace,
 	} = useDarasa();
 	const [searchParams] = useSearchParams();
@@ -192,11 +192,8 @@ export default function OwnerDashboardPage() {
 								Cari Usaha di Jelajah
 							</Link>
 						</Button>
-						<Button
-							variant="outline"
-							onClick={() => switchDemoAccount("usr-owner")}
-						>
-							Coba sebagai Pemilik
+						<Button asChild variant="outline">
+							<Link to="/claim">Ajukan Klaim Usaha</Link>
 						</Button>
 					</div>
 				</section>
