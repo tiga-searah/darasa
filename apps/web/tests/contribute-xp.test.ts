@@ -5,7 +5,7 @@ import {
 	calculateContributorXp,
 	getContributorLevel,
 	XP_REWARDS,
-} from "./contribute-xp";
+} from "../app/data/contribute-xp";
 
 describe("calculateContributorXp", () => {
 	it("computes weighted XP with gradual per-contribution rewards", () => {

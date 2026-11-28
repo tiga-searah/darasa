@@ -1,5 +1,4 @@
 import { eq, inArray, sql } from "drizzle-orm";
-import { INITIAL_PLACES } from "../../../web/app/data/batang-places";
 import { parsePriceBounds } from "../lib/price";
 import { computeScores } from "../lib/ranking";
 import { XP_REWARDS } from "../lib/xp";
@@ -1065,43 +1064,477 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		}
 	}
 
-	const webInitialPlaces: RealBatangPlace[] = INITIAL_PLACES.map((p) => {
-		const lower = `${p.name} ${p.description}`.toLowerCase();
-		const dish: DishKind = lower.includes("ikan")
-			? "ikan"
-			: lower.includes("soto")
-				? "soto"
-				: lower.includes("bakso")
-					? "bakso"
-					: lower.includes("mie")
-						? "mie"
-						: lower.includes("sate")
-							? "sate"
-							: lower.includes("ayam")
-								? "ayam"
-								: lower.includes("serabi")
-									? "serabi"
-									: lower.includes("gelato")
-										? "gelato"
-										: lower.includes("kopi") || p.category === "Minuman"
-											? "kopi"
-											: lower.includes("martabak")
-												? "martabak"
-												: "nasi";
-		return {
-			name: p.name,
-			category: p.category,
-			district: p.district,
-			address: p.address,
-			lat: p.lat,
-			lng: p.lng,
-			phone: p.phone,
-			openingHours: p.openingHours,
-			priceRange: p.priceRange,
-			description: p.description,
-			dish,
-		};
-	});
+	const webInitialPlaces: RealBatangPlace[] = [
+		{
+			name: "Warung Nasi Megono Mbok Darmi",
+			category: "Makanan berat",
+			district: "Batang Kota",
+			address: "Jl. Veteran, Proyonanggan Tengah, Batang Kota",
+			lat: -6.9074,
+			lng: 109.7318,
+			phone: "0812-0000-0101",
+			openingHours: "06.00 - 15.00 WIB",
+			priceRange: "Rp 12.000 - Rp 25.000",
+			description:
+				"Nasi megono nangka muda kukus dengan kecombrang segar, disajikan hangat bersama mendoan tempe dan cumi hitam khas pesisir Batang.",
+			dish: "ikan",
+		},
+		{
+			name: "Saung Ikan Bakar Muara Klidang",
+			category: "Makanan berat",
+			district: "Sigandu & Klidang",
+			address: "Kawasan Pesisir Klidang Lor, dekat Pantai Sigandu",
+			lat: -6.8894,
+			lng: 109.7486,
+			openingHours: "10.00 - 21.30 WIB",
+			priceRange: "Rp 30.000 - Rp 75.000",
+			description:
+				"Pilihan kakap putih, bawal laut, dan udang segar hasil tangkapan nelayan Klidang yang dibakar dengan olesan bumbu kecap manis dan sambal terasi.",
+			dish: "ikan",
+		},
+		{
+			name: "Warung Lauk Sari Karya Gringsing",
+			category: "Makanan berat",
+			district: "KITB / Gringsing",
+			address: "Jl. Raya Pantura Ketanggan, koridor KITB Gringsing",
+			lat: -6.9551,
+			lng: 109.9542,
+			openingHours: "05.30 - 20.00 WIB",
+			priceRange: "Rp 15.000 - Rp 28.000",
+			description:
+				"Warung prasmanan rumahan favorit pekerja kawasan industri KITB dengan pilihan sayur asem, pepes tongkol, dan ayam goreng lengkuas porsi kenyang.",
+			dish: "ayam",
+		},
+		{
+			name: "Kedai Kopi Lereng Tombo",
+			category: "Minuman",
+			district: "Bandar",
+			address: "Desa Tombo, Kecamatan Bandar, Batang Selatan",
+			lat: -7.0314,
+			lng: 109.7945,
+			openingHours: "09.00 - 22.00 WIB",
+			priceRange: "Rp 14.000 - Rp 32.000",
+			description:
+				"Seduhan kopi robusta dan arabika lokal dataran tinggi Bandar dengan pemandangan kebun teh dan camilan singkong goreng keju.",
+			dish: "kopi",
+		},
+		{
+			name: "Serabi Tungku Kalibeluk Bu Tarminah",
+			category: "Dessert",
+			district: "Tulis",
+			address: "Dukuh Kalibeluk, Kecamatan Tulis, Batang",
+			lat: -6.9331,
+			lng: 109.8141,
+			openingHours: "05.00 - 11.30 WIB",
+			priceRange: "Rp 8.000 - Rp 20.000",
+			description:
+				"Serabi tradisional dimasak di atas tungku tanah liat berbahan kayu bakar, berpadu kuah santan gula aren harum daun pandan.",
+			dish: "serabi",
+		},
+		{
+			name: "Soto Kebo Kuah Tauco Pak Slamet",
+			category: "Makanan berat",
+			district: "Limpung",
+			address: "Jl. Raya Limpung, sebelah timur Pasar Limpung",
+			lat: -7.0181,
+			lng: 109.9228,
+			openingHours: "07.00 - 16.00 WIB",
+			priceRange: "Rp 18.000 - Rp 30.000",
+			description:
+				"Soto daging kerbau empuk dengan kuah kaldu bening berbumbu tauco ringan, taburan daun bawang, dan emping melinjo khas Limpung.",
+			dish: "soto",
+		},
+		{
+			name: "Bakso Balungan Mas Hendra Subah",
+			category: "Street food",
+			district: "Subah",
+			address: "Jl. Raya Subah, depan Alun-Alun Subah",
+			lat: -6.9694,
+			lng: 109.8835,
+			openingHours: "10.00 - 21.00 WIB",
+			priceRange: "Rp 15.000 - Rp 27.000",
+			description:
+				"Bakso urat sapi kenyal bersama tetelan balungan gurih dan mie kuning racikan sendiri, favorit warga Subah saat sore hari.",
+			dish: "ikan",
+		},
+		{
+			name: "Lontong Lemprak Mbak Yuni",
+			category: "Street food",
+			district: "Batang Kota",
+			address: "Kawasan Alun-Alun Batang sisi selatan",
+			lat: -6.9089,
+			lng: 109.7294,
+			openingHours: "17.00 - 23.00 WIB",
+			priceRange: "Rp 16.000 - Rp 26.000",
+			description:
+				"Kuliner malam legendaris Batang berisi potongan lontong, opor ayam kampung suwir, kuah santan kuning gurih, dan sambal petis.",
+			dish: "ayam",
+		},
+		{
+			name: "ALOHA Seaside Resto",
+			category: "Makanan berat",
+			district: "Sigandu & Klidang",
+			address: "Jl. Raya Pantai Sigandu, Klidang Lor, Kec. Batang",
+			lat: -6.8897,
+			lng: 109.7514,
+			openingHours: "09.00 - 21.00 WIB",
+			priceRange: "Rp 35.000 - Rp 95.000",
+			description:
+				"Restoran tepi pantai populer di kawasan Pantai Sigandu dengan sajian ikan bakar segar, gulai kepala kakap, dan hidangan laut khas Pantura.",
+			dish: "ikan",
+		},
+		{
+			name: "Haji Subali Raja Sate",
+			category: "Makanan berat",
+			district: "Subah",
+			address: "Jl. Raya Pantura KM 24, Mendolo, Sengon, Kec. Subah",
+			lat: -6.935,
+			lng: 109.8442,
+			openingHours: "06.00 - 23.00 WIB",
+			priceRange: "Rp 30.000 - Rp 70.000",
+			description:
+				"Rumah makan sate legendaris di jalur Pantura Subah dengan potongan sate kambing dan sate sapi empuk berbumbu kecap rempah.",
+			dish: "sate",
+		},
+		{
+			name: "Ayam Goreng Bu Bengat",
+			category: "Makanan berat",
+			district: "KITB / Gringsing",
+			address: "Jl. Raya Gringsing, Plelen, Kec. Gringsing",
+			lat: -6.9706,
+			lng: 110.0161,
+			openingHours: "07.00 - 21.00 WIB",
+			priceRange: "Rp 20.000 - Rp 45.000",
+			description:
+				"Rumah makan ayam goreng kampung legendaris jalur Pantura Gringsing dengan bumbu ungkep gurih, lalapan segar, dan sambal terasi.",
+			dish: "ayam",
+		},
+		{
+			name: "Kampung Jawa - Pawone Simbah",
+			category: "Makanan berat",
+			district: "Batang Kota",
+			address: "Jl. Srondo, Area Sawah, Lebo, Kec. Warungasem, Batang",
+			lat: -6.9338,
+			lng: 109.7115,
+			openingHours: "08.00 - 21.00 WIB",
+			priceRange: "Rp 18.000 - Rp 45.000",
+			description:
+				"Restoran joglo bernuansa pedesaan Jawa yang menyajikan prasmanan masakan rumahan seperti sayur lodeh, mangut, dan lauk tradisional.",
+			dish: "ikan",
+		},
+		{
+			name: "Warung Makan Mbak Lisa",
+			category: "Makanan berat",
+			district: "Sigandu & Klidang",
+			address: "Jl. Pantai Sigandu - Ujungnegoro, Depok, Kec. Kandeman",
+			lat: -6.8872,
+			lng: 109.7685,
+			openingHours: "08.30 - 21.00 WIB",
+			priceRange: "Rp 25.000 - Rp 65.000",
+			description:
+				"Warung pesisir hidden gem di jalur Sigandu - Ujungnegoro dengan sajian sop ikan segar, mangut kepala manyung, dan aneka ikan bakar.",
+			dish: "ikan",
+		},
+		{
+			name: "Houston Side",
+			category: "Minuman",
+			district: "Batang Kota",
+			address: "Jl. Brigjend Katamso No. 12A, Proyonanggan Tengah, Batang",
+			lat: -6.907,
+			lng: 109.734,
+			openingHours: "11.00 - 22.00 WIB",
+			priceRange: "Rp 12.000 - Rp 40.000",
+			description:
+				"Kedai kopi modern di pusat Kota Batang yang menyajikan kopi susu gula aren, manual brew, mocktail, serta camilan dan nasi ayam crispy.",
+			dish: "ikan",
+		},
+		{
+			name: "Jarak Coffee & Eatery",
+			category: "Minuman",
+			district: "Limpung",
+			address: "Ngaliyan, Kec. Limpung, Kabupaten Batang",
+			lat: -7.0225,
+			lng: 109.9182,
+			openingHours: "10.00 - 23.00 WIB",
+			priceRange: "Rp 15.000 - Rp 55.000",
+			description:
+				"Kafe tepi sawah di Limpung dengan pilihan coffee mocktail, espresso, sourdough, pasta, dan menu makan malam santai.",
+			dish: "kopi",
+		},
+		{
+			name: "Tombo Coffee",
+			category: "Minuman",
+			district: "Bandar",
+			address: "Jl. Puncak KM 5, Desa Tombo, Kec. Bandar",
+			lat: -7.1011,
+			lng: 109.7881,
+			openingHours: "09.00 - 22.00 WIB",
+			priceRange: "Rp 12.000 - Rp 30.000",
+			description:
+				"Kedai kopi berudara sejuk di dataran tinggi Tombo, Bandar, menyajikan seduhan kopi lokal lereng pegunungan dan kudapan hangat.",
+			dish: "ikan",
+		},
+		{
+			name: "Sangria Resto & Mohala Bakery",
+			category: "Dessert",
+			district: "Batang Kota",
+			address: "Jl. Slamet Riyadi No. 1B, Kedungmiri, Kasepuhan, Batang",
+			lat: -6.9038,
+			lng: 109.7063,
+			openingHours: "11.00 - 22.00 WIB",
+			priceRange: "Rp 20.000 - Rp 85.000",
+			description:
+				"Restoran keluarga dan bakery dengan pilihan gelato, aneka pastry, pasta, steak, hingga iga bakar khas di kawasan Kasepuhan.",
+			dish: "gelato",
+		},
+		{
+			name: "Batang Teras Pandawa (BTP)",
+			category: "Street food",
+			district: "Batang Kota",
+			address: "Jl. Dr. Sutomo, Kauman, Kec. Batang",
+			lat: -6.9112,
+			lng: 109.7276,
+			openingHours: "16.00 - 23.00 WIB",
+			priceRange: "Rp 10.000 - Rp 30.000",
+			description:
+				"Sentra kuliner malam dan jajanan UMKM Batang Kota yang ramai oleh beragam pilihan street food, mie ayam, gorengan hangat, dan minuman segar.",
+			dish: "mie",
+		},
+		{
+			name: "RM Lestari Spesial Sambel Bawang Ayam",
+			category: "Makanan berat",
+			district: "Tulis",
+			address: "Jl. Raya Tulis No. 7, Kec. Tulis, Batang",
+			lat: -6.9316,
+			lng: 109.8105,
+			openingHours: "Buka 24 Jam",
+			priceRange: "Rp 15.000 - Rp 35.000",
+			description:
+				"Warung makan ayam goreng di jalur Pantura Tulis yang terkenal dengan sambal bawang ulek pedas segar dan buka sepanjang hari.",
+			dish: "ayam",
+		},
+		{
+			name: "Wisata Kuliner Ilir Pari",
+			category: "Dessert",
+			district: "Subah",
+			address: "Desa Kalimanggis, Kec. Subah, Kabupaten Batang",
+			lat: -6.9612,
+			lng: 109.8915,
+			openingHours: "09.00 - 21.00 WIB",
+			priceRange: "Rp 10.000 - Rp 35.000",
+			description:
+				"Tempat santai tepi sawah di Kalimanggis, Subah yang menawarkan jajanan pisang goreng hangat, kudapan tradisional, dan menu rumahan.",
+			dish: "nasi",
+		},
+		{
+			name: "Warung Lontong Lemprak Mbak Moer",
+			category: "Makanan berat",
+			district: "Batang Kota",
+			address: "Jl. Ahmad Yani, Kauman, sekitar Alun-Alun Batang",
+			lat: -6.9082,
+			lng: 109.7289,
+			openingHours: "17.00 - 23.30 WIB",
+			priceRange: "Rp 18.000 - Rp 30.000",
+			description:
+				"Warung lontong lemprak legendaris dekat Alun-Alun Batang dengan kuah rempah kuning hangat, suwiran ayam kampung empuk, dan sambal petis.",
+			dish: "ayam",
+		},
+		{
+			name: "Warung Soto Semarang Pantura",
+			category: "Makanan berat",
+			district: "Batang Kota",
+			address: "Jl. Raya Pantura, Proyonanggan Tengah, Kec. Batang",
+			lat: -6.9061,
+			lng: 109.7332,
+			openingHours: "06.00 - 15.00 WIB",
+			priceRange: "Rp 14.000 - Rp 26.000",
+			description:
+				"Soto bening segar khas jalur Pantura Proyonanggan Tengah lengkap dengan sate kerang, perkedel kentang, dan pilihan sarapan pagi.",
+			dish: "soto",
+		},
+		{
+			name: "Pantai Dewi Dewi Resto",
+			category: "Makanan berat",
+			district: "Sigandu & Klidang",
+			address: "Kawasan Pantai Sigandu - Ujungnegoro, Kec. Kandeman",
+			lat: -6.8861,
+			lng: 109.7724,
+			openingHours: "09.00 - 21.00 WIB",
+			priceRange: "Rp 30.000 - Rp 85.000",
+			description:
+				"Restoran tepi pantai di koridor Sigandu - Ujungnegoro yang menyajikan aneka ikan bakar, cumi goreng tepung, dan tempat santai sore.",
+			dish: "ikan",
+		},
+		{
+			name: "Kafe Pantai Kelapa Jejer",
+			category: "Minuman",
+			district: "Sigandu & Klidang",
+			address: "Kawasan Pantai Sigandu, Klidang Lor, Kec. Batang",
+			lat: -6.8899,
+			lng: 109.7542,
+			openingHours: "10.00 - 22.00 WIB",
+			priceRange: "Rp 12.000 - Rp 32.000",
+			description:
+				"Kafe terbuka beratap jajaran pohon kelapa di Pantai Sigandu dengan seduhan kopi lokal, manual brew, pisang goreng, dan angin laut sore.",
+			dish: "kopi",
+		},
+		{
+			name: "Lavanya Beach Cafe",
+			category: "Minuman",
+			district: "Sigandu & Klidang",
+			address: "Jl. Pantai Sigandu - Ujungnegoro, Depok, Kec. Kandeman",
+			lat: -6.8878,
+			lng: 109.7638,
+			openingHours: "11.00 - 22.30 WIB",
+			priceRange: "Rp 18.000 - Rp 50.000",
+			description:
+				"Kafe tepi pantai bernuansa tropis di jalur Sigandu - Ujungnegoro dengan pilihan kopi susu, mocktail segar, dan camilan sore menghadap laut.",
+			dish: "kopi",
+		},
+		{
+			name: "Ayam Goreng Umi Sikidang",
+			category: "Makanan berat",
+			district: "Limpung",
+			address: "Sikidang, dekat RSUD Limpung, Kec. Limpung, Batang",
+			lat: -7.0155,
+			lng: 109.9261,
+			openingHours: "08.00 - 21.00 WIB",
+			priceRange: "Rp 18.000 - Rp 38.000",
+			description:
+				"Rumah makan ayam goreng kremes gurih berlatar hamparan sawah hijau di dekat RSUD Limpung lengkap dengan lalapan dan sambal pedas.",
+			dish: "ayam",
+		},
+		{
+			name: "Mie Cuandu Limpung",
+			category: "Street food",
+			district: "Limpung",
+			address: "Jl. Raya Limpung, Kec. Limpung, Kabupaten Batang",
+			lat: -7.0196,
+			lng: 109.9204,
+			openingHours: "11.00 - 22.00 WIB",
+			priceRange: "Rp 12.000 - Rp 28.000",
+			description:
+				"Kedai mie pedas kekinian di pusat Limpung dengan berbagai tingkat kepedasan, pangsit renyah, dimsum hangat, dan minuman es segar.",
+			dish: "mie",
+		},
+		{
+			name: "Mixue Limpung",
+			category: "Dessert",
+			district: "Limpung",
+			address: "Jl. Raya Limpung, Kec. Limpung, Kabupaten Batang",
+			lat: -7.0189,
+			lng: 109.9219,
+			openingHours: "09.00 - 22.00 WIB",
+			priceRange: "Rp 8.000 - Rp 25.000",
+			description:
+				"Gerai es krim dan teh buah segar di Jalan Raya Limpung dengan boba sundae, matcha ice cream, dan minuman dingin ramah pelajar.",
+			dish: "nasi",
+		},
+		{
+			name: "Joglo Van Java Gringsing",
+			category: "Makanan berat",
+			district: "KITB / Gringsing",
+			address: "Dukuh Lebo Lor, Kec. Gringsing, Kabupaten Batang",
+			lat: -6.9684,
+			lng: 109.9852,
+			openingHours: "09.00 - 21.00 WIB",
+			priceRange: "Rp 22.000 - Rp 55.000",
+			description:
+				"Restoran berornamen joglo Jawa di tepi sawah Gringsing yang menyajikan hidangan Nusantara untuk makan siang keluarga maupun rombongan.",
+			dish: "ikan",
+		},
+		{
+			name: "RM Raos Eco Gringsing",
+			category: "Makanan berat",
+			district: "KITB / Gringsing",
+			address: "Jl. Raya Pantura, Kutosari, Kec. Gringsing, Batang",
+			lat: -6.9649,
+			lng: 109.9746,
+			openingHours: "Buka 24 Jam",
+			priceRange: "Rp 20.000 - Rp 50.000",
+			description:
+				"Rumah makan transit legendaris di jalur Pantura Gringsing dengan prasmanan masakan Jawa hangat, soto, rawon, dan area parkir luas.",
+			dish: "soto",
+		},
+		{
+			name: "Ikan Bakar Samudra Celong",
+			category: "Makanan berat",
+			district: "KITB / Gringsing",
+			address: "Kawasan Pantai Celong, Kebumen, Kec. Gringsing, Batang",
+			lat: -6.9295,
+			lng: 109.9708,
+			openingHours: "09.00 - 20.00 WIB",
+			priceRange: "Rp 28.000 - Rp 70.000",
+			description:
+				"Warung ikan bakar hidden gem di pesisir Pantai Celong Gringsing dengan menu kakap bakar kecap, udang goreng, dan sambal mangga segar.",
+			dish: "ikan",
+		},
+		{
+			name: "Metsa Kopi",
+			category: "Minuman",
+			district: "Bandar",
+			address: "Jl. Bandar-Batur KM 10, Kembanglangit, koridor Bandar",
+			lat: -7.0785,
+			lng: 109.8264,
+			openingHours: "08.00 - 21.00 WIB",
+			priceRange: "Rp 15.000 - Rp 38.000",
+			description:
+				"Kedai kopi berkonsep terbuka di tengah hutan pinus koridor Bandar - Kembanglangit dengan menu espresso, teh hangat, dan kentang goreng.",
+			dish: "kopi",
+		},
+		{
+			name: "Forest Coffee Kembanglangit",
+			category: "Minuman",
+			district: "Bandar",
+			address: "Jl. Bandar-Batur, kawasan Hutan Pinus Kembanglangit",
+			lat: -7.0822,
+			lng: 109.8291,
+			openingHours: "09.00 - 21.00 WIB",
+			priceRange: "Rp 15.000 - Rp 40.000",
+			description:
+				"Kedai kopi ikonik di dataran tinggi koridor Bandar yang dikelilingi pepohonan pinus rindang, cocok bersantai menikmati udara pegunungan.",
+			dish: "kopi",
+		},
+		{
+			name: "Kakui Coffee",
+			category: "Minuman",
+			district: "Batang Kota",
+			address: "Jl. Tentara Pelajar, Kalisalak, Kec. Batang",
+			lat: -6.9182,
+			lng: 109.7265,
+			openingHours: "10.00 - 23.00 WIB",
+			priceRange: "Rp 14.000 - Rp 36.000",
+			description:
+				"Kedai kopi bergaya kayu yang tenang di Kalisalak, Batang Kota, dengan racikan es kopi susu, matcha latte, dan sudut nyaman untuk bekerja.",
+			dish: "ikan",
+		},
+		{
+			name: "Brownies Meleleh Alun-Alun Batang",
+			category: "Dessert",
+			district: "Batang Kota",
+			address: "Jl. Diponegoro, kawasan Alun-Alun Batang, Kec. Batang",
+			lat: -6.9087,
+			lng: 109.7306,
+			openingHours: "16.00 - 22.30 WIB",
+			priceRange: "Rp 12.000 - Rp 28.000",
+			description:
+				"Jajanan dessert malam di kawasan Alun-Alun Batang berupa brownies lembut hangat dengan siraman cokelat, keju, dan glaze matcha.",
+			dish: "nasi",
+		},
+		{
+			name: "Martabak Pojok Timur Pasar Batang",
+			category: "Street food",
+			district: "Batang Kota",
+			address: "Jl. Dr. Cipto, sisi timur Pasar Batang, Kec. Batang",
+			lat: -6.9102,
+			lng: 109.7327,
+			openingHours: "17.00 - 23.00 WIB",
+			priceRange: "Rp 15.000 - Rp 35.000",
+			description:
+				"Gerobak street food malam andalan warga sekitar Pasar Batang dengan martabak telur bebek renyah dan terang bulan cokelat kacang.",
+			dish: "martabak",
+		},
+	];
 	const combinedPlaces: RealBatangPlace[] = [
 		...webInitialPlaces,
 		...REAL_BATANG_PLACES,
