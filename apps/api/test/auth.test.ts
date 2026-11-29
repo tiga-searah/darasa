@@ -202,3 +202,87 @@ describe("malformed request bodies", () => {
 		expect((await json(res)).error.code).toBe("VALIDATION_ERROR");
 	});
 });
+
+describe("PATCH /api/auth/me", () => {
+	beforeEach(resetDb);
+
+	test("requires auth and updates name, avatarUrl, email, and password", async () => {
+		const unauth = await app().handle(
+			new Request("http://test/api/auth/me", {
+				method: "PATCH",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ name: "Anon" }),
+			}),
+		);
+		expect(unauth.status).toBe(401);
+
+		const reg = await app().handle(
+			new Request("http://test/api/auth/register", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					name: "Siti",
+					email: "siti@b.test",
+					password: "oldpassword1",
+				}),
+			}),
+		);
+		const cookie = cookieOf(reg)!;
+
+		// Missing currentPassword -> 422
+		const noCur = await app().handle(
+			new Request("http://test/api/auth/me", {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ newPassword: "newpassword2" }),
+			}),
+		);
+		expect(noCur.status).toBe(422);
+
+		// Wrong currentPassword -> 403
+		const wrongCur = await app().handle(
+			new Request("http://test/api/auth/me", {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({
+					currentPassword: "wrongpassword",
+					newPassword: "newpassword2",
+				}),
+			}),
+		);
+		expect(wrongCur.status).toBe(403);
+
+		// Valid update
+		const ok = await app().handle(
+			new Request("http://test/api/auth/me", {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({
+					name: "Siti Aminah",
+					email: "siti.aminah@b.test",
+					avatarUrl: "https://cdn.example/siti.png",
+					currentPassword: "oldpassword1",
+					newPassword: "newpassword2",
+				}),
+			}),
+		);
+		expect(ok.status).toBe(200);
+		const body = await json(ok);
+		expect(body.data.name).toBe("Siti Aminah");
+		expect(body.data.email).toBe("siti.aminah@b.test");
+		expect(body.data.avatarUrl).toBe("https://cdn.example/siti.png");
+
+		// Login with new email & password
+		const loginRes = await app().handle(
+			new Request("http://test/api/auth/login", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					email: "siti.aminah@b.test",
+					password: "newpassword2",
+				}),
+			}),
+		);
+		expect(loginRes.status).toBe(200);
+	});
+});

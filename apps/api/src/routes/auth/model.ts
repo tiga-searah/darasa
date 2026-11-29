@@ -11,6 +11,17 @@ export const LoginBody = t.Object({
 	password: t.String({ minLength: 1, maxLength: 72 }),
 });
 
+export const UpdateMeBody = t.Object(
+	{
+		name: t.Optional(t.String({ minLength: 2, maxLength: 80 })),
+		email: t.Optional(t.String({ format: "email", maxLength: 120 })),
+		avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+		currentPassword: t.Optional(t.String({ minLength: 1, maxLength: 72 })),
+		newPassword: t.Optional(t.String({ minLength: 6, maxLength: 72 })),
+	},
+	{ additionalProperties: false },
+);
+
 export const UserResponse = t.Object({
 	id: t.String(),
 	name: t.String(),

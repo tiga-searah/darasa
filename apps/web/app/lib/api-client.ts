@@ -127,6 +127,9 @@ export const api = {
 		register: (
 			body: Parameters<typeof _edenTypeRef.api.auth.register.post>[0],
 		) => unwrap(createEdenClient().api.auth.register.post(body)),
+		updateProfile: (
+			body: Parameters<typeof _edenTypeRef.api.auth.me.patch>[0],
+		) => unwrap(createEdenClient().api.auth.me.patch(body)),
 		logout: () => unwrap(createEdenClient().api.auth.logout.post()),
 	},
 	categories: {

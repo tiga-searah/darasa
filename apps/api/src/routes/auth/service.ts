@@ -88,3 +88,72 @@ export async function authenticate(input: {
 
 	return user;
 }
+
+export async function updateProfile(
+	userId: string,
+	input: {
+		name?: string;
+		email?: string;
+		avatarUrl?: string | null;
+		currentPassword?: string;
+		newPassword?: string;
+	},
+): Promise<UserRow> {
+	const hasField =
+		input.name !== undefined ||
+		input.email !== undefined ||
+		input.avatarUrl !== undefined ||
+		input.newPassword !== undefined;
+	if (!hasField) {
+		throw new ApiError(
+			"VALIDATION_ERROR",
+			422,
+			"At least one field is required",
+		);
+	}
+
+	const user = await db.query.users.findFirst({ where: { id: userId } });
+	if (!user) throw new ApiError("UNAUTHENTICATED", 401, "Not signed in");
+
+	const updates: Partial<typeof schema.users.$inferInsert> = {
+		updatedAt: new Date(),
+	};
+	if (input.name !== undefined) updates.name = input.name.trim();
+	if (input.email !== undefined) updates.email = input.email.trim().toLowerCase();
+	if (input.avatarUrl !== undefined) updates.avatarUrl = input.avatarUrl;
+
+	if (input.newPassword !== undefined) {
+		if (user.passwordHash !== null) {
+			if (!input.currentPassword) {
+				throw new ApiError(
+					"VALIDATION_ERROR",
+					422,
+					"currentPassword is required to change password",
+					{ "/currentPassword": "required" },
+				);
+			}
+			if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
+				throw new ApiError(
+					"FORBIDDEN",
+					403,
+					"Current password is incorrect",
+				);
+			}
+		}
+		updates.passwordHash = await hashPassword(input.newPassword);
+	}
+
+	try {
+		const [updated] = await db
+			.update(schema.users)
+			.set(updates)
+			.where(eq(schema.users.id, userId))
+			.returning();
+		return updated;
+	} catch (error) {
+		if (isUniqueViolation(error)) {
+			throw new ApiError("CONFLICT", 409, "Email already registered");
+		}
+		throw error;
+	}
+}

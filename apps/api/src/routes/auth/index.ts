@@ -9,9 +9,14 @@ import {
 	setSessionCookie,
 } from "../../lib/session";
 import { ApiError } from "../../utils";
-import { LoginBody, RegisterBody, UserResponse } from "./model";
+import { LoginBody, RegisterBody, UpdateMeBody, UserResponse } from "./model";
 import { oauthRoutes } from "./oauth";
-import { authenticate, publicUser, registerUser } from "./service";
+import {
+	authenticate,
+	publicUser,
+	registerUser,
+	updateProfile,
+} from "./service";
 
 const unauthenticated = () =>
 	new ApiError("UNAUTHENTICATED", 401, "Not signed in");
@@ -71,5 +76,24 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 			});
 			if (!user) throw unauthenticated();
 			return { data: await publicUser(user, session) };
+		},
+	)
+	.patch(
+		"/me",
+		{ body: UpdateMeBody, response: { 200: t.Object({ data: UserResponse }) } },
+		async ({ body, cookie }) => {
+			const token = tokenFrom(cookie);
+			if (!token) throw unauthenticated();
+			const session = await resolveSession(token);
+			if (!session) throw unauthenticated();
+			if (session.renewedToken) {
+				setSessionCookie(
+					cookie[SESSION_COOKIE],
+					session.renewedToken,
+					session.expiresAt,
+				);
+			}
+			const updated = await updateProfile(session.user.id, body);
+			return { data: await publicUser(updated, session) };
 		},
 	);
