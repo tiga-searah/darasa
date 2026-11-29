@@ -57,7 +57,7 @@ export function AuthSplitShell({
 				<header className="flex w-full items-center">
 					<Link
 						to="/"
-						className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
 						<span>Kembali</span>
@@ -67,7 +67,7 @@ export function AuthSplitShell({
 				<main
 					id="main-content"
 					tabIndex={-1}
-					className="mx-auto my-8 w-full max-w-[420px] space-y-6"
+					className="mx-auto my-8 w-full max-w-105 space-y-6"
 				>
 					<div className="space-y-3 text-center">
 						<div className="inline-flex items-center justify-center gap-2.5">

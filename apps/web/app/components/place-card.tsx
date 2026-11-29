@@ -115,8 +115,8 @@ export function PlaceCard({
 
 	if (layout === "list") {
 		return (
-			<article className="group relative flex flex-col gap-4 rounded-[12px] px-2 py-4 transition-colors duration-150 hover:bg-muted/55 sm:flex-row sm:items-start">
-				<div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[12px] bg-muted sm:w-48">
+			<article className="group relative flex flex-col gap-4 rounded-lg px-2 py-4 transition-colors duration-150 hover:bg-muted/55 sm:flex-row sm:items-start">
+				<div className="relative aspect-16/10 w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:w-48">
 					<img
 						src={place.photos[0] ?? "/images/megono-batang.svg"}
 						alt={`Ilustrasi sajian ${place.name} di ${place.district}`}
@@ -133,7 +133,7 @@ export function PlaceCard({
 						<h2 className="min-w-0 flex-1 text-base sm:text-[18px] font-semibold leading-snug text-foreground">
 							<Link
 								to={`/places/${place.slug}`}
-								className="after:absolute after:inset-0 after:rounded-[12px] focus-visible:outline-none"
+								className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
 							>
 								{place.name}
 							</Link>
@@ -206,7 +206,7 @@ export function PlaceCard({
 
 	return (
 		<article className="group relative flex h-full flex-col rounded-[14px] p-2.5 -m-2.5 transition-colors duration-150 hover:bg-muted/55">
-			<div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-muted">
+			<div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
 				<img
 					src={place.photos[0] ?? "/images/megono-batang.svg"}
 					alt={`Ilustrasi sajian ${place.name} di ${place.district}`}

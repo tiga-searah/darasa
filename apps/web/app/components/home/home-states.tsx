@@ -13,7 +13,7 @@ export function HomeSkeleton() {
 					Memuat katalog kuliner Batang...
 				</p>
 			</div>
-			<div className="h-[260px] rounded-[12px] bg-muted/60" />
+			<div className="h-65 rounded-lg bg-muted/60" />
 			<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{["sk-1", "sk-2", "sk-3", "sk-4", "sk-5", "sk-6"].map((key) => (
 					<div
@@ -30,7 +30,7 @@ export function HomeEmptyState({ onRefresh }: { onRefresh: () => void }) {
 	return (
 		<section
 			aria-labelledby="home-empty-heading"
-			className="mx-auto my-8 max-w-xl rounded-[16px] border border-border bg-card p-6 text-center sm:p-8"
+			className="mx-auto my-8 max-w-xl rounded-xl border border-border bg-card p-6 text-center sm:p-8"
 		>
 			<h1
 				id="home-empty-heading"
@@ -43,7 +43,7 @@ export function HomeEmptyState({ onRefresh }: { onRefresh: () => void }) {
 				menambahkan tempat baru atau memuat ulang dari server.
 			</p>
 			<div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-				<Button asChild className="min-h-[44px] rounded-[8px]">
+				<Button asChild className="min-h-11 rounded-md">
 					<Link to="/contribute/add-place">
 						<PlusCircle className="size-4" aria-hidden="true" />
 						Tambahkan Tempat Kuliner
@@ -53,7 +53,7 @@ export function HomeEmptyState({ onRefresh }: { onRefresh: () => void }) {
 					type="button"
 					variant="outline"
 					onClick={onRefresh}
-					className="min-h-[44px] rounded-[8px] border-input"
+					className="min-h-11 rounded-md border-input"
 				>
 					<RefreshCw className="size-4" aria-hidden="true" />
 					Muat Ulang

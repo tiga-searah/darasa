@@ -12,7 +12,7 @@ export function ToastBanner({ toast, onDismiss }: ToastBannerProps) {
 	return (
 		<div
 			aria-live="polite"
-			className="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 flex max-w-sm items-center gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-sm shadow-lg sm:left-auto sm:right-5 lg:bottom-5"
+			className="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm shadow-lg sm:left-auto sm:right-5 lg:bottom-5"
 		>
 			<div className="pointer-events-auto flex w-full items-center gap-2.5">
 				{toast.tone === "success" ? (

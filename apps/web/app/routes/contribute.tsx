@@ -148,11 +148,11 @@ export default function ContributeDashboardPage() {
 					<div className="size-14 rounded-full bg-muted" />
 					<div className="h-7 w-36 rounded-[6px] bg-muted" />
 					<div className="h-4 w-48 rounded-[6px] bg-muted" />
-					<div className="h-12 w-full max-w-md rounded-[8px] bg-muted" />
+					<div className="h-12 w-full max-w-md rounded-md bg-muted" />
 				</div>
-				<div className="grid grid-cols-1 gap-px overflow-hidden rounded-[12px] border border-border bg-border sm:grid-cols-3">
+				<div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
 					{[1, 2, 3].map((item) => (
-						<div key={item} className="h-[76px] bg-card p-4" />
+						<div key={item} className="h-19 bg-card p-4" />
 					))}
 				</div>
 				<p role="status" className="text-xs text-muted-foreground">
@@ -182,14 +182,14 @@ export default function ContributeDashboardPage() {
 					Pilih Kontribusi
 				</h2>
 
-				<div className="grid grid-cols-1 gap-px overflow-hidden rounded-[12px] border border-border bg-border sm:grid-cols-3">
+				<div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
 					{CONTRIBUTE_ACTIONS.map((action) => {
 						const Icon = action.icon;
 						return (
 							<Link
 								key={action.id}
 								to={action.to}
-								className="group flex min-h-[76px] items-start gap-3 bg-card p-4 transition-colors hover:bg-primary-soft/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+								className="group flex min-h-19 items-start gap-3 bg-card p-4 transition-colors hover:bg-primary-soft/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 							>
 								<Icon
 									className="mt-0.5 size-5 shrink-0 text-primary transition-transform group-hover:scale-105"

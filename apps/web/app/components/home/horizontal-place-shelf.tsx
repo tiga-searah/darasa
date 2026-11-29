@@ -139,7 +139,7 @@ export function HorizontalPlaceShelf({
 			</div>
 
 			{items.length === 0 ? (
-				<div className="rounded-[12px] border border-border bg-card p-6 text-center">
+				<div className="rounded-lg border border-border bg-card p-6 text-center">
 					<p className="text-sm font-medium text-foreground">
 						Belum ada tempat kuliner pada bagian ini.
 					</p>
@@ -156,9 +156,9 @@ export function HorizontalPlaceShelf({
 							return (
 								<article
 									key={`${mode}-${place.id}`}
-									className="group relative flex w-[256px] shrink-0 snap-start flex-col overflow-hidden rounded-[12px] border border-border bg-card transition-colors hover:border-input sm:w-[272px]"
+									className="group relative flex w-[256px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-input sm:w-68"
 								>
-									<div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+									<div className="relative aspect-16/10 w-full overflow-hidden bg-muted">
 										<img
 											src={place.photos[0] ?? "/images/megono-batang.svg"}
 											alt={`Sajian ${place.name} di ${place.district}`}
@@ -182,7 +182,7 @@ export function HorizontalPlaceShelf({
 											<h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-bold leading-snug text-foreground">
 												<Link
 													to={`/places/${place.slug}`}
-													className="after:absolute after:inset-0 after:rounded-[12px] focus-visible:outline-none"
+													className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
 												>
 													{place.name}
 												</Link>

@@ -37,7 +37,7 @@ async function seedPublishedPlace() {
 	return place;
 }
 
-describe("reviews & anomaly flags", () => {
+describe("reviews", () => {
 	beforeEach(resetDb);
 
 	test("create, duplicate 409, patch, and delete recompute place scores", async () => {
@@ -146,7 +146,7 @@ describe("reviews & anomaly flags", () => {
 			})),
 		);
 
-		// 11th user posts a 5 -> stdDev = 0, must succeed without flagging
+		// 11th user posts a 5 -> must succeed
 		const c11 = await registerUser("u11@b.test");
 		const ok = await app.handle(
 			new Request(`http://test/api/places/${place.id}/reviews`, {
@@ -156,32 +156,6 @@ describe("reviews & anomaly flags", () => {
 			}),
 		);
 		expect(ok.status).toBe(201);
-		expect((await db.select().from(schema.anomalyFlags)).length).toBe(0);
-
-		// add one 4-star review so stdDev > 0, then a 1-star outlier
-		const [u12] = await db
-			.insert(schema.users)
-			.values({ name: "U12", email: "u12@b.test" })
-			.returning();
-		await db.insert(schema.reviews).values({
-			placeId: place.id,
-			userId: u12.id,
-			rating: 4,
-			status: "published",
-			createdAt: twoDaysAgo,
-		});
-
-		const c13 = await registerUser("u13@b.test");
-		const outlier = await app.handle(
-			new Request(`http://test/api/places/${place.id}/reviews`, {
-				method: "POST",
-				headers: { "content-type": "application/json", cookie: c13 },
-				body: JSON.stringify({ rating: 1 }),
-			}),
-		);
-		expect(outlier.status).toBe(201);
-		const flags = await db.select().from(schema.anomalyFlags);
-		expect(flags.some((f) => f.kind === "rating_outlier")).toBe(true);
 	});
 
 	test("GET list supports sort, withPhotos, and mine", async () => {
@@ -244,7 +218,7 @@ describe("reviews & anomaly flags", () => {
 		expect(badUuid.status).toBe(422);
 	});
 
-	test("enforces 5/day rate limit (429) and triggers review_burst", async () => {
+	test("enforces 5/day rate limit (429)", async () => {
 		const [cat] = await db
 			.insert(schema.categories)
 			.values({ name: "Kafe", slug: "kafe", sortOrder: 1 })
@@ -284,21 +258,6 @@ describe("reviews & anomaly flags", () => {
 			}),
 		);
 		expect(sixth.status).toBe(429);
-
-		// 5 distinct users on places[0] within 24h -> review_burst
-		for (let i = 0; i < 4; i++) {
-			const c = await registerUser(`bu${i}@b.test`);
-			const r = await app.handle(
-				new Request(`http://test/api/places/${places[0].id}/reviews`, {
-					method: "POST",
-					headers: { "content-type": "application/json", cookie: c },
-					body: JSON.stringify({ rating: 4 }),
-				}),
-			);
-			expect(r.status).toBe(201);
-		}
-		const flags = await db.select().from(schema.anomalyFlags);
-		expect(flags.some((f) => f.kind === "review_burst")).toBe(true);
 	});
 
 	test("foreign PATCH/DELETE 403, admin DELETE 204, and PATCH removed 409", async () => {

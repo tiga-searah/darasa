@@ -33,7 +33,7 @@ export function SelectTrigger({
 		<SelectPrimitive.Trigger
 			data-slot="select-trigger"
 			className={cn(
-				"flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[8px] border border-input bg-card px-3.5 py-2 text-sm text-foreground transition-colors placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+				"flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3.5 py-2 text-sm text-foreground transition-colors placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
 				className,
 			)}
 			{...props}
@@ -63,7 +63,7 @@ export function SelectContent({
 				data-slot="select-content"
 				position={position}
 				className={cn(
-					"relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-[10px] border border-border bg-popover text-popover-foreground shadow-lg",
+					"relative z-50 max-h-80 min-w-32 overflow-hidden rounded-[10px] border border-border bg-popover text-popover-foreground shadow-lg",
 					position === "popper" &&
 						"data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
 					className,
@@ -77,7 +77,7 @@ export function SelectContent({
 					className={cn(
 						"p-1",
 						position === "popper" &&
-							"h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
+							"h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)",
 					)}
 				>
 					{children}
@@ -99,7 +99,7 @@ export function SelectItem({
 		<SelectPrimitive.Item
 			data-slot="select-item"
 			className={cn(
-				"relative flex min-h-[38px] w-full cursor-pointer items-center rounded-[6px] py-1.5 pl-8 pr-3 text-sm outline-none select-none data-[highlighted]:bg-secondary data-[highlighted]:text-secondary-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+				"relative flex min-h-9.5 w-full cursor-pointer items-center rounded-[6px] py-1.5 pl-8 pr-3 text-sm outline-none select-none data-highlighted:bg-secondary data-highlighted:text-secondary-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
 				className,
 			)}
 			{...props}

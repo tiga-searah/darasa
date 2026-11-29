@@ -170,7 +170,7 @@ export function GlobalSearch({
 			{showDropdown ? (
 				<section
 					aria-label="Hasil pencarian global cepat"
-					className="darasa-search-dropdown fixed inset-x-4 top-[4.25rem] z-50 rounded-[12px] border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-full sm:min-w-[260px]"
+					className="darasa-search-dropdown fixed inset-x-4 top-17 z-50 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-full sm:min-w-65"
 				>
 					{matches.length === 0 ? (
 						<p className="px-2.5 py-2.5 text-xs text-muted-foreground">
@@ -183,7 +183,7 @@ export function GlobalSearch({
 									<Link
 										to={`/places/${place.slug}`}
 										onClick={closeAll}
-										className="flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left transition-colors hover:bg-muted"
+										className="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted"
 									>
 										<div className="min-w-0">
 											<p className="truncate text-xs font-semibold text-foreground">
@@ -218,7 +218,7 @@ export function GlobalSearch({
 						<button
 							type="button"
 							onClick={navigateToExplore}
-							className="flex min-h-[40px] w-full items-center justify-center rounded-[8px] px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft"
+							className="flex min-h-10 w-full items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft"
 						>
 							Lihat semua hasil di Jelajah
 						</button>

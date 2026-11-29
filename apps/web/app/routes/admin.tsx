@@ -2,29 +2,28 @@ import {
 	BadgeCheck,
 	GitPullRequest,
 	Lock,
-	ShieldAlert,
 	ShieldCheck,
+	Users,
 } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router";
-import { AdminAnomaliesTab } from "~/components/admin/admin-anomalies-tab";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { AdminClaimsTab } from "~/components/admin/admin-claims-tab";
 import { AdminPlacesTab } from "~/components/admin/admin-places-tab";
+import { AdminUsersTab } from "~/components/admin/admin-users-tab";
 import { EditSuggestionsSection } from "~/components/contribute/edit-suggestions-section";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useDarasa } from "~/context/darasa-store";
-import { ApiClientError } from "~/lib/api-client";
-import { cn } from "~/lib/utils";
+import { getErrorMessage } from "~/lib/error-messages";
 import type { Route } from "./+types/admin";
 
 export function meta(_args: Route.MetaArgs) {
 	return [
-		{ title: "Verifikasi & Moderasi Admin | Darasa" },
+		{ title: "Admin | Darasa" },
 		{
 			name: "description",
 			content:
-				"Tinjau klaim profil usaha, verifikasi data tempat kuliner, dan periksa flag anomali Z-Score di Darasa.",
+				"Tinjau klaim profil usaha, verifikasi data tempat kuliner, dan kelola pengguna di Darasa.",
 		},
 	];
 }
@@ -34,40 +33,79 @@ export default function AdminVerificationPage() {
 		currentUser,
 		claims,
 		places,
-		anomalies,
 		adminSummary,
 		editSuggestions,
 		reviewClaim,
 		setPlaceVerification,
-		adminUpdatePlace,
-		addPlacePhoto,
-		deletePlacePhoto,
-		upsertPlace,
 		reviewEditSuggestion,
-		resolveAnomalyFlag,
 		refreshAdminSummary,
 		notify,
 	} = useDarasa();
 
+	const [searchParams, setSearchParams] = useSearchParams();
+	const tabParam = searchParams.get("tab");
+	const initialTab =
+		tabParam === "places" || tabParam === "suggestions" || tabParam === "users"
+			? tabParam
+			: "claims";
+
 	const [activeTab, setActiveTab] = useState<
-		"claims" | "places" | "suggestions" | "anomalies"
-	>("claims");
+		"claims" | "places" | "suggestions" | "users"
+	>(initialTab);
+
+	useEffect(() => {
+		if (
+			tabParam === "claims" ||
+			tabParam === "places" ||
+			tabParam === "suggestions" ||
+			tabParam === "users"
+		) {
+			setActiveTab(tabParam);
+		}
+	}, [tabParam]);
+
+	const handleTabChange = (
+		nextTab: "claims" | "places" | "suggestions" | "users",
+	) => {
+		setActiveTab(nextTab);
+		setSearchParams(
+			(prev) => {
+				const next = new URLSearchParams(prev);
+				if (nextTab === "claims") next.delete("tab");
+				else next.set("tab", nextTab);
+				return next;
+			},
+			{ replace: true },
+		);
+	};
 
 	if (currentUser.role !== "admin") {
 		return (
-			<div className="mx-auto max-w-2xl py-10 pb-8">
-				<section className="rounded-[12px] border border-border bg-card p-6 sm:p-8 text-center space-y-5">
-					<span className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-soft text-red-text border border-secondary-red/30">
-						<Lock className="size-5" aria-hidden="true" />
-					</span>
-					<div className="space-y-1.5">
-						<h1 className="text-xl font-bold text-foreground sm:text-2xl">
-							Halaman Khusus Administrator Kurasi
-						</h1>
-						<p className="mx-auto max-w-md text-sm text-muted-foreground">
-							Peninjauan klaim bisnis, verifikasi tempat, dan pemeriksaan
-							anomali Z-Score hanya dapat diakses oleh akun administrator.
-						</p>
+			<div className="space-y-6 pb-8">
+				<header className="space-y-1 border-b border-border pb-5">
+					<h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-foreground leading-tight">
+						Halaman Khusus Administrator Kurasi
+					</h1>
+					<p className="max-w-2xl text-sm text-muted-foreground">
+						Peninjauan klaim bisnis dan verifikasi tempat hanya dapat diakses
+						oleh akun administrator.
+					</p>
+				</header>
+
+				<section className="max-w-2xl space-y-5 pt-2">
+					<div className="flex items-start gap-3.5">
+						<span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-secondary-red/30 bg-red-soft text-red-text">
+							<Lock className="size-5" aria-hidden="true" />
+						</span>
+						<div className="space-y-1">
+							<h2 className="text-base font-semibold text-foreground">
+								Akses Administrator Diperlukan
+							</h2>
+							<p className="text-sm text-muted-foreground">
+								Masuk menggunakan akun administrator untuk mengelola antrean
+								moderasi dan data pengguna.
+							</p>
+						</div>
 					</div>
 
 					<Button asChild>
@@ -87,9 +125,6 @@ export default function AdminVerificationPage() {
 	const pendingSuggestions =
 		adminSummary?.pendingSuggestions ??
 		editSuggestions.filter((s) => s.status === "pending").length;
-	const openAnomalies =
-		adminSummary?.openAnomalies ??
-		anomalies.filter((a) => a.resolution === "open").length;
 
 	return (
 		<div className="space-y-6 pb-8">
@@ -100,93 +135,44 @@ export default function AdminVerificationPage() {
 					</h1>
 					<p className="text-sm sm:text-base text-muted-foreground">
 						Proses klaim kepemilikan usaha, tetapkan status verifikasi
-						komunitas, dan tinjau indikasi anomali rating secara manual.
+						komunitas, dan tinjau usulan edit tempat.
 					</p>
 				</div>
 			</div>
 
-			<div className="grid grid-cols-1 divide-y divide-border border-b border-border pb-5 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-				<button
-					type="button"
-					onClick={() => setActiveTab("claims")}
-					aria-pressed={activeTab === "claims"}
-					className={cn(
-						"py-2 sm:py-1 sm:pr-6 text-left transition-colors",
-						activeTab === "claims"
-							? "text-primary"
-							: "text-foreground hover:text-primary",
-					)}
-				>
-					<p className="text-xs font-medium text-muted-foreground">
+			<dl className="grid grid-cols-1 divide-y divide-border border-b border-border pb-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+				<div className="py-2 sm:py-1 sm:pr-6">
+					<dt className="text-xs font-medium text-muted-foreground">
 						Antrean Klaim Usaha
-					</p>
-					<p className="mt-1 text-2xl font-bold tabular-nums">
+					</dt>
+					<dd className="mt-1 text-2xl font-bold text-foreground tabular-nums">
 						{pendingClaims} menunggu
-					</p>
-				</button>
+					</dd>
+				</div>
 
-				<button
-					type="button"
-					onClick={() => setActiveTab("places")}
-					aria-pressed={activeTab === "places"}
-					className={cn(
-						"py-2 sm:py-1 sm:px-6 text-left transition-colors",
-						activeTab === "places"
-							? "text-primary"
-							: "text-foreground hover:text-primary",
-					)}
-				>
-					<p className="text-xs font-medium text-muted-foreground">
+				<div className="py-2 sm:py-1 sm:px-6">
+					<dt className="text-xs font-medium text-muted-foreground">
 						Status Verifikasi Tempat
-					</p>
-					<p className="mt-1 text-2xl font-bold tabular-nums">
+					</dt>
+					<dd className="mt-1 text-2xl font-bold text-foreground tabular-nums">
 						{unverifiedPlaces} belum terverifikasi
-					</p>
-				</button>
+					</dd>
+				</div>
 
-				<button
-					type="button"
-					onClick={() => setActiveTab("suggestions")}
-					aria-pressed={activeTab === "suggestions"}
-					className={cn(
-						"py-2 sm:py-1 sm:px-6 text-left transition-colors",
-						activeTab === "suggestions"
-							? "text-primary"
-							: "text-foreground hover:text-primary",
-					)}
-				>
-					<p className="text-xs font-medium text-muted-foreground">
+				<div className="py-2 sm:py-1 sm:pl-6">
+					<dt className="text-xs font-medium text-muted-foreground">
 						Usulan Edit Tempat
-					</p>
-					<p className="mt-1 text-2xl font-bold tabular-nums">
+					</dt>
+					<dd className="mt-1 text-2xl font-bold text-foreground tabular-nums">
 						{pendingSuggestions} menunggu
-					</p>
-				</button>
-
-				<button
-					type="button"
-					onClick={() => setActiveTab("anomalies")}
-					aria-pressed={activeTab === "anomalies"}
-					className={cn(
-						"py-2 sm:py-1 sm:pl-6 text-left transition-colors",
-						activeTab === "anomalies"
-							? "text-primary"
-							: "text-foreground hover:text-primary",
-					)}
-				>
-					<p className="text-xs font-medium text-muted-foreground">
-						Indikasi Anomali Z-Score
-					</p>
-					<p className="mt-1 text-2xl font-bold tabular-nums">
-						{openAnomalies} terbuka
-					</p>
-				</button>
-			</div>
+					</dd>
+				</div>
+			</dl>
 
 			<Tabs
 				value={activeTab}
 				onValueChange={(val) =>
-					setActiveTab(val as "claims" | "places" | "suggestions" | "anomalies")
+					handleTabChange(val as "claims" | "places" | "suggestions" | "users")
 				}
 			>
 				<TabsList aria-label="Kategori peninjauan admin">
@@ -202,9 +188,9 @@ export default function AdminVerificationPage() {
 						<GitPullRequest className="size-4" aria-hidden="true" />
 						Usulan Edit ({pendingSuggestions} menunggu)
 					</TabsTrigger>
-					<TabsTrigger value="anomalies">
-						<ShieldAlert className="size-4" aria-hidden="true" />
-						Anomali Z-Score ({openAnomalies} terbuka)
+					<TabsTrigger value="users">
+						<Users className="size-4" aria-hidden="true" />
+						Pengguna
 					</TabsTrigger>
 				</TabsList>
 
@@ -217,9 +203,7 @@ export default function AdminVerificationPage() {
 								void refreshAdminSummary();
 							} catch (err) {
 								notify(
-									err instanceof ApiClientError
-										? err.message
-										: "Gagal memproses keputusan klaim.",
+									getErrorMessage(err, "Gagal memproses keputusan klaim."),
 									"info",
 								);
 							}
@@ -236,17 +220,11 @@ export default function AdminVerificationPage() {
 								void refreshAdminSummary();
 							} catch (err) {
 								notify(
-									err instanceof ApiClientError
-										? err.message
-										: "Gagal memperbarui verifikasi tempat.",
+									getErrorMessage(err, "Gagal memperbarui verifikasi tempat."),
 									"info",
 								);
 							}
 						}}
-						onAdminUpdatePlace={adminUpdatePlace}
-						onAddPlacePhoto={addPlacePhoto}
-						onDeletePlacePhoto={deletePlacePhoto}
-						onUpsertPlace={upsertPlace}
 					/>
 				</TabsContent>
 
@@ -266,23 +244,8 @@ export default function AdminVerificationPage() {
 					</div>
 				</TabsContent>
 
-				<TabsContent value="anomalies">
-					<AdminAnomaliesTab
-						anomalies={anomalies}
-						onResolveAnomaly={async (flagId, resolution) => {
-							try {
-								await resolveAnomalyFlag(flagId, resolution);
-								void refreshAdminSummary();
-							} catch (err) {
-								notify(
-									err instanceof ApiClientError
-										? err.message
-										: "Gagal memperbarui status anomali.",
-									"info",
-								);
-							}
-						}}
-					/>
+				<TabsContent value="users">
+					<AdminUsersTab currentAdminId={currentUser.id} />
 				</TabsContent>
 			</Tabs>
 		</div>

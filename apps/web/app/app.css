@@ -427,6 +427,7 @@
 	--color-surface: var(--surface);
 	--color-surface-dark: var(--surface-dark);
 
+	--radius-xs: 0.25rem;
 	--radius-sm: calc(var(--radius) - 2px);
 	--radius-md: var(--radius);
 	--radius-lg: calc(var(--radius) + 4px);

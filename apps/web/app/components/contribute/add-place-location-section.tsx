@@ -7,8 +7,19 @@ import { Label } from "~/components/ui/label";
 import { DISTRICT_COORDINATES } from "~/data/batang-places";
 import { isWithinBatangBounds, parseGoogleMapsCoordinates } from "~/lib/maps";
 import type { ResolveMapsLinkResponse } from "~/lib/maps-server";
+import type { BatangDistrict } from "~/lib/types";
 import { cn } from "~/lib/utils";
-import type { AddPlaceDraft, AddPlaceErrors } from "./add-place-validation";
+
+export interface PlaceLocationDraft {
+	district: BatangDistrict;
+	lat: string;
+	lng: string;
+}
+
+export interface PlaceLocationErrors {
+	lat?: string;
+	lng?: string;
+}
 
 function parseCoordinateOrFallback(raw: string, fallback: number): number {
 	const trimmed = raw.trim();
@@ -17,25 +28,27 @@ function parseCoordinateOrFallback(raw: string, fallback: number): number {
 	return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-interface AddPlaceLocationSectionProps {
-	draft: AddPlaceDraft;
-	errors: AddPlaceErrors;
+interface AddPlaceLocationSectionProps<T extends PlaceLocationDraft> {
+	draft: T;
+	errors: PlaceLocationErrors;
 	geoMessage: string | null;
 	mapsLinkInput: string;
+	defaultMapTab?: "picker" | "gmaps";
 	onGeoMessageChange: (msg: string | null) => void;
 	onMapsLinkInputChange: (val: string) => void;
-	onChangeDraft: (updater: (prev: AddPlaceDraft) => AddPlaceDraft) => void;
+	onChangeDraft: (updater: (prev: T) => T) => void;
 }
 
-export function AddPlaceLocationSection({
+export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 	draft,
 	errors,
 	geoMessage,
 	mapsLinkInput,
+	defaultMapTab = "picker",
 	onGeoMessageChange,
 	onMapsLinkInputChange,
 	onChangeDraft,
-}: AddPlaceLocationSectionProps) {
+}: AddPlaceLocationSectionProps<T>) {
 	const [isLocating, setIsLocating] = useState(false);
 	const [isResolvingLink, setIsResolvingLink] = useState(false);
 	const [geoTone, setGeoTone] = useState<"info" | "error">("info");
@@ -195,7 +208,7 @@ export function AddPlaceLocationSection({
 				<Button
 					type="button"
 					variant="outline"
-					className="min-h-[44px]"
+					className="min-h-11"
 					loading={isLocating}
 					onClick={handleUseCurrentLocation}
 				>
@@ -213,6 +226,7 @@ export function AddPlaceLocationSection({
 					draft.lng,
 					DISTRICT_COORDINATES[draft.district].lng,
 				)}
+				defaultTab={defaultMapTab}
 				onPickLocation={(nextLat, nextLng, note) => {
 					onChangeDraft((prev) => ({
 						...prev,
@@ -251,7 +265,7 @@ export function AddPlaceLocationSection({
 							type="button"
 							onClick={() => parseGoogleMapsInput("")}
 							aria-label="Hapus tautan Google Maps"
-							className="absolute right-0.5 top-1/2 inline-flex min-h-[40px] min-w-[40px] -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
+							className="absolute right-0.5 top-1/2 inline-flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
 						>
 							<X className="size-4" aria-hidden="true" />
 						</button>
@@ -263,7 +277,7 @@ export function AddPlaceLocationSection({
 				<p
 					role={geoTone === "error" ? "alert" : "status"}
 					className={cn(
-						"rounded-[8px] border px-3 py-2 text-xs font-medium",
+						"rounded-md border px-3 py-2 text-xs font-medium",
 						geoTone === "error"
 							? "border-secondary-red/40 bg-red-soft text-red-text"
 							: "border-primary/25 bg-primary-soft text-primary-hover",

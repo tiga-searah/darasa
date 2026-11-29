@@ -11,7 +11,7 @@ import {
 } from "~/components/ui/dialog";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { ApiClientError } from "~/lib/api-client";
+import { getErrorMessage } from "~/lib/error-messages";
 
 const RATING_TEXT_LABELS = [
 	"Kurang Memuaskan",
@@ -64,9 +64,7 @@ export function WriteReviewDialog({
 			onOpenChange(false);
 		} catch (err) {
 			setFormError(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal mengirim ulasan. Silakan coba lagi.",
+				getErrorMessage(err, "Gagal mengirim ulasan. Silakan coba lagi."),
 			);
 		}
 	};
@@ -77,8 +75,8 @@ export function WriteReviewDialog({
 				<DialogHeader>
 					<DialogTitle>Ulas {placeName}</DialogTitle>
 					<DialogDescription>
-						Penilaian Anda terhubung ke akun untuk menjaga kualitas kurasi dan
-						analisis anomali.
+						Penilaian Anda terhubung ke akun untuk menjaga kualitas kurasi
+						komunitas.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -87,7 +85,7 @@ export function WriteReviewDialog({
 						<div
 							id={errorId}
 							role="alert"
-							className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-sm font-medium text-red-text"
+							className="rounded-md border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-sm font-medium text-red-text"
 						>
 							{formError}
 						</div>
@@ -108,7 +106,7 @@ export function WriteReviewDialog({
 									<label
 										key={value}
 										onMouseEnter={() => setHoverRating(value)}
-										className="relative inline-flex size-11 items-center justify-center rounded-[8px] transition-transform duration-150 hover:scale-110 active:scale-95 focus-within:outline-2 focus-within:outline-ring"
+										className="relative inline-flex size-11 items-center justify-center rounded-md transition-transform duration-150 hover:scale-110 active:scale-95 focus-within:outline-2 focus-within:outline-ring"
 									>
 										<input
 											type="radio"

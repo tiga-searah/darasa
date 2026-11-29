@@ -14,7 +14,7 @@ export function ViewModeToggle({
 	legend = "Mode tampilan daftar",
 }: ViewModeToggleProps) {
 	return (
-		<fieldset className="m-0 inline-flex shrink-0 items-center rounded-[8px] border border-border bg-background p-0.5">
+		<fieldset className="m-0 inline-flex shrink-0 items-center rounded-md border border-border bg-background p-0.5">
 			<legend className="sr-only">{legend}</legend>
 			<button
 				type="button"

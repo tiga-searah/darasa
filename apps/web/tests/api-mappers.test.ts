@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type {
-	ApiAdminAnomalyItem,
 	ApiAdminClaimItem,
 	ApiAdminPlaceItem,
 	ApiContributionsData,
@@ -13,7 +12,6 @@ import type {
 import {
 	formatOpeningHours,
 	mapApiAdminPlace,
-	mapApiAnomaly,
 	mapApiClaim,
 	mapApiContribution,
 	mapApiPlaceDetail,
@@ -82,8 +80,12 @@ describe("mapApiUserToAccount", () => {
 			name: "Siti Aminah",
 			email: "siti@darasa.id",
 			role: "owner",
+			avatarUrl: null,
 			claimedPlaceId: "p-1",
 			xpTotal: 145,
+			hasPassword: true,
+			linkedProviders: ["credentials"],
+			createdAt: "2026-11-01T00:00:00.000Z",
 		});
 	});
 });
@@ -260,7 +262,7 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 	});
 });
 
-describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () => {
+describe("mapApiClaim, mapApiAdminPlace, mapApiContribution", () => {
 	it("maps AdminClaimItem and MyClaimItem to BusinessClaim", () => {
 		const adminClaim: ApiAdminClaimItem = {
 			id: "clm-1",
@@ -363,48 +365,6 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 		assert.equal(mapped.submittedByName, "Dewi");
 		assert.equal(mapped.district, "Subah");
 		assert.equal(mapped.legalityDocumentUrl, "https://cdn.example/leg.pdf");
-	});
-
-	it("maps AdminAnomalyItem statuses to AnomalyResolution", () => {
-		const baseAnomaly: ApiAdminAnomalyItem = {
-			id: "anom-1",
-			kind: "rating_outlier",
-			status: "open",
-			metrics: {
-				zScore: -2.45,
-				mean: 4.5,
-				stdDev: 0.8,
-				windowDays: 30,
-				sampleSize: 12,
-			},
-			reason: "Rating menyimpang",
-			resolutionNote: null,
-			resolvedAt: null,
-			createdAt: "2026-11-18T00:00:00Z",
-			place: { id: "p-1", slug: "megono", name: "Warung Megono" },
-			review: { id: "rev-3", rating: 1, status: "published", body: "Buruk" },
-			user: null,
-		};
-
-		assert.deepEqual(mapApiAnomaly(baseAnomaly), {
-			id: "anom-1",
-			placeId: "p-1",
-			placeName: "Warung Megono",
-			reviewId: "rev-3",
-			zScore: -2.45,
-			reason: "Rating menyimpang",
-			detectedAt: "2026-11-18T00:00:00Z",
-			resolution: "open",
-		});
-
-		assert.equal(
-			mapApiAnomaly({ ...baseAnomaly, status: "dismissed" }).resolution,
-			"cleared",
-		);
-		assert.equal(
-			mapApiAnomaly({ ...baseAnomaly, status: "confirmed" }).resolution,
-			"flagged_hold",
-		);
 	});
 
 	it("maps contribution timeline actions to ContributionActivity types", () => {

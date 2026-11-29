@@ -1,7 +1,6 @@
 import { and, asc, count, desc, eq, exists, gte, inArray } from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
-import { evaluateReviewAnomalies } from "../../lib/anomaly";
 import type { Storage } from "../../lib/ports";
 import { type DbOrTx, recomputePlaceStats } from "../../lib/ranking";
 import type { SessionUser } from "../../lib/session";
@@ -261,12 +260,6 @@ export async function createReview(
 		});
 
 		await recomputePlaceStats(tx, placeId);
-		await evaluateReviewAnomalies(tx, {
-			placeId,
-			reviewId: inserted.id,
-			userId: user.id,
-			rating: input.rating,
-		});
 		await awardXp(tx, {
 			userId: user.id,
 			placeId,

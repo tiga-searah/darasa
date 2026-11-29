@@ -23,7 +23,7 @@ import {
 	PLACE_CATEGORIES,
 } from "~/data/batang-places";
 import { readImageFiles } from "~/data/contribute";
-import { ApiClientError } from "~/lib/api-client";
+import { getErrorMessage } from "~/lib/error-messages";
 import type { BatangDistrict, PlaceCategory } from "~/lib/types";
 import { cn } from "~/lib/utils";
 import { AddPlaceLocationSection } from "./add-place-location-section";
@@ -166,9 +166,10 @@ export function AddPlaceForm({
 			setCreatedPlace(created);
 		} catch (err) {
 			setSubmitError(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal mengirim data tempat kuliner. Silakan coba lagi.",
+				getErrorMessage(
+					err,
+					"Gagal mengirim data tempat kuliner. Silakan coba lagi.",
+				),
 			);
 		} finally {
 			setIsSubmitting(false);
@@ -257,7 +258,7 @@ export function AddPlaceForm({
 												onChangeDraft((prev) => ({ ...prev, category: cat }));
 											}}
 											className={cn(
-												"min-h-[44px] rounded-[8px] border px-3 py-2 text-xs sm:text-sm font-medium transition-colors",
+												"min-h-11 rounded-md border px-3 py-2 text-xs sm:text-sm font-medium transition-colors",
 												active
 													? "border-primary bg-primary-soft text-primary-hover font-semibold"
 													: "border-border bg-background text-foreground hover:border-card-hover-border",
@@ -437,7 +438,7 @@ export function AddPlaceForm({
 							subtitle="JPG, PNG, atau WebP maksimal 5 MB"
 							required
 							hasError={Boolean(errors.photo)}
-							className="min-h-[76px]"
+							className="min-h-19"
 							onFilesSelected={handleFiles}
 						/>
 						{photoError || errors.photo ? (

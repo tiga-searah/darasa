@@ -9,17 +9,17 @@ import {
 	useState,
 } from "react";
 import {
+	type ApiAdminSummary,
 	type ApiCategory,
 	ApiClientError,
 	type ApiOwnerPlaceItem,
-	type ApiAdminSummary,
+	type ApiUser,
 	api,
 } from "~/lib/api-client";
 import {
 	formatOpeningHours,
 	mapApiAdminPlace,
 	mapApiAdminSuggestion,
-	mapApiAnomaly,
 	mapApiClaim,
 	mapApiContribution,
 	mapApiPlaceDetail,
@@ -28,6 +28,7 @@ import {
 	mapApiUserToAccount,
 	toIso,
 } from "~/lib/api-mappers";
+import { getErrorMessage } from "~/lib/error-messages";
 import { uploadMedia } from "~/lib/media-upload";
 import {
 	calculateExploreScore,
@@ -36,11 +37,9 @@ import {
 	isHiddenGemEligible,
 } from "~/lib/scoring";
 import type {
-	AnomalyFlag,
 	BusinessClaim,
 	CulinaryPlace,
 	PlaceEditSuggestion,
-	PlaceEditSuggestionFields,
 	PlacePhotoDetail,
 	ReviewItem,
 	UserAccount,
@@ -84,7 +83,6 @@ interface StoreState {
 	accounts: UserAccount[];
 	places: PlaceWithMetrics[];
 	claims: BusinessClaim[];
-	anomalies: AnomalyFlag[];
 	adminSummary: ApiAdminSummary | null;
 	bookmarkedPlaceIds: string[];
 	likedReviewIds: string[];
@@ -97,7 +95,6 @@ const INITIAL_STORE_STATE: StoreState = {
 	accounts: [VISITOR_ACCOUNT],
 	places: [],
 	claims: [],
-	anomalies: [],
 	adminSummary: null,
 	bookmarkedPlaceIds: [],
 	likedReviewIds: [],
@@ -306,7 +303,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						accounts: [VISITOR_ACCOUNT],
 						places: Array.from(placesMap.values()),
 						claims: [],
-						anomalies: [],
 						adminSummary: null,
 						bookmarkedPlaceIds: [],
 						likedReviewIds: [],
@@ -358,10 +354,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 								.then((r) => r.data)
 								.catch(() => []),
 							api.admin
-								.anomalies({ status: "all", limit: 50 })
-								.then((r) => r.data)
-								.catch(() => []),
-							api.admin
 								.summary()
 								.then((r) => r.data)
 								.catch(() => null),
@@ -394,17 +386,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				claimantUserId: apiUser.id,
 				claimantEmail: apiUser.email,
 			}));
-			let mappedAnomalies: AnomalyFlag[] = [];
 
 			let adminSummary: ApiAdminSummary | null = null;
 			if (adminData) {
-				const [
-					adminPlaces,
-					adminClaims,
-					adminAnomalies,
-					summary,
-					adminSuggestions,
-				] = adminData;
+				const [adminPlaces, adminClaims, summary, adminSuggestions] = adminData;
 				adminSummary = summary;
 				for (const ap of adminPlaces) {
 					const mapped = mapApiAdminPlace(ap);
@@ -433,7 +418,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				if (adminClaims.length > 0) {
 					mappedClaims = adminClaims.map(mapApiClaim);
 				}
-				mappedAnomalies = adminAnomalies.map(mapApiAnomaly);
 				if (hydrationSeqRef.current === seq) {
 					setEditSuggestions(
 						adminSuggestions.map((s) =>
@@ -487,7 +471,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						accounts: [account],
 						places: mergedPlaces,
 						claims: mappedClaims,
-						anomalies: mappedAnomalies,
 						adminSummary,
 						bookmarkedPlaceIds: Array.from(bookmarkedSet),
 						likedReviewIds: userChanged ? [] : prev.likedReviewIds,
@@ -505,6 +488,8 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			}
 			if (err instanceof ApiClientError) {
 				notify(err.message, "info");
+			} else if (err instanceof Error && err.name !== "AbortError") {
+				notify(getErrorMessage(err, "Gagal memuat data dari server."), "info");
 			}
 			return VISITOR_ACCOUNT;
 		}
@@ -541,10 +526,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				} catch (err) {
 					return {
 						ok: false as const,
-						error:
-							err instanceof ApiClientError
-								? err.message
-								: "Gagal masuk ke akun Darasa. Silakan coba lagi.",
+						error: getErrorMessage(
+							err,
+							"Gagal masuk ke akun Darasa. Silakan coba lagi.",
+						),
 					};
 				}
 			},
@@ -599,10 +584,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			} catch (err) {
 				return {
 					ok: false as const,
-					error:
-						err instanceof ApiClientError
-							? err.message
-							: "Gagal mendaftarkan akun. Silakan coba lagi.",
+					error: getErrorMessage(
+						err,
+						"Gagal mendaftarkan akun. Silakan coba lagi.",
+					),
 				};
 			}
 		},
@@ -618,6 +603,160 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			await hydrateFromApi();
 		}
 	}, [hydrateFromApi]);
+
+	const updateAccountProfile: DarasaContextValue["updateAccountProfile"] =
+		useCallback(
+			async ({ name, email, avatarDataUrl }) => {
+				if (state.currentUser.role === "visitor") {
+					throw new ApiClientError(
+						401,
+						"UNAUTHENTICATED",
+						"Silakan masuk terlebih dahulu untuk mengubah pengaturan akun.",
+					);
+				}
+
+				const cleanName = name.trim();
+				const cleanEmail = email.trim().toLowerCase();
+				if (cleanName.length < 2 || cleanName.length > 80) {
+					throw new ApiClientError(
+						422,
+						"VALIDATION_ERROR",
+						"Nama lengkap harus antara 2 hingga 80 karakter.",
+					);
+				}
+				if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+					throw new ApiClientError(
+						422,
+						"VALIDATION_ERROR",
+						"Format alamat email tidak valid.",
+					);
+				}
+
+				let avatarPayload: string | null | undefined;
+				if (avatarDataUrl === null) {
+					avatarPayload = null;
+				} else if (avatarDataUrl?.startsWith("data:")) {
+					try {
+						const uploaded = await uploadMedia({
+							dataUrl: avatarDataUrl,
+							purpose: "place_photo",
+						});
+						avatarPayload = uploaded.url;
+					} catch (err) {
+						if (err instanceof ApiClientError) throw err;
+						throw new ApiClientError(
+							502,
+							"MEDIA_UPLOAD_FAILED",
+							"Gagal mengunggah foto profil ke server. Silakan coba lagi.",
+						);
+					}
+				} else if (typeof avatarDataUrl === "string" && avatarDataUrl.trim()) {
+					avatarPayload = avatarDataUrl.trim();
+				}
+
+				let updatedApiUser: ApiUser;
+				try {
+					const res = await api.auth.updateProfile({
+						name: cleanName,
+						email: cleanEmail,
+						...(avatarPayload !== undefined
+							? { avatarUrl: avatarPayload }
+							: {}),
+					});
+					updatedApiUser = res.data;
+				} catch (err) {
+					if (err instanceof ApiClientError && err.status === 409) {
+						throw new ApiClientError(
+							409,
+							err.code,
+							"Alamat email sudah digunakan oleh akun lain.",
+							err.fields,
+						);
+					}
+					throw err;
+				}
+
+				setState((prev) => {
+					const updatedAccount = mapApiUserToAccount(
+						updatedApiUser,
+						prev.currentUser.claimedPlaceId,
+					);
+					return {
+						...prev,
+						currentUser: updatedAccount,
+						accounts: prev.accounts.map((acc) =>
+							acc.id === updatedAccount.id ? updatedAccount : acc,
+						),
+					};
+				});
+
+				notify("Profil akun berhasil diperbarui.", "success");
+			},
+			[notify, state.currentUser.role],
+		);
+
+	const updateAccountPassword: DarasaContextValue["updateAccountPassword"] =
+		useCallback(
+			async ({ currentPassword, newPassword }) => {
+				if (state.currentUser.role === "visitor") {
+					throw new ApiClientError(
+						401,
+						"UNAUTHENTICATED",
+						"Silakan masuk terlebih dahulu.",
+					);
+				}
+				if (state.currentUser.hasPassword !== false && !currentPassword) {
+					throw new ApiClientError(
+						422,
+						"VALIDATION_ERROR",
+						"Kata sandi saat ini wajib diisi.",
+					);
+				}
+				if (newPassword.length < 6 || newPassword.length > 72) {
+					throw new ApiClientError(
+						422,
+						"VALIDATION_ERROR",
+						"Kata sandi baru minimal 6 karakter.",
+					);
+				}
+
+				let updatedApiUser: ApiUser;
+				try {
+					const res = await api.auth.updateProfile({
+						...(currentPassword ? { currentPassword } : {}),
+						newPassword,
+					});
+					updatedApiUser = res.data;
+				} catch (err) {
+					if (err instanceof ApiClientError && err.status === 403) {
+						throw new ApiClientError(
+							403,
+							err.code,
+							"Kata sandi saat ini tidak sesuai.",
+							err.fields,
+						);
+					}
+					throw err;
+				}
+
+				setState((prev) => {
+					const updatedAccount = mapApiUserToAccount(
+						updatedApiUser,
+						prev.currentUser.claimedPlaceId,
+					);
+					return {
+						...prev,
+						currentUser: updatedAccount,
+						accounts: prev.accounts.map((acc) =>
+							acc.id === updatedAccount.id ? updatedAccount : acc,
+						),
+					};
+				});
+
+				notify("Kata sandi akun berhasil diperbarui.", "success");
+			},
+			[notify, state.currentUser.hasPassword, state.currentUser.role],
+		);
 
 	const refreshContributions = useCallback(async () => {
 		try {
@@ -1379,29 +1518,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			[notify],
 		);
 
-	const resolveAnomalyFlag: DarasaContextValue["resolveAnomalyFlag"] =
-		useCallback(
-			async (flagId, resolution) => {
-				const apiStatus = resolution === "open" ? "cleared" : resolution;
-				const res = await api.admin.resolveAnomaly(flagId, {
-					status: apiStatus,
-				});
-				const mappedResolution: AnomalyFlag["resolution"] =
-					res.data.status === "dismissed"
-						? "cleared"
-						: res.data.status === "confirmed"
-							? "flagged_hold"
-							: resolution;
-				setState((prev) => ({
-					...prev,
-					anomalies: prev.anomalies.map((a) =>
-						a.id === flagId ? { ...a, resolution: mappedResolution } : a,
-					),
-				}));
-				notify("Status anomali diperbarui.", "success");
-			},
-			[notify],
-		);
 	const refreshData: DarasaContextValue["refreshData"] =
 		useCallback(async () => {
 			await hydrateFromApi();
@@ -1452,12 +1568,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 							: [placeId, ...prev.bookmarkedPlaceIds]
 						: prev.bookmarkedPlaceIds.filter((id) => id !== placeId),
 				}));
-				notify(
-					err instanceof ApiClientError
-						? err.message
-						: "Gagal memperbarui Bookmark.",
-					"info",
-				);
+				notify(getErrorMessage(err, "Gagal memperbarui Bookmark."), "info");
 			} finally {
 				pendingBookmarkIdsRef.current.delete(placeId);
 			}
@@ -1557,12 +1668,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						[reviewId]: prevCount,
 					},
 				}));
-				notify(
-					err instanceof ApiClientError
-						? err.message
-						: "Gagal memperbarui suka ulasan.",
-					"info",
-				);
+				notify(getErrorMessage(err, "Gagal memperbarui suka ulasan."), "info");
 			} finally {
 				pendingReviewLikeIdsRef.current.delete(reviewId);
 			}
@@ -1580,6 +1686,52 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 		}
 	}, [state.currentUser.role]);
 
+	const adminUpdateUser: DarasaContextValue["adminUpdateUser"] = useCallback(
+		async (userId, updates) => {
+			if (state.currentUser.role !== "admin") {
+				throw new ApiClientError(
+					403,
+					"FORBIDDEN",
+					"Hanya administrator yang dapat mengubah data pengguna.",
+				);
+			}
+
+			const res = await api.admin.updateUser(userId, updates);
+			const updated = res.data;
+
+			setState((prev) => ({
+				...prev,
+				currentUser:
+					prev.currentUser.id === updated.id
+						? {
+								...prev.currentUser,
+								name: updated.name,
+								email: updated.email,
+								role: updated.role,
+								avatarUrl: updated.avatarUrl,
+								hasPassword: updated.hasPassword,
+							}
+						: prev.currentUser,
+				accounts: prev.accounts.map((acc) =>
+					acc.id === updated.id
+						? {
+								...acc,
+								name: updated.name,
+								email: updated.email,
+								role: updated.role,
+								avatarUrl: updated.avatarUrl,
+								hasPassword: updated.hasPassword,
+							}
+						: acc,
+				),
+			}));
+
+			notify("Data pengguna berhasil diperbarui.", "success");
+			return updated;
+		},
+		[notify, state.currentUser.role],
+	);
+
 	const value = useMemo<DarasaContextValue>(
 		() => ({
 			hydrated,
@@ -1587,7 +1739,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			accounts: state.accounts,
 			places: state.places,
 			claims: state.claims,
-			anomalies: state.anomalies,
 			adminSummary: state.adminSummary,
 			bookmarkedPlaceIds: state.bookmarkedPlaceIds,
 			contributions: state.contributions,
@@ -1608,6 +1759,8 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			registerAccount,
 
 			logout,
+			updateAccountProfile,
+			updateAccountPassword,
 			submitPlace,
 			recordPlaceView,
 			submitReview,
@@ -1623,8 +1776,8 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			reviewEditSuggestion,
 			replyToReview,
 			setPlaceVerification,
-			resolveAnomalyFlag,
 			upsertPlace,
+			adminUpdateUser,
 			refreshAdminSummary,
 			refreshData,
 		}),
@@ -1634,7 +1787,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			state.accounts,
 			state.places,
 			state.claims,
-			state.anomalies,
 			state.adminSummary,
 			state.bookmarkedPlaceIds,
 			state.contributions,
@@ -1655,6 +1807,8 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			registerAccount,
 
 			logout,
+			updateAccountProfile,
+			updateAccountPassword,
 			submitPlace,
 			recordPlaceView,
 			submitReview,
@@ -1670,8 +1824,8 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			reviewEditSuggestion,
 			replyToReview,
 			setPlaceVerification,
-			resolveAnomalyFlag,
 			upsertPlace,
+			adminUpdateUser,
 			refreshAdminSummary,
 			refreshData,
 		],

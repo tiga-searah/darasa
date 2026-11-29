@@ -95,7 +95,7 @@ export function SidebarGroupTrigger({
 			data-slot="sidebar-group-trigger"
 			aria-expanded={open}
 			className={cn(
-				"flex min-h-[38px] w-full items-center justify-between rounded-[8px] px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground",
+				"flex min-h-9.5 w-full items-center justify-between rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground",
 				className,
 			)}
 			{...props}

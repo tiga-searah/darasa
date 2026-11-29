@@ -37,10 +37,13 @@ export function ContributorHeroCard({
 		>
 			<div className="flex w-full max-w-lg flex-col items-center space-y-3.5">
 				<img
-					src="/images/avatar-profile.svg"
+					src={currentUser.avatarUrl || "/images/avatar-profile.svg"}
 					alt={`Avatar ${currentUser.name}`}
 					width={56}
 					height={56}
+					onError={(e) => {
+						e.currentTarget.src = "/images/avatar-profile.svg";
+					}}
 					className={cn(
 						"size-14 shrink-0 rounded-full border-2 object-cover bg-muted",
 						isVisitor ? "border-border" : "border-primary",

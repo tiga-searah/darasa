@@ -1,13 +1,13 @@
 import { Check, FileCheck2, RotateCcw, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
 import { LegalityDocumentDialog } from "~/components/legality-document-dialog";
-import { PlacePagination } from "~/components/place-pagination";
+import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { DEFAULT_PLACES_PAGE_SIZE, paginateItems } from "~/lib/pagination";
 import type { BusinessClaim, ClaimStatus } from "~/lib/types";
+import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
 type ClaimStatusFilter = "all" | ClaimStatus;
@@ -41,9 +41,8 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 	const [claimNotes, setClaimNotes] = useState<Record<string, string>>({});
 	const [keyword, setKeyword] = useState("");
 	const [statusFilter, setStatusFilter] = useState<ClaimStatusFilter>("all");
-	const [page, setPage] = useState(1);
-	const [pageSize, setPageSize] = useState(DEFAULT_PLACES_PAGE_SIZE);
 	const [previewClaim, setPreviewClaim] = useState<BusinessClaim | null>(null);
+	const listRef = useRef<HTMLUListElement>(null);
 
 	const filteredClaims = useMemo(() => {
 		const q = keyword.trim().toLowerCase();
@@ -60,17 +59,29 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 		});
 	}, [claims, keyword, statusFilter]);
 
-	const pagination = useMemo(
-		() => paginateItems(filteredClaims, page, pageSize),
-		[filteredClaims, page, pageSize],
-	);
+	const filterSignature = `${keyword.trim()}|${statusFilter}`;
+	const {
+		visibleItems: visibleClaims,
+		visibleCount,
+		totalItems,
+		isInitialLoading,
+		isFetchingMore,
+		error,
+		sentinelRef,
+		retry,
+	} = useInfiniteList(filteredClaims, {
+		filterKey: filterSignature,
+		batchSize: 12,
+		initialDelayMs: 0,
+	});
+
+	useIncrementalReveal(listRef, visibleClaims.length, filterSignature);
 
 	const hasActiveFilters = keyword.trim().length > 0 || statusFilter !== "all";
 
 	const handleReset = () => {
 		setKeyword("");
 		setStatusFilter("all");
-		setPage(1);
 	};
 
 	return (
@@ -78,10 +89,7 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 			<div className="flex flex-col gap-3 border-b border-border pb-4">
 				<ClearableSearchInput
 					value={keyword}
-					onChange={(val) => {
-						setKeyword(val);
-						setPage(1);
-					}}
+					onChange={setKeyword}
 					label="Cari pengajuan klaim"
 					placeholder="Cari nama usaha, pengaju, atau email..."
 				/>
@@ -95,12 +103,9 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 									key={opt.value}
 									type="button"
 									aria-pressed={active}
-									onClick={() => {
-										setStatusFilter(opt.value);
-										setPage(1);
-									}}
+									onClick={() => setStatusFilter(opt.value)}
 									className={cn(
-										"inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+										"inline-flex min-h-9 items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 										active
 											? "border-primary bg-primary text-primary-foreground"
 											: "border-border bg-card text-foreground hover:border-primary/60",
@@ -142,10 +147,24 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 						</Button>
 					) : null}
 				</div>
+			) : isInitialLoading && visibleClaims.length === 0 ? (
+				<div
+					role="status"
+					aria-busy="true"
+					aria-label="Memuat daftar pengajuan klaim"
+					className="space-y-3 border-t border-border pt-4"
+				>
+					<div className="h-24 rounded-md bg-muted animate-pulse" />
+					<div className="h-24 rounded-md bg-muted animate-pulse" />
+					<div className="h-24 rounded-md bg-muted animate-pulse" />
+				</div>
 			) : (
 				<>
-					<ul className="divide-y divide-border border-t border-border">
-						{pagination.items.map((claim) => (
+					<ul
+						ref={listRef}
+						className="divide-y divide-border border-t border-border"
+					>
+						{visibleClaims.map((claim) => (
 							<li key={claim.id} className="py-5 space-y-3.5">
 								<div className="flex flex-wrap items-start justify-between gap-3">
 									<div className="space-y-1">
@@ -245,19 +264,15 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 						))}
 					</ul>
 
-					<PlacePagination
-						currentPage={pagination.currentPage}
-						totalPages={pagination.totalPages}
-						totalItems={pagination.totalItems}
-						pageSize={pagination.pageSize}
-						startItem={pagination.startItem}
-						endItem={pagination.endItem}
-						onPageChange={setPage}
-						onPageSizeChange={(nextSize) => {
-							setPageSize(nextSize);
-							setPage(1);
-						}}
-						itemLabel="pengajuan"
+					<PlaceInfiniteFooter
+						visibleCount={visibleCount}
+						totalItems={totalItems}
+						isInitialLoading={isInitialLoading}
+						isFetchingMore={isFetchingMore}
+						error={error}
+						sentinelRef={sentinelRef}
+						onRetry={retry}
+						loadingLabel="Memuat pengajuan lainnya..."
 					/>
 				</>
 			)}

@@ -27,7 +27,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 		currentUser,
 		logout,
 		claims,
-		anomalies,
 		places,
 		adminSummary,
 		bookmarkedPlaceIds,
@@ -94,13 +93,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 		return () => ctx.revert();
 	}, [location.pathname]);
 
-	const pendingClaimCount =
+	const adminAttentionCount =
 		adminSummary?.pendingClaims ??
 		claims.filter((c) => c.status === "pending").length;
-	const openAnomalyCount =
-		adminSummary?.openAnomalies ??
-		anomalies.filter((a) => a.resolution === "open").length;
-	const adminAttentionCount = pendingClaimCount + openAnomalyCount;
 
 	const discoveryLinks = useMemo<NavItem[]>(
 		() => [
@@ -195,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 							<Link
 								to="/"
 								className={cn(
-									"flex items-center gap-2.5 rounded-[8px] p-1 transition-colors hover:bg-background",
+									"flex items-center gap-2.5 rounded-md p-1 transition-colors hover:bg-background",
 									!collapsed && "lg:hidden",
 								)}
 								aria-label="Darasa Beranda"
@@ -238,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				>
 					<div
 						ref={mainContentRef}
-						className="mx-auto max-w-[1440px] px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-6 xl:px-10 xl:py-7"
+						className="mx-auto max-w-360 px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-6 xl:px-10 xl:py-7"
 					>
 						{children}
 					</div>

@@ -40,7 +40,7 @@ export function SheetContent({
 				{children}
 				<SheetPrimitive.Close
 					aria-label="Tutup menu"
-					className="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-[8px] border border-border bg-card text-foreground hover:bg-background"
+					className="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-md border border-border bg-card text-foreground hover:bg-background"
 				>
 					<X className="size-5" aria-hidden="true" />
 				</SheetPrimitive.Close>

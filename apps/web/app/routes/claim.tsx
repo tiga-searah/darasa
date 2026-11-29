@@ -8,10 +8,10 @@ import {
 	MapPin,
 	XCircle,
 } from "lucide-react";
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { type FormEvent, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { LegalityDocumentField } from "~/components/legality-document-field";
-import { PlacePagination } from "~/components/place-pagination";
+import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -19,9 +19,9 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import { useDarasa } from "~/context/darasa-store";
-import { ApiClientError } from "~/lib/api-client";
-import { DEFAULT_PLACES_PAGE_SIZE, paginateItems } from "~/lib/pagination";
+import { getErrorMessage } from "~/lib/error-messages";
 import type { ClaimStatus } from "~/lib/types";
+import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { toStoredWhatsappNumber, validateWhatsappNumber } from "~/lib/whatsapp";
 import type { Route } from "./+types/claim";
 
@@ -78,8 +78,8 @@ export default function ClaimBusinessPage() {
 	const [formError, setFormError] = useState<string | null>(null);
 	const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
-	const [claimsPage, setClaimsPage] = useState(1);
 
+	const claimsListRef = useRef<HTMLUListElement>(null);
 	const roleInputId = useId();
 	const waInputId = useId();
 	const evidenceId = useId();
@@ -90,10 +90,22 @@ export default function ClaimBusinessPage() {
 		return claims.filter((c) => c.claimantUserId === currentUser.id);
 	}, [claims, currentUser]);
 
-	const claimsPagination = useMemo(
-		() => paginateItems(myClaims, claimsPage, DEFAULT_PLACES_PAGE_SIZE),
-		[myClaims, claimsPage],
-	);
+	const claimsFilterKey = `${currentUser.id}|${currentUser.role}`;
+	const {
+		visibleItems: visibleClaims,
+		visibleCount: visibleClaimsCount,
+		totalItems: totalClaimsCount,
+		isInitialLoading: isClaimsInitialLoading,
+		isFetchingMore: isClaimsFetchingMore,
+		error: claimsError,
+		sentinelRef: claimsSentinelRef,
+		retry: retryClaims,
+	} = useInfiniteList(myClaims, {
+		filterKey: claimsFilterKey,
+		initialDelayMs: 0,
+	});
+
+	useIncrementalReveal(claimsListRef, visibleClaims.length, claimsFilterKey);
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
@@ -143,15 +155,15 @@ export default function ClaimBusinessPage() {
 			setEvidenceSummary("");
 			setEvidenceFileName("");
 			setEvidenceFileUrl("");
-			setClaimsPage(1);
 			setSubmittedNotice(
 				`Pengajuan klaim untuk "${targetPlace.name}" beserta surat legalitas berhasil dicatat dengan status Menunggu Tinjauan Admin.`,
 			);
 		} catch (err) {
 			setFormError(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal mengirim pengajuan klaim. Silakan coba lagi.",
+				getErrorMessage(
+					err,
+					"Gagal mengirim pengajuan klaim. Silakan coba lagi.",
+				),
 			);
 		} finally {
 			setIsSubmitting(false);
@@ -163,14 +175,14 @@ export default function ClaimBusinessPage() {
 			return (
 				<div className="space-y-4" aria-busy="true">
 					<div className="h-20 rounded-[10px] bg-muted" />
-					<div className="h-11 rounded-[8px] bg-muted" />
+					<div className="h-11 rounded-md bg-muted" />
 					<div className="h-24 rounded-[10px] bg-muted" />
 				</div>
 			);
 		}
 		if (currentUser.role === "visitor") {
 			return (
-				<div className="rounded-[12px] border border-border bg-card p-6 text-center space-y-3">
+				<div className="rounded-lg border border-border bg-card p-6 text-center space-y-3">
 					<p className="text-sm font-medium text-foreground">
 						Masuk untuk mengajukan klaim usaha.
 					</p>
@@ -185,7 +197,7 @@ export default function ClaimBusinessPage() {
 		}
 		if (!requestedPlaceId) {
 			return (
-				<div className="rounded-[12px] border border-dashed border-border bg-card p-6 text-center space-y-3">
+				<div className="rounded-lg border border-dashed border-border bg-card p-6 text-center space-y-3">
 					<p className="text-sm font-medium text-foreground">
 						Pilih usaha dari halaman tempatnya terlebih dahulu.
 					</p>
@@ -200,7 +212,7 @@ export default function ClaimBusinessPage() {
 		}
 		if (!targetPlace) {
 			return (
-				<div className="rounded-[12px] border border-dashed border-border bg-card p-6 text-center space-y-3">
+				<div className="rounded-lg border border-dashed border-border bg-card p-6 text-center space-y-3">
 					<p className="text-sm font-medium text-foreground">
 						Profil usaha tidak ditemukan.
 					</p>
@@ -215,7 +227,7 @@ export default function ClaimBusinessPage() {
 		}
 		if (targetPlace.ownerId) {
 			return (
-				<div className="rounded-[12px] border border-border bg-card p-6 text-center space-y-3">
+				<div className="rounded-lg border border-border bg-card p-6 text-center space-y-3">
 					<p className="text-sm font-medium text-foreground">
 						&ldquo;{targetPlace.name}&rdquo; sudah diklaim pemiliknya.
 					</p>
@@ -236,7 +248,7 @@ export default function ClaimBusinessPage() {
 				{submittedNotice ? (
 					<div
 						role="status"
-						className="rounded-[8px] border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-medium text-primary-hover"
+						className="rounded-md border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-medium text-primary-hover"
 					>
 						{submittedNotice}
 					</div>
@@ -245,7 +257,7 @@ export default function ClaimBusinessPage() {
 				{formError ? (
 					<div
 						role="alert"
-						className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-4 py-3 text-sm font-medium text-red-text"
+						className="rounded-md border border-secondary-red/40 bg-red-soft px-4 py-3 text-sm font-medium text-red-text"
 					>
 						{formError}
 					</div>
@@ -255,7 +267,7 @@ export default function ClaimBusinessPage() {
 					<p className="text-sm font-medium text-foreground">
 						Profil usaha yang diklaim
 					</p>
-					<div className="flex items-center gap-2.5 rounded-[8px] border border-primary/40 bg-primary-soft/50 p-2.5">
+					<div className="flex items-center gap-2.5 rounded-md border border-primary/40 bg-primary-soft/50 p-2.5">
 						<img
 							src={targetPlace.photos[0] ?? "/images/megono-batang.svg"}
 							alt=""
@@ -354,7 +366,7 @@ export default function ClaimBusinessPage() {
 					<div>
 						<Link
 							to={`/places/${targetPlace.slug}`}
-							className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
 							<span>Kembali</span>
@@ -391,10 +403,15 @@ export default function ClaimBusinessPage() {
 						<p className="py-4 text-sm text-muted-foreground">
 							Belum ada pengajuan klaim dari akun Anda saat ini.
 						</p>
+					) : isClaimsInitialLoading && visibleClaims.length === 0 ? (
+						<div className="space-y-4" aria-busy="true">
+							<div className="h-16 rounded-[10px] bg-muted animate-pulse" />
+							<div className="h-16 rounded-[10px] bg-muted animate-pulse" />
+						</div>
 					) : (
 						<>
-							<ul className="space-y-5">
-								{claimsPagination.items.map((claim) => {
+							<ul ref={claimsListRef} className="space-y-5">
+								{visibleClaims.map((claim) => {
 									const badgeMeta = CLAIM_STATUS_BADGE[claim.status];
 									const StatusIcon = badgeMeta.icon;
 									return (
@@ -421,7 +438,7 @@ export default function ClaimBusinessPage() {
 												</p>
 											) : null}
 											{claim.adminNote ? (
-												<div className="mt-1.5 rounded-[8px] bg-card px-3 py-2.5 space-y-0.5 dark:bg-muted">
+												<div className="mt-1.5 rounded-md bg-card px-3 py-2.5 space-y-0.5 dark:bg-muted">
 													<p className="text-[11px] font-semibold text-primary-hover">
 														Catatan Admin
 													</p>
@@ -435,18 +452,16 @@ export default function ClaimBusinessPage() {
 								})}
 							</ul>
 
-							{claimsPagination.totalPages > 1 ? (
-								<PlacePagination
-									currentPage={claimsPagination.currentPage}
-									totalPages={claimsPagination.totalPages}
-									totalItems={claimsPagination.totalItems}
-									pageSize={claimsPagination.pageSize}
-									startItem={claimsPagination.startItem}
-									endItem={claimsPagination.endItem}
-									onPageChange={setClaimsPage}
-									itemLabel="klaim"
-								/>
-							) : null}
+							<PlaceInfiniteFooter
+								visibleCount={visibleClaimsCount}
+								totalItems={totalClaimsCount}
+								isInitialLoading={isClaimsInitialLoading}
+								isFetchingMore={isClaimsFetchingMore}
+								error={claimsError}
+								sentinelRef={claimsSentinelRef}
+								onRetry={retryClaims}
+								loadingLabel="Memuat klaim lainnya..."
+							/>
 						</>
 					)}
 				</section>

@@ -14,33 +14,30 @@ export function meta(_args: MetaArgs) {
 }
 
 export default function MorePage() {
-	const { currentUser, bookmarkedPlaceIds, claims, anomalies, adminSummary } =
-		useDarasa();
+	const { currentUser, bookmarkedPlaceIds, claims, adminSummary } = useDarasa();
 
-	const pendingClaimCount =
+	const adminAttentionCount =
 		adminSummary?.pendingClaims ??
 		claims.filter((c) => c.status === "pending").length;
-	const openAnomalyCount =
-		adminSummary?.openAnomalies ??
-		anomalies.filter((a) => a.resolution === "open").length;
-	const adminAttentionCount = pendingClaimCount + openAnomalyCount;
 
 	return (
-		<div className="mx-auto max-w-xl space-y-5 rounded-[16px] border border-border bg-card p-5 sm:p-6">
-			<header className="space-y-1 border-b border-border pb-4">
-				<h1 className="text-xl font-bold tracking-tight text-foreground">
+		<div className="space-y-6 pb-8">
+			<header className="space-y-1 border-b border-border pb-5">
+				<h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-foreground leading-tight">
 					Lainnya
 				</h1>
-				<p className="text-xs text-muted-foreground">
+				<p className="max-w-2xl text-sm text-muted-foreground">
 					Menu tambahan, pengaturan tampilan, dan informasi Darasa.
 				</p>
 			</header>
 
-			<MoreMenuGroups
-				currentUser={currentUser}
-				bookmarkCount={bookmarkedPlaceIds.length}
-				adminAttentionCount={adminAttentionCount}
-			/>
+			<div className="max-w-2xl">
+				<MoreMenuGroups
+					currentUser={currentUser}
+					bookmarkCount={bookmarkedPlaceIds.length}
+					adminAttentionCount={adminAttentionCount}
+				/>
+			</div>
 		</div>
 	);
 }

@@ -67,7 +67,7 @@ export function ThemeMenuOptions({
 						setColorSchemePreference(mode);
 						onSelect?.(mode);
 					}}
-					className="flex min-h-[38px] w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left text-sm font-medium text-popover-foreground transition-colors hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+					className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium text-popover-foreground transition-colors hover:bg-muted/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 				>
 					<Icon
 						className="size-4 shrink-0 text-muted-foreground"
@@ -181,7 +181,7 @@ export function ThemeToggle({
 					setOpen((prev) => !prev);
 				}}
 				className={cn(
-					"group relative flex min-h-[44px] w-full items-center gap-3 overflow-hidden rounded-[10px] pl-[18px] pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
+					"group relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-[10px] pl-4.5 pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
 					open
 						? "bg-secondary/80 text-secondary-foreground"
 						: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
@@ -212,7 +212,7 @@ export function ThemeToggle({
 					aria-hidden={collapsed}
 					className={cn(
 						"flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 motion-reduce:transition-none",
-						collapsed ? "max-w-0 opacity-0" : "max-w-[170px] opacity-100",
+						collapsed ? "max-w-0 opacity-0" : "max-w-42.5 opacity-100",
 					)}
 				>
 					<span className="theme-rendered-light truncate">Light mode</span>
@@ -231,7 +231,7 @@ export function ThemeToggle({
 								left: `${menuPos.left}px`,
 								bottom: `${menuPos.bottom}px`,
 							}}
-							className="fixed z-50 w-56 rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+							className="fixed z-50 w-56 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
 						>
 							<ThemeMenuOptions onSelect={() => setOpen(false)} />
 						</div>,

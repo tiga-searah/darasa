@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { getErrorMessage } from "~/lib/error-messages";
 import { DEFAULT_PLACES_PAGE_SIZE } from "~/lib/pagination";
 import {
 	fetchPlacesPage,
@@ -117,11 +118,7 @@ export function useInfiniteList<T>(
 			} catch (err) {
 				if (controller.signal.aborted || epoch !== epochRef.current) return;
 				if (err instanceof Error && err.name === "AbortError") return;
-				setError(
-					err instanceof Error
-						? err.message
-						: "Gagal memuat daftar tempat kuliner.",
-				);
+				setError(getErrorMessage(err, "Gagal memuat daftar tempat kuliner."));
 			} finally {
 				if (epoch === epochRef.current) {
 					inFlightPageRef.current = null;

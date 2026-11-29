@@ -16,7 +16,7 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
-import { ApiClientError } from "~/lib/api-client";
+import { getErrorMessage } from "~/lib/error-messages";
 import {
 	formatWhatsappAfter62,
 	toStoredWhatsappNumber,
@@ -129,9 +129,10 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 			setSavedNotice("Informasi profil usaha berhasil diperbarui.");
 		} catch (err) {
 			setFormError(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal memperbarui profil usaha. Silakan coba lagi.",
+				getErrorMessage(
+					err,
+					"Gagal memperbarui profil usaha. Silakan coba lagi.",
+				),
 			);
 		} finally {
 			setIsSubmitting(false);
@@ -147,7 +148,7 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 			{savedNotice ? (
 				<div
 					role="status"
-					className="flex items-center gap-2 rounded-[8px] border border-primary/30 bg-primary-soft px-3.5 py-2.5 text-xs font-semibold text-primary-hover"
+					className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary-soft px-3.5 py-2.5 text-xs font-semibold text-primary-hover"
 				>
 					<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
 					{savedNotice}
@@ -157,7 +158,7 @@ export function OwnerProfileForm({ place, onSave }: OwnerProfileFormProps) {
 			{formError ? (
 				<div
 					role="alert"
-					className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
+					className="rounded-md border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
 				>
 					{formError}
 				</div>

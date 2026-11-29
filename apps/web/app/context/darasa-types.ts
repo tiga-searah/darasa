@@ -1,8 +1,6 @@
+import type { ApiAdminSummary, ApiAdminUserItem } from "~/lib/api-client";
 import type { calculateExploreScore } from "~/lib/scoring";
-import type { ApiAdminSummary } from "~/lib/api-client";
 import type {
-	AnomalyFlag,
-	AnomalyResolution,
 	BatangDistrict,
 	BusinessClaim,
 	CulinaryPlace,
@@ -79,7 +77,6 @@ export interface PersistedState {
 	claims: BusinessClaim[];
 	accounts: UserAccount[];
 	currentUserId: string;
-	anomalyOverrides: Record<string, AnomalyResolution>;
 	bookmarkedPlaceIds: string[];
 	likedReviewIds: string[];
 	contributions: ContributionActivity[];
@@ -107,7 +104,6 @@ export interface DarasaContextValue {
 	accounts: UserAccount[];
 	places: PlaceWithMetrics[];
 	claims: BusinessClaim[];
-	anomalies: AnomalyFlag[];
 	adminSummary: ApiAdminSummary | null;
 	bookmarkedPlaceIds: string[];
 	contributions: ContributionActivity[];
@@ -146,6 +142,15 @@ export interface DarasaContextValue {
 	) => Promise<{ ok: true; user: UserAccount } | { ok: false; error: string }>;
 
 	logout: () => Promise<void>;
+	updateAccountProfile: (input: {
+		name: string;
+		email: string;
+		avatarDataUrl?: string | null;
+	}) => Promise<void>;
+	updateAccountPassword: (input: {
+		currentPassword?: string;
+		newPassword: string;
+	}) => Promise<void>;
 	submitPlace: (
 		input: Omit<
 			CulinaryPlace,
@@ -236,11 +241,17 @@ export interface DarasaContextValue {
 		placeId: string,
 		status: VerificationStatus,
 	) => Promise<void>;
-	resolveAnomalyFlag: (
-		flagId: string,
-		resolution: AnomalyResolution,
-	) => Promise<void>;
 	upsertPlace: (place: PlaceWithMetrics) => void;
+	adminUpdateUser: (
+		userId: string,
+		updates: {
+			name?: string;
+			email?: string;
+			password?: string;
+			role?: "user" | "owner" | "admin";
+			avatarUrl?: string | null;
+		},
+	) => Promise<ApiAdminUserItem>;
 	refreshAdminSummary: () => Promise<void>;
 	refreshData: () => Promise<void>;
 }

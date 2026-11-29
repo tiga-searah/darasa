@@ -99,7 +99,7 @@ export function ContributionHistorySection({
 								}}
 								aria-pressed={historyFilter === filterItem.id}
 								className={cn(
-									"min-h-[44px] rounded-[8px] border px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+									"min-h-11 rounded-md border px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 									historyFilter === filterItem.id
 										? "border-primary bg-primary-soft font-semibold text-primary-hover"
 										: "border-border bg-background font-medium text-muted-foreground hover:text-foreground",
@@ -161,12 +161,12 @@ export function ContributionHistorySection({
 										{entry.slug ? (
 											<Link
 												to={`/places/${entry.slug}`}
-												className="flex min-h-[44px] items-start gap-3 py-3 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												className="flex min-h-11 items-start gap-3 py-3 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 											>
 												{rowContent}
 											</Link>
 										) : (
-											<div className="flex min-h-[44px] items-start gap-3 py-3">
+											<div className="flex min-h-11 items-start gap-3 py-3">
 												{rowContent}
 											</div>
 										)}
@@ -180,7 +180,7 @@ export function ContributionHistorySection({
 						<button
 							type="button"
 							onClick={() => setShowAllHistory((prev) => !prev)}
-							className="min-h-[44px] w-full rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="min-h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							{showAllHistory ? "Tampilkan ringkas" : "Lihat semua"}
 						</button>

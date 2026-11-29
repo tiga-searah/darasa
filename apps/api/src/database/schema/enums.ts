@@ -22,17 +22,6 @@ export const claimStatus = pgEnum("claim_status", [
 	"rejected",
 ]);
 
-export const anomalyKind = pgEnum("anomaly_kind", [
-	"rating_outlier",
-	"review_burst",
-]);
-
-export const anomalyStatus = pgEnum("anomaly_status", [
-	"open",
-	"dismissed",
-	"confirmed",
-]);
-
 export const oauthProvider = pgEnum("oauth_provider", ["google"]);
 
 /** Where a media row is allowed to be attached. */

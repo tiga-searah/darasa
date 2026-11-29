@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
 import type { OpeningHours } from "../../database/schema/places";
@@ -6,7 +6,6 @@ import { parsePriceBounds } from "../../lib/price";
 import { awardXp } from "../../lib/xp";
 import type { Storage } from "../../lib/ports";
 import { recomputePlaceStats } from "../../lib/ranking";
-import type { SessionUser } from "../../lib/session";
 import {
 	ApiError,
 	conflict,
@@ -17,10 +16,8 @@ import {
 } from "../../utils";
 import { resolveMediaUrlMap } from "../media/service";
 import type {
-	AdminAnomaliesQueryType,
 	AdminPlacesQueryType,
 	ModerateReviewBodyType,
-	ResolveAnomalyBodyType,
 	UpdateVerificationBodyType,
 	AdminSuggestionsQueryType,
 	SuggestionDecisionBodyType,
@@ -122,7 +119,11 @@ export async function listAdminPlaces(
 			)
 			.leftJoin(schema.users, eq(schema.places.createdById, schema.users.id))
 			.where(where)
-			.orderBy(desc(schema.places.createdAt))
+			.orderBy(
+				asc(schema.places.ownerVerified),
+				asc(schema.places.communityVerified),
+				desc(schema.places.createdAt),
+			)
 			.limit(limit)
 			.offset(offset),
 		db.select({ total: count() }).from(schema.places).where(where),
@@ -228,133 +229,6 @@ export async function moderateReview(
 		if (!updated) throw notFound("Review");
 
 		await recomputePlaceStats(tx, updated.placeId);
-		return updated;
-	});
-}
-
-export async function listAnomalies(query: AdminAnomaliesQueryType) {
-	const page = query.page ?? 1;
-	const limit = query.limit ?? 20;
-	const offset = (page - 1) * limit;
-	const status = query.status ?? "open";
-
-	const conditions: SQL[] = [];
-	if (status !== "all") {
-		conditions.push(eq(schema.anomalyFlags.status, status));
-	}
-	if (query.q?.trim()) {
-		const q = `%${query.q.trim()}%`;
-		conditions.push(
-			or(ilike(schema.places.name, q), ilike(schema.anomalyFlags.reason, q))!,
-		);
-	}
-	if (query.kind) conditions.push(eq(schema.anomalyFlags.kind, query.kind));
-	if (query.placeId) {
-		conditions.push(eq(schema.anomalyFlags.placeId, query.placeId));
-	}
-	const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-	const [rows, totalRows] = await Promise.all([
-		db
-			.select({
-				id: schema.anomalyFlags.id,
-				kind: schema.anomalyFlags.kind,
-				status: schema.anomalyFlags.status,
-				metrics: schema.anomalyFlags.metrics,
-				reason: schema.anomalyFlags.reason,
-				resolutionNote: schema.anomalyFlags.resolutionNote,
-				resolvedAt: schema.anomalyFlags.resolvedAt,
-				createdAt: schema.anomalyFlags.createdAt,
-				place: {
-					id: schema.places.id,
-					slug: schema.places.slug,
-					name: schema.places.name,
-				},
-				review: {
-					id: schema.reviews.id,
-					rating: schema.reviews.rating,
-					status: schema.reviews.status,
-					body: schema.reviews.body,
-				},
-				user: {
-					id: schema.users.id,
-					name: schema.users.name,
-					email: schema.users.email,
-				},
-			})
-			.from(schema.anomalyFlags)
-			.innerJoin(
-				schema.places,
-				eq(schema.anomalyFlags.placeId, schema.places.id),
-			)
-			.leftJoin(
-				schema.reviews,
-				eq(schema.anomalyFlags.reviewId, schema.reviews.id),
-			)
-			.leftJoin(schema.users, eq(schema.anomalyFlags.userId, schema.users.id))
-			.where(where)
-			.orderBy(desc(schema.anomalyFlags.createdAt))
-			.limit(limit)
-			.offset(offset),
-		db
-			.select({ total: count() })
-			.from(schema.anomalyFlags)
-			.innerJoin(
-				schema.places,
-				eq(schema.anomalyFlags.placeId, schema.places.id),
-			)
-			.where(where),
-	]);
-
-	const total = totalRows[0]?.total ?? 0;
-	return {
-		data: rows.map((r) => ({
-			...r,
-			resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
-			createdAt: r.createdAt.toISOString(),
-			review: r.review?.id ? r.review : null,
-			user: r.user?.id ? r.user : null,
-		})),
-		meta: paginationMeta(page, limit, total),
-	};
-}
-
-const ANOMALY_RESOLUTION_STATUS = {
-	cleared: "dismissed",
-	flagged_hold: "confirmed",
-	confirmed: "confirmed",
-	dismissed: "dismissed",
-} as const;
-
-export async function resolveAnomaly(
-	user: SessionUser,
-	flagId: string,
-	body: ResolveAnomalyBodyType,
-) {
-	return db.transaction(async (tx) => {
-		const [flag] = await tx
-			.select()
-			.from(schema.anomalyFlags)
-			.where(eq(schema.anomalyFlags.id, flagId))
-			.for("update");
-		if (!flag) throw notFound("Anomaly flag");
-		if (flag.status !== "open") {
-			throw conflict("Anomaly flag already resolved");
-		}
-
-		const mappedStatus = ANOMALY_RESOLUTION_STATUS[body.status];
-
-		const [updated] = await tx
-			.update(schema.anomalyFlags)
-			.set({
-				status: mappedStatus,
-				resolvedById: user.id,
-				resolvedAt: new Date(),
-				resolutionNote: body.note ?? null,
-			})
-			.where(eq(schema.anomalyFlags.id, flagId))
-			.returning();
-
 		return updated;
 	});
 }
@@ -566,12 +440,7 @@ export async function rejectSuggestion(
 }
 
 export async function getAdminSummary() {
-	const [
-		[claimsRow],
-		[suggestionsRow],
-		[anomaliesRow],
-		[placesRow],
-	] = await Promise.all([
+	const [[claimsRow], [suggestionsRow], [placesRow]] = await Promise.all([
 		db
 			.select({ total: count() })
 			.from(schema.businessClaims)
@@ -580,10 +449,6 @@ export async function getAdminSummary() {
 			.select({ total: count() })
 			.from(schema.placeSuggestions)
 			.where(eq(schema.placeSuggestions.status, "pending")),
-		db
-			.select({ total: count() })
-			.from(schema.anomalyFlags)
-			.where(eq(schema.anomalyFlags.status, "open")),
 		db
 			.select({ total: count() })
 			.from(schema.places)
@@ -599,7 +464,6 @@ export async function getAdminSummary() {
 	return {
 		pendingClaims: claimsRow?.total ?? 0,
 		pendingSuggestions: suggestionsRow?.total ?? 0,
-		openAnomalies: anomaliesRow?.total ?? 0,
 		unverifiedPlaces: placesRow?.total ?? 0,
 	};
 }

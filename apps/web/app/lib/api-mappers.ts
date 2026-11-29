@@ -3,7 +3,6 @@ import type {
 	PlaceWithMetrics,
 } from "~/context/darasa-types";
 import type {
-	ApiAdminAnomalyItem,
 	ApiAdminClaimItem,
 	ApiAdminPlaceItem,
 	ApiAdminSuggestionItem,
@@ -21,8 +20,6 @@ import {
 	isHiddenGemEligible,
 } from "./scoring";
 import type {
-	AnomalyFlag,
-	AnomalyResolution,
 	BatangDistrict,
 	BusinessClaim,
 	CulinaryPlace,
@@ -200,7 +197,11 @@ export function mapApiUserToAccount(
 		name: user.name,
 		email: user.email,
 		role: user.role,
+		avatarUrl: user.avatarUrl,
 		xpTotal: user.xpTotal,
+		hasPassword: user.hasPassword,
+		linkedProviders: user.linkedProviders,
+		createdAt: toIso(user.createdAt),
 		...(claimedPlaceId ? { claimedPlaceId } : {}),
 	};
 }
@@ -378,28 +379,6 @@ export function mapApiAdminPlace(place: ApiAdminPlaceItem): CulinaryPlace {
 		createdAt: toIso(place.createdAt),
 		legalityDocumentName: place.legalityDocumentMediaId ?? undefined,
 		legalityDocumentUrl: place.legalityDocumentUrl ?? undefined,
-	};
-}
-
-export function mapApiAnomaly(anomaly: ApiAdminAnomalyItem): AnomalyFlag {
-	const resolution: AnomalyResolution =
-		anomaly.status === "dismissed"
-			? "cleared"
-			: anomaly.status === "confirmed"
-				? "flagged_hold"
-				: "open";
-	const zScore =
-		typeof anomaly.metrics?.zScore === "number" ? anomaly.metrics.zScore : 0;
-
-	return {
-		id: anomaly.id,
-		placeId: anomaly.place.id,
-		placeName: anomaly.place.name,
-		reviewId: anomaly.review?.id,
-		zScore,
-		reason: anomaly.reason,
-		detectedAt: toIso(anomaly.createdAt),
-		resolution,
 	};
 }
 

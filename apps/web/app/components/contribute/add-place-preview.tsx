@@ -1,14 +1,33 @@
 import { Clock, ImagePlus, MapPin, Star } from "lucide-react";
 import { VerificationBadge } from "~/components/verification-badge";
+import type {
+	BatangDistrict,
+	PlaceCategory,
+	VerificationStatus,
+} from "~/lib/types";
 import { cn } from "~/lib/utils";
 import {
-	type AddPlaceDraft,
 	parseOpeningHoursValue,
 	parsePriceRangeValue,
 } from "./add-place-validation";
 
+export interface PlacePreviewData {
+	name: string;
+	category: PlaceCategory;
+	district: BatangDistrict;
+	address: string;
+	openingHours: string;
+	priceRange: string;
+	description: string;
+	photoPreview: string;
+	verificationStatus?: VerificationStatus;
+	averageRating?: number;
+	reviewCount?: number;
+	status?: "published" | "archived";
+}
+
 interface AddPlaceLivePreviewProps {
-	draft: AddPlaceDraft;
+	draft: PlacePreviewData;
 }
 
 function formatPreviewHours(raw: string): string {
@@ -31,6 +50,12 @@ export function AddPlaceLivePreview({ draft }: AddPlaceLivePreviewProps) {
 	const displayHours = formatPreviewHours(draft.openingHours);
 	const displayPrice = formatPreviewPrice(draft.priceRange);
 	const displayDescription = draft.description.trim();
+	const verificationStatus = draft.verificationStatus ?? "unverified";
+	const reviewCount = draft.reviewCount ?? 0;
+	const ratingText =
+		reviewCount > 0 && typeof draft.averageRating === "number"
+			? `${draft.averageRating.toFixed(1)} (${reviewCount})`
+			: `Baru (${reviewCount})`;
 
 	return (
 		<section
@@ -45,7 +70,7 @@ export function AddPlaceLivePreview({ draft }: AddPlaceLivePreviewProps) {
 			</h2>
 
 			<article className="space-y-3">
-				<div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-muted">
+				<div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
 					{draft.photoPreview ? (
 						<img
 							src={draft.photoPreview}
@@ -94,7 +119,7 @@ export function AddPlaceLivePreview({ draft }: AddPlaceLivePreviewProps) {
 								className="size-3.5 fill-accent-yellow text-accent-yellow"
 								aria-hidden="true"
 							/>
-							Baru (0)
+							{ratingText}
 						</span>
 						<span aria-hidden="true" className="text-border">
 							·
@@ -138,7 +163,14 @@ export function AddPlaceLivePreview({ draft }: AddPlaceLivePreviewProps) {
 					</p>
 
 					<div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-						<VerificationBadge status="unverified" />
+						<div className="flex flex-wrap items-center gap-1.5">
+							<VerificationBadge status={verificationStatus} />
+							{draft.status === "archived" ? (
+								<span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+									Diarsipkan
+								</span>
+							) : null}
+						</div>
 						<span
 							className={cn(
 								"font-medium tabular-nums",

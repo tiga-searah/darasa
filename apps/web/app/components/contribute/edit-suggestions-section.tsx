@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { ApiClientError } from "~/lib/api-client";
+import { getErrorMessage } from "~/lib/error-messages";
 import type {
 	PlaceEditSuggestion,
 	PlaceEditSuggestionFields,
@@ -40,7 +40,7 @@ function SuggestionDiffList({
 	if (entries.length === 0) return null;
 
 	return (
-		<dl className="space-y-2 rounded-[8px] border border-border bg-background/60 p-3 text-xs">
+		<dl className="space-y-2 rounded-md border border-border bg-background/60 p-3 text-xs">
 			{entries.map((key) => {
 				const prevVal = suggestion.previousValues[key] || "—";
 				const nextVal = suggestion.proposedChanges[key] || "—";
@@ -96,11 +96,7 @@ export function EditSuggestionsSection({
 		try {
 			await onReview(id, decision);
 		} catch (err) {
-			setErrorMsg(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal memproses usulan edit.",
-			);
+			setErrorMsg(getErrorMessage(err, "Gagal memproses usulan edit."));
 		} finally {
 			setBusyId(null);
 		}
@@ -118,7 +114,7 @@ export function EditSuggestionsSection({
 			{errorMsg ? (
 				<div
 					role="alert"
-					className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
+					className="rounded-md border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
 				>
 					{errorMsg}
 				</div>
@@ -135,7 +131,7 @@ export function EditSuggestionsSection({
 							return (
 								<li
 									key={item.id}
-									className="rounded-[12px] border border-border bg-card p-4 space-y-3"
+									className="rounded-lg border border-border bg-card p-4 space-y-3"
 								>
 									<div className="flex flex-wrap items-start justify-between gap-2">
 										<div className="space-y-0.5">
@@ -202,7 +198,7 @@ export function EditSuggestionsSection({
 						{outgoing.map((item) => (
 							<li
 								key={item.id}
-								className="rounded-[12px] border border-border bg-card p-4 space-y-2.5"
+								className="rounded-lg border border-border bg-card p-4 space-y-2.5"
 							>
 								<div className="flex flex-wrap items-start justify-between gap-2">
 									<div className="space-y-0.5">

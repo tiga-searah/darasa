@@ -57,7 +57,7 @@ export function CarouselDots({
 						onClick={() => onSelect(idx)}
 						aria-current={isActive ? "true" : undefined}
 						aria-label={`${labelPrefix} ${idx + 1} dari ${count}`}
-						className="group inline-flex h-11 min-w-[28px] items-center justify-center rounded-[6px] px-1 transition-colors"
+						className="group inline-flex h-11 min-w-7 items-center justify-center rounded-[6px] px-1 transition-colors"
 					>
 						<span
 							aria-hidden="true"

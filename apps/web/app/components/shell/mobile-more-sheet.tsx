@@ -64,7 +64,7 @@ export function MoreMenuGroups({
 							onClick={onNavigate}
 							className={({ isActive }) =>
 								cn(
-									"group flex min-h-[44px] items-center gap-3 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
+									"group flex min-h-11 items-center gap-3 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
 									isActive
 										? "bg-primary text-primary-foreground shadow-xs"
 										: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
@@ -107,7 +107,7 @@ export function MoreMenuGroups({
 				<div
 					role="menu"
 					aria-label="Settings · Tema Tampilan"
-					className="rounded-[12px] border border-border bg-background/60 p-1.5"
+					className="rounded-lg border border-border bg-background/60 p-1.5"
 				>
 					<ThemeMenuOptions />
 				</div>
@@ -125,7 +125,7 @@ export function MoreMenuGroups({
 					rel="noopener noreferrer"
 					aria-label="Repositori GitHub Darasa oleh Team Lorem Ipsum"
 					title="GitHub Darasa"
-					className="inline-flex size-9 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+					className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
 				>
 					<GitHubMark className="size-5" />
 				</a>
@@ -174,7 +174,7 @@ export function MobileMoreSheet({
 						</DialogPrimitive.Description>
 						<DialogPrimitive.Close
 							aria-label="Tutup menu"
-							className="inline-flex size-9 items-center justify-center rounded-[8px] border border-border bg-card text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+							className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
 						>
 							<X className="size-4" aria-hidden="true" />
 						</DialogPrimitive.Close>

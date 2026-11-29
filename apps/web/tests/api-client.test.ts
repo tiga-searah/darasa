@@ -65,7 +65,10 @@ describe("Eden Treaty client", () => {
 		assert.ok(caught instanceof ApiClientError);
 		assert.equal(caught.status, 422);
 		assert.equal(caught.code, "VALIDATION_ERROR");
-		assert.equal(caught.message, "Invalid input");
+		assert.equal(
+			caught.message,
+			"Data yang dikirim tidak valid. Periksa kembali isian Anda.",
+		);
 		assert.deepEqual(caught.fields, { email: "Invalid email" });
 	});
 
@@ -108,6 +111,32 @@ describe("Eden Treaty client", () => {
 		assert.equal(calls.length, 1);
 		assert.ok(calls[0].url.endsWith("/api/places/plc-1/photos/ph-2"));
 		assert.equal(calls[0].init?.method?.toUpperCase(), "DELETE");
+	});
+
+	it("calls PATCH /api/auth/me on updateProfile", async () => {
+		const calls = mockFetch(() =>
+			Response.json({
+				data: {
+					id: "usr-1",
+					name: "Siti",
+					email: "siti@example.com",
+					role: "user",
+					avatarUrl: null,
+					xpTotal: 0,
+					hasPassword: true,
+					linkedProviders: [],
+					createdAt: "2026-11-29T00:00:00.000Z",
+				},
+			}),
+		);
+		const res = await api.auth.updateProfile({
+			name: "Siti",
+			email: "siti@example.com",
+		});
+		assert.equal(res.data.name, "Siti");
+		assert.equal(calls.length, 1);
+		assert.ok(calls[0].url.endsWith("/api/auth/me"));
+		assert.equal(calls[0].init?.method?.toUpperCase(), "PATCH");
 	});
 });
 

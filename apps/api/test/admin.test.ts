@@ -112,7 +112,7 @@ describe("admin moderation", () => {
 		expect(communityBody.data.exploreScore).toBeGreaterThan(0);
 	});
 
-	test("review moderation recomputes place stats and anomaly resolve does not", async () => {
+	test("review moderation recomputes place stats", async () => {
 		const cookie = await adminCookie();
 		const app = freshApp({ storage: memoryStorage() });
 		const [cat] = await db
@@ -145,48 +145,6 @@ describe("admin moderation", () => {
 				status: "published",
 			})
 			.returning();
-		const [flag] = await db
-			.insert(schema.anomalyFlags)
-			.values({
-				placeId: place.id,
-				reviewId: rev.id,
-				userId: u.id,
-				kind: "rating_outlier",
-				metrics: {
-					zScore: 3,
-					mean: 2,
-					stdDev: 1,
-					windowDays: 30,
-					sampleSize: 10,
-				},
-				reason: "Outlier",
-			})
-			.returning();
-
-		// resolve anomaly -> review remains published
-		const resFlag = await app.handle(
-			new Request(`http://test/api/admin/anomalies/${flag.id}/resolve`, {
-				method: "POST",
-				headers: { "content-type": "application/json", cookie },
-				body: JSON.stringify({
-					status: "dismissed",
-					note: "Valid local customer",
-				}),
-			}),
-		);
-		expect(resFlag.status).toBe(200);
-
-		const resFlagAgain = await app.handle(
-			new Request(`http://test/api/admin/anomalies/${flag.id}/resolve`, {
-				method: "POST",
-				headers: { "content-type": "application/json", cookie },
-				body: JSON.stringify({
-					status: "confirmed",
-					note: "Duplicate resolve",
-				}),
-			}),
-		);
-		expect(resFlagAgain.status).toBe(409);
 
 		// hide review -> place reviewCount drops to 0
 		const hide = await app.handle(
@@ -203,7 +161,7 @@ describe("admin moderation", () => {
 		expect(updatedPlace?.reviewCount).toBe(0);
 	});
 
-	test("GET /admin/places, GET /admin/anomalies, DELETE /places/:id, and 403 non-admin", async () => {
+	test("GET /admin/places, DELETE /places/:id, and 403 non-admin", async () => {
 		const admCookie = await adminCookie();
 		const app = freshApp({ storage: memoryStorage() });
 		const reg = await app.handle(
@@ -241,18 +199,6 @@ describe("admin moderation", () => {
 				status: "archived",
 			})
 			.returning();
-		await db.insert(schema.anomalyFlags).values({
-			placeId: place.id,
-			kind: "review_burst",
-			metrics: {
-				zScore: 3,
-				mean: 1,
-				stdDev: 0.5,
-				windowDays: 7,
-				sampleSize: 5,
-			},
-			reason: "Burst",
-		});
 
 		const placesRes = await app.handle(
 			new Request("http://test/api/admin/places?status=archived", {
@@ -261,14 +207,6 @@ describe("admin moderation", () => {
 		);
 		expect(placesRes.status).toBe(200);
 		expect((await json(placesRes)).data).toHaveLength(1);
-
-		const anomaliesRes = await app.handle(
-			new Request("http://test/api/admin/anomalies?status=open", {
-				headers: { cookie: admCookie },
-			}),
-		);
-		expect(anomaliesRes.status).toBe(200);
-		expect((await json(anomaliesRes)).data).toHaveLength(1);
 
 		const delRes = await app.handle(
 			new Request(`http://test/api/places/${place.id}`, {
@@ -279,81 +217,14 @@ describe("admin moderation", () => {
 		expect(delRes.status).toBe(204);
 	});
 
-	test("resolve anomaly with status cleared and omitted note persists dismissed", async () => {
-		const cookie = await adminCookie();
-		const app = freshApp({ storage: memoryStorage() });
-		const [cat] = await db
-			.insert(schema.categories)
-			.values({ name: "Warung", slug: "warung-anom", sortOrder: 1 })
-			.returning();
-		const [place] = await db
-			.insert(schema.places)
-			.values({
-				slug: "p-anom",
-				name: "P Anom",
-				categoryId: cat.id,
-				latitude: -6.91,
-				longitude: 109.73,
-				status: "published",
-			})
-			.returning();
-		const [anom, otherAnom] = await db
-			.insert(schema.anomalyFlags)
-			.values([
-				{
-					placeId: place.id,
-					kind: "review_burst",
-					status: "open",
-					reason: "burst",
-					metrics: {
-						zScore: 2,
-						mean: 1,
-						stdDev: 0.5,
-						windowDays: 7,
-						sampleSize: 5,
-					},
-				},
-				{
-					placeId: place.id,
-					kind: "rating_outlier",
-					status: "open",
-					reason: "outlier",
-					metrics: {
-						zScore: 3,
-						mean: 1,
-						stdDev: 0.5,
-						windowDays: 7,
-						sampleSize: 5,
-					},
-				},
-			])
-			.returning();
-
-		const res = await app.handle(
-			new Request(`http://test/api/admin/anomalies/${anom.id}/resolve`, {
-				method: "POST",
-				headers: { "content-type": "application/json", cookie },
-				body: JSON.stringify({ status: "cleared" }),
-			}),
-		);
-		expect(res.status).toBe(200);
-		const body = await json(res);
-		expect(body.data.status).toBe("dismissed");
-		const [untouched] = await db
-			.select({ status: schema.anomalyFlags.status })
-			.from(schema.anomalyFlags)
-			.where(eq(schema.anomalyFlags.id, otherAnom.id));
-		expect(untouched?.status).toBe("open");
-	});
-
-	test("GET /admin/places and GET /admin/anomalies support status=all, q, district, verified", async () => {
+	test("GET /admin/places supports status=all, q, district, verified", async () => {
 		const admCookie = await adminCookie();
 		const app = freshApp({ storage: memoryStorage() });
 		const [cat] = await db
 			.insert(schema.categories)
 			.values({ name: "Warung", slug: "warung", sortOrder: 1 })
 			.returning();
-		const [p1, p2] = await db
+		const [_p1, p2] = await db
 			.insert(schema.places)
 			.values([
 				{
@@ -380,34 +251,6 @@ describe("admin moderation", () => {
 				},
 			])
 			.returning();
-		await db.insert(schema.anomalyFlags).values([
-			{
-				placeId: p1.id,
-				kind: "review_burst",
-				metrics: {
-					zScore: 3,
-					mean: 1,
-					stdDev: 0.5,
-					windowDays: 7,
-					sampleSize: 5,
-				},
-				reason: "Sudden burst",
-				status: "open",
-			},
-			{
-				placeId: p2.id,
-				kind: "review_burst",
-				metrics: {
-					zScore: 4,
-					mean: 1,
-					stdDev: 0.5,
-					windowDays: 7,
-					sampleSize: 6,
-				},
-				reason: "Old dismissed",
-				status: "dismissed",
-			},
-		]);
 
 		const allPlaces = await app.handle(
 			new Request("http://test/api/admin/places?status=all", {
@@ -427,19 +270,9 @@ describe("admin moderation", () => {
 		const fpBody = await json(filteredPlaces);
 		expect(fpBody.data).toHaveLength(1);
 		expect(fpBody.data[0].id).toBe(p2.id);
-
-		const allAnomalies = await app.handle(
-			new Request("http://test/api/admin/anomalies?status=all&q=burst", {
-				headers: { cookie: admCookie },
-			}),
-		);
-		expect(allAnomalies.status).toBe(200);
-		const aaBody = await json(allAnomalies);
-		expect(aaBody.data).toHaveLength(1);
-		expect(aaBody.data[0].place.id).toBe(p1.id);
 	});
 
-	test("GET /admin/summary returns pending/open/unverified counts", async () => {
+	test("GET /admin/summary returns pending/unverified counts", async () => {
 		const admCookie = await adminCookie();
 		const app = freshApp({ storage: memoryStorage() });
 		const [cat] = await db
@@ -471,12 +304,6 @@ describe("admin moderation", () => {
 			userId: u.id,
 			patch: { address: "Jl. Baru" },
 		});
-		await db.insert(schema.anomalyFlags).values({
-			placeId: p1.id,
-			kind: "review_burst",
-			metrics: { zScore: 3, mean: 1, stdDev: 0.5, windowDays: 7, sampleSize: 5 },
-			reason: "Burst",
-		});
 
 		const res = await app.handle(
 			new Request("http://test/api/admin/summary", {
@@ -487,7 +314,6 @@ describe("admin moderation", () => {
 		expect((await json(res)).data).toEqual({
 			pendingClaims: 1,
 			pendingSuggestions: 1,
-			openAnomalies: 1,
 			unverifiedPlaces: 1,
 		});
 	});

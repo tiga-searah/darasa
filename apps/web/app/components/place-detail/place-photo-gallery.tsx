@@ -64,7 +64,7 @@ export function PlacePhotoGallery({
 						width={800}
 						height={500}
 						fetchPriority="high"
-						className="aspect-[16/10] w-full object-cover"
+						className="aspect-16/10 w-full object-cover"
 					/>
 				</button>
 
@@ -167,7 +167,7 @@ export function PlacePhotoGallery({
 							onClick={() => setActivePhotoIndex(idx)}
 							aria-label={`Lihat foto ${idx + 1}`}
 							aria-pressed={idx === safePhotoIndex}
-							className={`shrink-0 overflow-hidden rounded-[8px] border-2 transition-colors ${
+							className={`shrink-0 overflow-hidden rounded-md border-2 transition-colors ${
 								idx === safePhotoIndex
 									? "border-primary"
 									: "border-border hover:border-input"

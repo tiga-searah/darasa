@@ -130,7 +130,7 @@ export default function BookmarksPage() {
 							type="button"
 							onClick={() => setQuery("")}
 							aria-label={`Hapus kata kunci ${query}`}
-							className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-primary/25 bg-primary-soft px-3 py-1 text-xs font-medium text-primary-hover hover:brightness-95"
+							className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/25 bg-primary-soft px-3 py-1 text-xs font-medium text-primary-hover hover:brightness-95"
 						>
 							&ldquo;{query.trim()}&rdquo;
 							<X className="size-3.5" aria-hidden="true" />

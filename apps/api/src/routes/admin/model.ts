@@ -53,48 +53,6 @@ export type ModerateReviewBodyType = {
 	status: "published" | "hidden" | "removed";
 };
 
-export const AdminAnomaliesQuery = t.Object({
-	status: t.Optional(
-		t.Union([
-			t.Literal("all"),
-			t.Literal("open"),
-			t.Literal("dismissed"),
-			t.Literal("confirmed"),
-		]),
-	),
-	q: t.Optional(t.String({ maxLength: 80 })),
-	kind: t.Optional(
-		t.Union([t.Literal("rating_outlier"), t.Literal("review_burst")]),
-	),
-	placeId: t.Optional(t.String({ format: "uuid" })),
-	page: t.Optional(t.Integer({ minimum: 1 })),
-	limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
-});
-
-export type AdminAnomaliesQueryType = {
-	status?: "all" | "open" | "dismissed" | "confirmed";
-	q?: string;
-	kind?: "rating_outlier" | "review_burst";
-	placeId?: string;
-	page?: number;
-	limit?: number;
-};
-
-export const ResolveAnomalyBody = t.Object({
-	status: t.Union([
-		t.Literal("dismissed"),
-		t.Literal("confirmed"),
-		t.Literal("cleared"),
-		t.Literal("flagged_hold"),
-	]),
-	note: t.Optional(t.String({ maxLength: 500 })),
-});
-
-export type ResolveAnomalyBodyType = {
-	status: "dismissed" | "confirmed" | "cleared" | "flagged_hold";
-	note?: string;
-};
-
 const PlaceStatusSchema = t.Union([
 	t.Literal("published"),
 	t.Literal("archived"),
@@ -105,25 +63,6 @@ const ReviewStatusSchema = t.Union([
 	t.Literal("hidden"),
 	t.Literal("removed"),
 ]);
-
-const AnomalyKindSchema = t.Union([
-	t.Literal("rating_outlier"),
-	t.Literal("review_burst"),
-]);
-
-const AnomalyStatusSchema = t.Union([
-	t.Literal("open"),
-	t.Literal("dismissed"),
-	t.Literal("confirmed"),
-]);
-
-const AnomalyMetricsSchema = t.Object({
-	zScore: t.Number(),
-	mean: t.Number(),
-	stdDev: t.Number(),
-	windowDays: t.Number(),
-	sampleSize: t.Number(),
-});
 
 const PaginationMetaSchema = t.Object({
 	page: t.Number(),
@@ -217,59 +156,6 @@ export const AdminReviewModerationResponse = t.Object({
 		status: ReviewStatusSchema,
 		createdAt: t.Date(),
 		updatedAt: t.Date(),
-	}),
-});
-
-export const AdminAnomalyItem = t.Object({
-	id: t.String(),
-	kind: AnomalyKindSchema,
-	status: AnomalyStatusSchema,
-	metrics: AnomalyMetricsSchema,
-	reason: t.String(),
-	resolutionNote: t.Nullable(t.String()),
-	resolvedAt: t.Nullable(t.String()),
-	createdAt: t.String(),
-	place: t.Object({
-		id: t.String(),
-		slug: t.String(),
-		name: t.String(),
-	}),
-	review: t.Nullable(
-		t.Object({
-			id: t.String(),
-			rating: t.Integer(),
-			status: ReviewStatusSchema,
-			body: t.Nullable(t.String()),
-		}),
-	),
-	user: t.Nullable(
-		t.Object({
-			id: t.String(),
-			name: t.String(),
-			email: t.String(),
-		}),
-	),
-});
-
-export const AdminAnomaliesResponse = t.Object({
-	data: t.Array(AdminAnomalyItem),
-	meta: PaginationMetaSchema,
-});
-
-export const AdminAnomalyResolveResponse = t.Object({
-	data: t.Object({
-		id: t.String(),
-		placeId: t.String(),
-		reviewId: t.Nullable(t.String()),
-		userId: t.Nullable(t.String()),
-		kind: AnomalyKindSchema,
-		status: AnomalyStatusSchema,
-		metrics: AnomalyMetricsSchema,
-		reason: t.String(),
-		resolvedById: t.Nullable(t.String()),
-		resolvedAt: t.Nullable(t.Date()),
-		resolutionNote: t.Nullable(t.String()),
-		createdAt: t.Date(),
 	}),
 });
 
@@ -369,7 +255,6 @@ export const AdminSummaryResponse = t.Object({
 	data: t.Object({
 		pendingClaims: t.Integer(),
 		pendingSuggestions: t.Integer(),
-		openAnomalies: t.Integer(),
 		unverifiedPlaces: t.Integer(),
 	}),
 });

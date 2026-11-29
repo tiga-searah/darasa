@@ -45,7 +45,7 @@ export function PlaceInfiniteFooter({
 							variant="outline"
 							size="sm"
 							onClick={onRetry}
-							className="min-h-[36px] gap-1.5 rounded-[8px]"
+							className="min-h-9 gap-1.5 rounded-md"
 						>
 							<RotateCcw className="size-3.5" aria-hidden="true" />
 							<span>Coba lagi</span>
@@ -56,7 +56,7 @@ export function PlaceInfiniteFooter({
 				<div
 					role="status"
 					aria-live="polite"
-					className="inline-flex min-h-[32px] items-center justify-center"
+					className="inline-flex min-h-8 items-center justify-center"
 				>
 					<Loader2
 						className="size-4 animate-spin text-primary"

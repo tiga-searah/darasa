@@ -8,7 +8,7 @@ import { ReviewListSkeleton } from "~/components/review-list-skeleton";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
-import { ApiClientError } from "~/lib/api-client";
+import { getErrorMessage } from "~/lib/error-messages";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
@@ -79,9 +79,10 @@ export function OwnerReviewsPanel({
 			setReplyDrafts((prev) => ({ ...prev, [reviewId]: "" }));
 		} catch (err) {
 			setReplyError(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal mengirim balasan ulasan. Silakan coba lagi.",
+				getErrorMessage(
+					err,
+					"Gagal mengirim balasan ulasan. Silakan coba lagi.",
+				),
 			);
 		}
 	};
@@ -122,7 +123,7 @@ export function OwnerReviewsPanel({
 							aria-pressed={reviewFilter === "all"}
 							onClick={() => setReviewFilter("all")}
 							className={cn(
-								"inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+								"inline-flex min-h-9 items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 								reviewFilter === "all"
 									? "border-primary bg-primary text-primary-foreground"
 									: "border-border bg-card text-foreground hover:border-primary/60",
@@ -135,7 +136,7 @@ export function OwnerReviewsPanel({
 							aria-pressed={reviewFilter === "unanswered"}
 							onClick={() => setReviewFilter("unanswered")}
 							className={cn(
-								"inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+								"inline-flex min-h-9 items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 								reviewFilter === "unanswered"
 									? "border-primary bg-primary text-primary-foreground"
 									: "border-border bg-card text-foreground hover:border-primary/60",
@@ -154,7 +155,7 @@ export function OwnerReviewsPanel({
 				{replyError ? (
 					<div
 						role="alert"
-						className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
+						className="rounded-md border border-secondary-red/40 bg-red-soft px-3.5 py-2.5 text-xs font-medium text-red-text"
 					>
 						{replyError}
 					</div>

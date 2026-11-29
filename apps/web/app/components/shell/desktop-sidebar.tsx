@@ -137,7 +137,7 @@ export function DesktopSidebar({
 							title={collapsed ? item.label : undefined}
 							className={({ isActive }) =>
 								cn(
-									"group relative z-10 flex min-h-[44px] items-center gap-3 overflow-hidden rounded-[10px] pl-[18px] pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
+									"group relative z-10 flex min-h-11 items-center gap-3 overflow-hidden rounded-[10px] pl-4.5 pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
 									isActive
 										? "text-primary-foreground"
 										: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
@@ -175,7 +175,7 @@ export function DesktopSidebar({
 											"flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 motion-reduce:transition-none",
 											collapsed
 												? "max-w-0 opacity-0"
-												: "max-w-[170px] opacity-100",
+												: "max-w-42.5 opacity-100",
 										)}
 									>
 										<span className="truncate">{item.label}</span>
@@ -221,7 +221,7 @@ export function DesktopSidebar({
 						aria-hidden={collapsed}
 						tabIndex={collapsed ? -1 : undefined}
 						className={cn(
-							"flex min-w-0 items-center gap-2.5 rounded-[8px] p-1 transition-colors hover:bg-background",
+							"flex min-w-0 items-center gap-2.5 rounded-md p-1 transition-colors hover:bg-background",
 							collapsed && "hidden",
 						)}
 					>
@@ -286,7 +286,7 @@ export function DesktopSidebar({
 						rel="noopener noreferrer"
 						aria-label="Repositori GitHub Darasa oleh Team Lorem Ipsum"
 						title="GitHub Darasa"
-						className="inline-flex size-9 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+						className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
 					>
 						<GitHubMark className="size-5" />
 					</a>

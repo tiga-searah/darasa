@@ -114,7 +114,9 @@ export function PlaceReviewList({
 				)
 			</h2>
 
-			{totalReviewCount === 0 && !isInitialLoading && visibleReviews.length === 0 ? (
+			{totalReviewCount === 0 &&
+			!isInitialLoading &&
+			visibleReviews.length === 0 ? (
 				<div className="py-10 text-center space-y-2">
 					<h3 className="text-base font-semibold text-foreground">
 						Belum ada ulasan untuk tempat ini

@@ -31,7 +31,7 @@ export function CategoryDistrictDirectory({
 	return (
 		<section
 			aria-labelledby="home-directory-heading"
-			className="space-y-4 rounded-[12px] border border-border bg-card p-5 sm:p-6"
+			className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h2
@@ -43,7 +43,7 @@ export function CategoryDistrictDirectory({
 				<Button
 					asChild
 					variant="outline"
-					className="min-h-[44px] rounded-[8px] border-input text-xs font-semibold"
+					className="min-h-11 rounded-md border-input text-xs font-semibold"
 				>
 					<Link to="/contribute/add-place">
 						<PlusCircle className="size-4 text-primary" aria-hidden="true" />
@@ -61,7 +61,7 @@ export function CategoryDistrictDirectory({
 							key={category}
 							type="button"
 							onClick={() => onSelectFilter({ category })}
-							className="group flex min-h-[48px] items-center justify-between gap-3 rounded-[8px] border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary-soft/50"
+							className="group flex min-h-12 items-center justify-between gap-3 rounded-md border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary-soft/50"
 						>
 							<span className="flex min-w-0 items-center gap-2.5">
 								<span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-primary-soft text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
@@ -87,7 +87,7 @@ export function CategoryDistrictDirectory({
 							key={district}
 							type="button"
 							onClick={() => onSelectFilter({ district })}
-							className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border border-input bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:bg-primary-soft/60 hover:text-primary-hover"
+							className="inline-flex min-h-11 items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:bg-primary-soft/60 hover:text-primary-hover"
 						>
 							<MapPin
 								className="size-3.5 shrink-0 text-primary"

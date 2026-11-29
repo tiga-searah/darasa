@@ -171,7 +171,7 @@ export default function OwnerDashboardPage() {
 	) {
 		return (
 			<div className="mx-auto max-w-lg py-12 pb-8">
-				<section className="rounded-[12px] border border-border bg-card p-6 sm:p-8 text-center space-y-4">
+				<section className="rounded-lg border border-border bg-card p-6 sm:p-8 text-center space-y-4">
 					<span className="mx-auto flex size-11 items-center justify-center rounded-full bg-yellow-soft text-yellow-text">
 						<Lock className="size-5" aria-hidden="true" />
 					</span>
@@ -235,9 +235,9 @@ export default function OwnerDashboardPage() {
 								<li key={place.id}>
 									<Link
 										to={`/owner?placeId=${encodeURIComponent(place.id)}`}
-										className="group flex h-full flex-col overflow-hidden rounded-[12px] border border-border bg-card transition-colors hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+										className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									>
-										<div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+										<div className="relative aspect-16/10 w-full overflow-hidden bg-muted">
 											<img
 												src={place.photos[0] ?? "/images/megono-batang.svg"}
 												alt={`Foto ${place.name}`}
@@ -322,10 +322,10 @@ export default function OwnerDashboardPage() {
 				<div>
 					<Link
 						to="/owner"
-						className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
-						<span>Kembali ke Usahamu</span>
+						<span>Kembali</span>
 					</Link>
 				</div>
 
@@ -414,7 +414,7 @@ export default function OwnerDashboardPage() {
 					</div>
 				</>
 			) : (
-				<section className="rounded-[12px] border border-border bg-card p-6 space-y-3">
+				<section className="rounded-lg border border-border bg-card p-6 space-y-3">
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<h2 className="text-base font-bold text-foreground">
 							{selectedEntry.approvalStatus === "rejected"
@@ -429,7 +429,7 @@ export default function OwnerDashboardPage() {
 							: "Pengelolaan profil aktif setelah klaim disetujui admin."}
 					</p>
 					{selectedEntry.claim?.adminNote ? (
-						<div className="rounded-[8px] bg-background px-3 py-2.5 space-y-0.5 dark:bg-muted">
+						<div className="rounded-md bg-background px-3 py-2.5 space-y-0.5 dark:bg-muted">
 							<p className="text-[11px] font-semibold text-primary-hover">
 								Catatan Admin
 							</p>

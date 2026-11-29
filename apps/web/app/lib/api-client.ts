@@ -1,5 +1,9 @@
 import { type Treaty, treaty } from "@elysia/eden";
 import type { App } from "../../../api/src/app";
+import {
+	getDefaultStatusMessage,
+	localizeErrorMessage,
+} from "./error-messages";
 
 export class ApiClientError extends Error {
 	status: number;
@@ -12,7 +16,7 @@ export class ApiClientError extends Error {
 		message: string,
 		fields?: Record<string, string>,
 	) {
-		super(message);
+		super(localizeErrorMessage(message, status, code));
 		this.name = "ApiClientError";
 		this.status = status;
 		this.code = code;
@@ -45,11 +49,26 @@ async function unwrap<T>(
 		error: { status: unknown; value: unknown } | null;
 	}>,
 ): Promise<NonNullable<T>> {
-	const { data, error } = await promise;
+	let result: { data: T; error: { status: unknown; value: unknown } | null };
+	try {
+		result = await promise;
+	} catch (err) {
+		if (err instanceof Error && err.name === "AbortError") {
+			throw err;
+		}
+		const rawMessage = err instanceof Error ? err.message : "";
+		throw new ApiClientError(
+			0,
+			"NETWORK_ERROR",
+			localizeErrorMessage(rawMessage || "Failed to fetch", 0, "NETWORK_ERROR"),
+		);
+	}
+
+	const { data, error } = result;
 	if (error) {
 		const status = typeof error.status === "number" ? error.status : 500;
 		let code = "HTTP_ERROR";
-		let message = `Request failed (${status})`;
+		let message = getDefaultStatusMessage(status);
 		let fields: Record<string, string> | undefined;
 
 		const raw = error.value;
@@ -70,7 +89,12 @@ async function unwrap<T>(
 			message = raw;
 		}
 
-		throw new ApiClientError(status, code, message, fields);
+		throw new ApiClientError(
+			status,
+			code,
+			localizeErrorMessage(message, status, code),
+			fields,
+		);
 	}
 	return data as NonNullable<T>;
 }
@@ -102,9 +126,6 @@ export type ApiOwnerPlaceItem = Treaty.Data<
 >["data"][number];
 export type ApiAdminPlaceItem = Treaty.Data<
 	typeof _edenTypeRef.api.admin.places.get
->["data"][number];
-export type ApiAdminAnomalyItem = Treaty.Data<
-	typeof _edenTypeRef.api.admin.anomalies.get
 >["data"][number];
 export type ApiAdminSummary = Treaty.Data<
 	typeof _edenTypeRef.api.admin.summary.get
@@ -314,18 +335,6 @@ export const api = {
 					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
 				}),
 			),
-		anomalies: (
-			query?: NonNullable<
-				Parameters<typeof _edenTypeRef.api.admin.anomalies.get>[0]
-			>["query"],
-			options?: { signal?: AbortSignal },
-		) =>
-			unwrap(
-				createEdenClient().api.admin.anomalies.get({
-					query,
-					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
-				}),
-			),
 		suggestions: (
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.admin.suggestions.get>[0]
@@ -379,17 +388,6 @@ export const api = {
 			placeId: string,
 			body: Parameters<ReturnType<typeof _edenTypeRef.api.places>["patch"]>[0],
 		) => unwrap(createEdenClient().api.places({ id: placeId }).patch(body)),
-		resolveAnomaly: (
-			flagId: string,
-			body: Parameters<
-				ReturnType<typeof _edenTypeRef.api.admin.anomalies>["resolve"]["post"]
-			>[0],
-		) =>
-			unwrap(
-				createEdenClient()
-					.api.admin.anomalies({ id: flagId })
-					.resolve.post(body),
-			),
 		users: (
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.admin.users.get>[0]
@@ -407,10 +405,7 @@ export const api = {
 			body: Parameters<
 				ReturnType<typeof _edenTypeRef.api.admin.users>["patch"]
 			>[0],
-		) =>
-			unwrap(
-				createEdenClient().api.admin.users({ id: userId }).patch(body),
-			),
+		) => unwrap(createEdenClient().api.admin.users({ id: userId }).patch(body)),
 	},
 
 	contributions: {

@@ -6,7 +6,7 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { RATING_LABELS } from "~/data/contribute";
-import { ApiClientError } from "~/lib/api-client";
+import { getErrorMessage } from "~/lib/error-messages";
 import { cn } from "~/lib/utils";
 import { PlacePicker } from "./place-picker";
 
@@ -88,9 +88,7 @@ export function WriteReviewForm({
 			setSuccessPlace({ name: selectedPlace.name, slug: selectedPlace.slug });
 		} catch (err) {
 			setError(
-				err instanceof ApiClientError
-					? err.message
-					: "Gagal menerbitkan ulasan. Silakan coba lagi.",
+				getErrorMessage(err, "Gagal menerbitkan ulasan. Silakan coba lagi."),
 			);
 		}
 	};
@@ -123,7 +121,7 @@ export function WriteReviewForm({
 					}
 					onRequestAddNewPlace={onRequestAddNewPlace}
 					renderPlaceMeta={(p) => `${p.reviewCount} ulasan`}
-					listClassName="lg:max-h-[420px]"
+					listClassName="lg:max-h-105"
 				/>
 			</div>
 
@@ -161,7 +159,7 @@ export function WriteReviewForm({
 				{error ? (
 					<div
 						role="alert"
-						className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-4 py-3 text-sm font-medium text-red-text"
+						className="rounded-md border border-secondary-red/40 bg-red-soft px-4 py-3 text-sm font-medium text-red-text"
 					>
 						{error}
 					</div>
@@ -186,7 +184,7 @@ export function WriteReviewForm({
 										onClick={() => onChangeRating(star)}
 										aria-label={`Beri ${star} bintang (${RATING_LABELS[star]})`}
 										aria-pressed={rating === star}
-										className="inline-flex size-11 items-center justify-center rounded-[8px] transition-transform duration-150 hover:scale-105 active:scale-95"
+										className="inline-flex size-11 items-center justify-center rounded-md transition-transform duration-150 hover:scale-105 active:scale-95"
 									>
 										<Star
 											className={cn(
@@ -228,7 +226,7 @@ export function WriteReviewForm({
 								key={tag}
 								type="button"
 								onClick={() => handleAddImpressionTag(tag)}
-								className="min-h-[44px] rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-hover"
+								className="min-h-11 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-hover"
 							>
 								+ {tag}
 							</button>

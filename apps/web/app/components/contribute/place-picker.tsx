@@ -72,7 +72,7 @@ export function PlacePicker({
 						type="button"
 						onClick={() => setQuery("")}
 						aria-label="Hapus pencarian tempat"
-						className="absolute right-0.5 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
+						className="absolute right-0.5 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
 					>
 						<X className="size-4" aria-hidden="true" />
 					</button>
@@ -86,7 +86,7 @@ export function PlacePicker({
 					{onRequestAddNewPlace ? (
 						<Button
 							type="button"
-							className="min-h-[44px]"
+							className="min-h-11"
 							onClick={() => onRequestAddNewPlace("")}
 						>
 							<MapPinPlus className="size-4" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function PlacePicker({
 						<Button
 							type="button"
 							variant="outline"
-							className="min-h-[44px]"
+							className="min-h-11"
 							onClick={() => setQuery("")}
 						>
 							Reset Pencarian
@@ -115,7 +115,7 @@ export function PlacePicker({
 						{onRequestAddNewPlace ? (
 							<Button
 								type="button"
-								className="min-h-[44px]"
+								className="min-h-11"
 								onClick={() => onRequestAddNewPlace(query.trim())}
 							>
 								<MapPinPlus className="size-4" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function PlacePicker({
 				<div
 					id={listboxId}
 					className={cn(
-						"max-h-[260px] divide-y divide-border overflow-y-auto overscroll-contain border-t border-border",
+						"max-h-65 divide-y divide-border overflow-y-auto overscroll-contain border-t border-border",
 						listClassName,
 					)}
 				>
@@ -142,7 +142,7 @@ export function PlacePicker({
 								aria-pressed={isSelected}
 								onClick={() => onSelectPlace(place.id)}
 								className={cn(
-									"flex w-full min-h-[60px] items-center gap-3 px-2 py-3 text-left transition-colors",
+									"flex w-full min-h-15 items-center gap-3 px-2 py-3 text-left transition-colors",
 									isSelected ? "bg-primary-soft/50" : "hover:bg-muted/45",
 								)}
 							>

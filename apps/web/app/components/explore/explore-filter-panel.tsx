@@ -101,7 +101,7 @@ export function ExploreFilterPanel({
 				"grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out motion-reduce:transition-none",
 				open
 					? "mt-4 grid-rows-[1fr] opacity-100"
-					: "pointer-events-none !mt-0 grid-rows-[0fr] opacity-0",
+					: "pointer-events-none mt-0! grid-rows-[0fr] opacity-0",
 			)}
 		>
 			<div className="min-h-0 overflow-hidden">
@@ -116,7 +116,7 @@ export function ExploreFilterPanel({
 								aria-pressed={selectedCategory === "all"}
 								onClick={() => onUpdateFilters({ category: "all" })}
 								className={cn(
-									"inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+									"inline-flex min-h-9 items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 									selectedCategory === "all"
 										? "border-primary bg-primary text-primary-foreground"
 										: "border-border bg-background text-foreground hover:border-primary/60",
@@ -137,7 +137,7 @@ export function ExploreFilterPanel({
 											})
 										}
 										className={cn(
-											"inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+											"inline-flex min-h-9 items-center rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 											active
 												? "border-primary bg-primary text-primary-foreground"
 												: "border-border bg-background text-foreground hover:border-primary/60",
@@ -317,7 +317,7 @@ export function ExploreFilterPanel({
 									onUpdateFilters({ onlyHiddenGem: !onlyHiddenGem })
 								}
 								className={cn(
-									"inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+									"inline-flex min-h-9.5 items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 									onlyHiddenGem
 										? "border-accent-yellow bg-accent text-accent-foreground"
 										: "border-border bg-background text-foreground hover:border-accent-yellow",
@@ -334,7 +334,7 @@ export function ExploreFilterPanel({
 									onUpdateFilters({ onlyBookmarked: !onlyBookmarked })
 								}
 								className={cn(
-									"inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
+									"inline-flex min-h-9.5 items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors",
 									onlyBookmarked
 										? "border-primary bg-primary-soft text-primary-hover"
 										: "border-border bg-background text-foreground hover:border-primary/60",

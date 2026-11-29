@@ -53,10 +53,6 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.places.id,
 			to: r.businessClaims.placeId,
 		}),
-		anomalyFlags: r.many.anomalyFlags({
-			from: r.places.id,
-			to: r.anomalyFlags.placeId,
-		}),
 		stats: r.many.placeStats({ from: r.places.id, to: r.placeStats.placeId }),
 		bookmarks: r.many.bookmarks({ from: r.places.id, to: r.bookmarks.placeId }),
 		xpEvents: r.many.xpEvents({ from: r.places.id, to: r.xpEvents.placeId }),
@@ -80,10 +76,6 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.reviews.id,
 			to: r.ownerReplies.reviewId,
 		}),
-		anomalyFlags: r.many.anomalyFlags({
-			from: r.reviews.id,
-			to: r.anomalyFlags.reviewId,
-		}),
 		likes: r.many.reviewLikes({
 			from: r.reviews.id,
 			to: r.reviewLikes.reviewId,
@@ -106,15 +98,6 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		reviewedBy: r.one.users({
 			from: r.businessClaims.reviewedById,
-			to: r.users.id,
-		}),
-	},
-	anomalyFlags: {
-		place: r.one.places({ from: r.anomalyFlags.placeId, to: r.places.id }),
-		review: r.one.reviews({ from: r.anomalyFlags.reviewId, to: r.reviews.id }),
-		user: r.one.users({ from: r.anomalyFlags.userId, to: r.users.id }),
-		resolvedBy: r.one.users({
-			from: r.anomalyFlags.resolvedById,
 			to: r.users.id,
 		}),
 	},

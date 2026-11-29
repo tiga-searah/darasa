@@ -20,7 +20,7 @@ export function ActiveFilterChip({
 			onClick={onClear}
 			aria-label={ariaLabel}
 			className={cn(
-				"inline-flex min-h-[32px] items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium hover:brightness-95",
+				"inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium hover:brightness-95",
 				tone === "yellow"
 					? "border-accent-yellow/50 bg-yellow-soft text-yellow-text"
 					: "border-primary/25 bg-primary-soft text-primary-hover",

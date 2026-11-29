@@ -1,4 +1,4 @@
-import { LogIn, LogOut, UserPlus } from "lucide-react";
+import { LogIn, LogOut, Settings, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { Button } from "~/components/ui/button";
@@ -46,10 +46,13 @@ export function ProfilePopover({ currentUser, onLogout }: ProfilePopoverProps) {
 				)}
 			>
 				<img
-					src="/images/avatar-profile.svg"
+					src={currentUser.avatarUrl || "/images/avatar-profile.svg"}
 					alt={`Foto profil ${currentUser.name}`}
 					width={44}
 					height={44}
+					onError={(e) => {
+						e.currentTarget.src = "/images/avatar-profile.svg";
+					}}
 					className="size-full rounded-full object-cover"
 				/>
 			</button>
@@ -62,10 +65,13 @@ export function ProfilePopover({ currentUser, onLogout }: ProfilePopoverProps) {
 			>
 				<div className="flex items-center gap-3">
 					<img
-						src="/images/avatar-profile.svg"
+						src={currentUser.avatarUrl || "/images/avatar-profile.svg"}
 						alt=""
 						width={40}
 						height={40}
+						onError={(e) => {
+							e.currentTarget.src = "/images/avatar-profile.svg";
+						}}
 						className="size-10 shrink-0 rounded-full border border-border object-cover"
 					/>
 					<div className="min-w-0 flex-1">
@@ -94,18 +100,25 @@ export function ProfilePopover({ currentUser, onLogout }: ProfilePopoverProps) {
 						</Button>
 					</div>
 				) : (
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							onLogout();
-							closePopover();
-						}}
-						className="w-full justify-start"
-					>
-						<LogOut className="size-4" aria-hidden="true" />
-						Keluar Akun
-					</Button>
+					<div className="flex flex-col gap-2">
+						<Button asChild variant="outline" className="w-full justify-start">
+							<Link to="/settings" onClick={closePopover}>
+								<Settings className="size-4" aria-hidden="true" />
+								Pengaturan Akun
+							</Link>
+						</Button>
+						<Button
+							variant="outline"
+							onClick={() => {
+								onLogout();
+								closePopover();
+							}}
+							className="w-full justify-start"
+						>
+							<LogOut className="size-4" aria-hidden="true" />
+							Keluar Akun
+						</Button>
+					</div>
 				)}
 			</div>
 		</>

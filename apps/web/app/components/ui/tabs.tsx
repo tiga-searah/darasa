@@ -39,7 +39,7 @@ export function TabsTrigger({
 		<TabsPrimitive.Trigger
 			data-slot="tabs-trigger"
 			className={cn(
-				"inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground",
+				"inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground",
 				className,
 			)}
 			{...props}

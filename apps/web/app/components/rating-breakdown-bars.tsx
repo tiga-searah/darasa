@@ -36,7 +36,7 @@ export function RatingBreakdownBars({
 						aria-pressed={active}
 						onClick={() => onSelectRatingFilter(active ? null : star)}
 						className={cn(
-							"flex min-h-[34px] w-full items-center gap-3 rounded-[8px] px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+							"flex min-h-8.5 w-full items-center gap-3 rounded-md px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 							active
 								? "bg-yellow-soft/80 font-semibold text-foreground ring-1 ring-accent-yellow/60"
 								: "hover:bg-muted/60",
@@ -49,10 +49,10 @@ export function RatingBreakdownBars({
 								aria-hidden="true"
 							/>
 						</span>
-						<div className="h-2.5 flex-1 overflow-hidden rounded-[4px] bg-muted">
+						<div className="h-2.5 flex-1 overflow-hidden rounded-xs bg-muted">
 							<div
 								style={{ width: `${pct}%` }}
-								className="h-full rounded-[4px] bg-accent-yellow transition-[width] duration-300"
+								className="h-full rounded-xs bg-accent-yellow transition-[width] duration-300"
 							/>
 						</div>
 						<span className="w-16 shrink-0 text-right text-muted-foreground tabular-nums">

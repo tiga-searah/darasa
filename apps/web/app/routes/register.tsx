@@ -61,7 +61,7 @@ export default function RegisterPage() {
 				<div
 					id={errorId}
 					role="alert"
-					className="rounded-[8px] border border-secondary-red/40 bg-red-soft px-4 py-3 text-sm font-medium text-red-text"
+					className="rounded-md border border-secondary-red/40 bg-red-soft px-4 py-3 text-sm font-medium text-red-text"
 				>
 					{errorMsg}
 				</div>

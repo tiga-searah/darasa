@@ -53,14 +53,14 @@ export function LatestUpdatesSection({
 						key={entry.id}
 						className="group relative flex items-start gap-3 rounded-[10px] border border-border bg-card p-3 transition-colors hover:border-input hover:bg-muted/40"
 					>
-						<div className="w-[88px] shrink-0 overflow-hidden rounded-[8px] border border-border bg-muted">
+						<div className="w-22 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
 							<img
 								src={entry.place.photos[0] ?? "/images/megono-batang.svg"}
 								alt=""
 								width={176}
 								height={110}
 								loading="lazy"
-								className="aspect-[16/10] w-full object-cover"
+								className="aspect-16/10 w-full object-cover"
 							/>
 						</div>
 

@@ -59,7 +59,7 @@ export function NeedContributionsSection({
 									alt=""
 									width={48}
 									height={48}
-									className="size-12 shrink-0 rounded-[8px] border border-border object-cover bg-muted"
+									className="size-12 shrink-0 rounded-md border border-border object-cover bg-muted"
 								/>
 								<div className="min-w-0 space-y-0.5">
 									<p className="truncate text-sm font-semibold text-foreground">
@@ -93,7 +93,7 @@ export function NeedContributionsSection({
 									alt=""
 									width={48}
 									height={48}
-									className="size-12 shrink-0 rounded-[8px] border border-border object-cover bg-muted"
+									className="size-12 shrink-0 rounded-md border border-border object-cover bg-muted"
 								/>
 								<div className="min-w-0 space-y-0.5">
 									<p className="truncate text-sm font-semibold text-foreground">

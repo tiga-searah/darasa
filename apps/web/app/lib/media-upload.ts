@@ -5,7 +5,9 @@ export type MediaPurpose = "place_photo" | "review_photo" | "claim_document";
 export function dataUrlToBlob(dataUrl: string): Blob {
 	const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
 	if (!match) {
-		throw new Error("Invalid base64 data URL");
+		throw new Error(
+			"Format berkas gambar tidak valid. Silakan pilih berkas lain.",
+		);
 	}
 	const mime = match[1];
 	const binary = atob(match[2]);
@@ -24,7 +26,7 @@ export async function uploadMedia(input: {
 	const blob =
 		input.file ?? (input.dataUrl ? dataUrlToBlob(input.dataUrl) : null);
 	if (!blob) {
-		throw new Error("Either file or dataUrl is required");
+		throw new Error("Berkas unggahan wajib dipilih.");
 	}
 
 	const mime = blob.type || "application/octet-stream";
@@ -40,7 +42,7 @@ export async function uploadMedia(input: {
 		body: blob,
 	});
 	if (!putRes.ok) {
-		throw new Error(`Media upload failed (${putRes.status})`);
+		throw new Error(`Gagal mengunggah berkas ke server (${putRes.status}).`);
 	}
 
 	const { data: committed } = await api.media.commit(upload.id);

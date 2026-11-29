@@ -37,7 +37,7 @@ export function ContributeSubpageShell({
 					<div className="lg:col-span-7 space-y-4">
 						<div className="h-6 w-48 rounded-[6px] bg-muted" />
 						<div className="h-24 rounded-[10px] bg-muted" />
-						<div className="h-11 w-36 rounded-[8px] bg-muted" />
+						<div className="h-11 w-36 rounded-md bg-muted" />
 					</div>
 					<div className="lg:col-span-5 space-y-4">
 						<div className="h-48 rounded-[10px] bg-muted" />

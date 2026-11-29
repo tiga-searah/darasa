@@ -1,9 +1,4 @@
-import type {
-	AnomalyFlag,
-	CulinaryPlace,
-	ReviewItem,
-	VerificationStatus,
-} from "./types";
+import type { CulinaryPlace, ReviewItem, VerificationStatus } from "./types";
 
 const MS_PER_DAY = 86_400_000;
 const RECENCY_WINDOW_DAYS = 90;
@@ -112,49 +107,4 @@ export function calculateHiddenGemScore(
 	const safeViews = Math.max(0, Number.isFinite(views) ? views : 0);
 	const denominator = 1 + reviews.length + Math.log10(1 + safeViews);
 	return Number((averageRating * (1 / denominator)).toFixed(3));
-}
-
-/**
- * PRD 4.8 Z-Score anomaly detection helper.
- * Flags statistical outliers (|z| >= 1.8 on >= 4 reviews) as review indications only,
- * never as automatic proof of misconduct (FR-036).
- */
-export function computePlaceAnomalyFlags(
-	places: CulinaryPlace[],
-	reviewsByPlace: Record<string, ReviewItem[]>,
-): AnomalyFlag[] {
-	const flags: AnomalyFlag[] = [];
-
-	for (const place of places) {
-		const placeReviews = reviewsByPlace[place.id] ?? [];
-		if (placeReviews.length < 4) continue;
-
-		const ratings = placeReviews.map((r) => r.rating);
-		const mean = ratings.reduce((s, v) => s + v, 0) / ratings.length;
-		const variance =
-			ratings.reduce((s, v) => s + (v - mean) ** 2, 0) / ratings.length;
-		const stdDev = Math.sqrt(variance);
-		if (stdDev < 0.05) continue;
-
-		for (const review of placeReviews) {
-			const z = (review.rating - mean) / stdDev;
-			if (Math.abs(z) >= 1.8) {
-				flags.push({
-					id: `z-${place.id}-${review.id}`,
-					placeId: place.id,
-					placeName: place.name,
-					reviewId: review.id,
-					zScore: Number(z.toFixed(2)),
-					reason:
-						z < 0
-							? `Rating ${review.rating} bintang menyimpang dari rata-rata ${mean.toFixed(1)} (Z = ${z.toFixed(2)})`
-							: `Lonjakan rating ${review.rating} bintang dibanding distribusi ulasan (Z = +${z.toFixed(2)})`,
-					detectedAt: review.createdAt,
-					resolution: "open",
-				});
-			}
-		}
-	}
-
-	return flags;
 }

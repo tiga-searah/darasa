@@ -114,7 +114,7 @@ export function OpeningHoursField({
 									onChange(next, null);
 								}}
 								className={cn(
-									"min-h-[44px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+									"min-h-11 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
 									active
 										? "border-primary bg-primary-soft text-primary-hover font-semibold"
 										: "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground",
@@ -210,7 +210,7 @@ export function PriceRangeField({
 								type="button"
 								onClick={() => onChange(preset.value)}
 								className={cn(
-									"min-h-[44px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+									"min-h-11 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
 									active
 										? "border-primary bg-primary-soft text-primary-hover font-semibold"
 										: "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground",

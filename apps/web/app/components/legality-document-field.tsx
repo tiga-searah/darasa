@@ -93,10 +93,10 @@ export function LegalityDocumentField({
 								alt={`Pratinjau ${fileName}`}
 								width={48}
 								height={48}
-								className="size-12 shrink-0 rounded-[8px] border border-border object-cover"
+								className="size-12 shrink-0 rounded-md border border-border object-cover"
 							/>
 						) : (
-							<span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-hover">
+							<span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-hover">
 								<FileText className="size-5" aria-hidden="true" />
 							</span>
 						)}
@@ -145,7 +145,7 @@ export function LegalityDocumentField({
 					onDragLeave={() => setIsDragActive(false)}
 					onDrop={handleDrop}
 					className={cn(
-						"flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed px-4 py-4 text-center text-sm transition-colors",
+						"flex min-h-19 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed px-4 py-4 text-center text-sm transition-colors",
 						isDragActive
 							? "border-primary bg-primary-soft/60 text-foreground"
 							: error

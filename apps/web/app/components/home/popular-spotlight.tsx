@@ -263,11 +263,11 @@ export function PopularSpotlight({
 		<section
 			aria-labelledby="home-popular-heading"
 			onKeyDown={handleSpotlightKeyDown}
-			className="relative -mt-[6rem] space-y-3 pt-[6.5rem] pb-6 xl:-mt-[6rem] xl:pt-[6.5rem]"
+			className="relative -mt-24 space-y-3 pt-26 pb-6 xl:-mt-24 xl:pt-26"
 		>
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute inset-y-0 left-1/2 w-[100vw] -translate-x-1/2 overflow-hidden"
+				className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden"
 			>
 				<div
 					ref={spotlightBgTrackRef}
@@ -289,7 +289,7 @@ export function PopularSpotlight({
 						);
 					})}
 				</div>
-				<div className="absolute inset-0 bg-gradient-to-b from-card/30 from-0% via-transparent via-36% to-card to-80% md:from-transparent md:via-card/55 md:via-50% md:to-card md:to-100%" />
+				<div className="absolute inset-0 bg-linear-to-b from-card/30 from-0% via-transparent via-36% to-card to-80% md:from-transparent md:via-card/55 md:via-50% md:to-card md:to-100%" />
 			</div>
 
 			<div className="relative z-10">
@@ -321,9 +321,9 @@ export function PopularSpotlight({
 							<div className="grid grid-cols-1 gap-5 py-2 md:grid-cols-12 md:items-center md:gap-7">
 								<Link
 									to={`/places/${place.slug}`}
-									className="group relative hidden overflow-hidden rounded-[12px] bg-muted md:col-span-5 md:block lg:col-span-4"
+									className="group relative hidden overflow-hidden rounded-lg bg-muted md:col-span-5 md:block lg:col-span-4"
 								>
-									<div className="aspect-[16/10] w-full overflow-hidden">
+									<div className="aspect-16/10 w-full overflow-hidden">
 										<img
 											src={place.photos[0] ?? "/images/megono-batang.svg"}
 											alt={`Sajian ${place.name} di ${place.district}`}
@@ -415,7 +415,7 @@ export function PopularSpotlight({
 									</div>
 
 									<div className="flex flex-wrap items-center gap-2.5 pt-2">
-										<Button asChild className="min-h-[44px] rounded-[8px] px-5">
+										<Button asChild className="min-h-11 rounded-md px-5">
 											<Link to={`/places/${place.slug}`}>Lihat Detail</Link>
 										</Button>
 										<button
@@ -428,7 +428,7 @@ export function PopularSpotlight({
 													: `Simpan ${place.name} ke bookmark`
 											}
 											className={cn(
-												"inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border px-3.5 text-sm font-semibold transition-colors",
+												"inline-flex min-h-11 items-center gap-2 rounded-md border px-3.5 text-sm font-semibold transition-colors",
 												saved
 													? "border-primary bg-primary-soft text-primary-hover"
 													: "border-input bg-background/85 text-foreground hover:bg-background",

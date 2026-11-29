@@ -25,8 +25,12 @@ export interface UserAccount {
 	name: string;
 	email: string;
 	role: UserRole;
+	avatarUrl?: string | null;
 	claimedPlaceId?: string;
 	xpTotal?: number;
+	hasPassword?: boolean;
+	linkedProviders?: string[];
+	createdAt?: string;
 }
 
 export interface OwnerReply {
@@ -130,17 +134,4 @@ export interface BusinessClaim {
 	adminNote?: string;
 	submittedAt: string;
 	reviewedAt?: string;
-}
-
-export type AnomalyResolution = "open" | "cleared" | "flagged_hold";
-
-export interface AnomalyFlag {
-	id: string;
-	placeId: string;
-	placeName: string;
-	reviewId?: string;
-	zScore: number;
-	reason: string;
-	detectedAt: string;
-	resolution: AnomalyResolution;
 }

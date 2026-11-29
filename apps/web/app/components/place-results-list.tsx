@@ -21,7 +21,7 @@ function PlaceCardSkeleton({ layout }: { layout: "grid" | "list" }) {
 				aria-hidden="true"
 				className="flex flex-col gap-4 px-2 py-4 sm:flex-row sm:items-start"
 			>
-				<div className="aspect-[16/10] w-full shrink-0 animate-pulse rounded-[12px] bg-muted sm:w-48" />
+				<div className="aspect-16/10 w-full shrink-0 animate-pulse rounded-lg bg-muted sm:w-48" />
 				<div className="flex min-w-0 flex-1 flex-col gap-2.5">
 					<div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
 					<div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
@@ -34,7 +34,7 @@ function PlaceCardSkeleton({ layout }: { layout: "grid" | "list" }) {
 
 	return (
 		<div aria-hidden="true" className="flex h-full flex-col">
-			<div className="aspect-[16/10] w-full animate-pulse rounded-[12px] bg-muted" />
+			<div className="aspect-16/10 w-full animate-pulse rounded-lg bg-muted" />
 			<div className="flex flex-1 flex-col gap-2.5 pt-3">
 				<div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
 				<div className="h-3.5 w-1/3 animate-pulse rounded bg-muted" />

@@ -20,6 +20,9 @@ export default [
 		route("claim", "routes/claim.tsx"),
 		route("owner", "routes/owner.tsx"),
 		route("admin", "routes/admin.tsx"),
+		route("admin/places/:slug/edit", "routes/admin-edit-place.tsx"),
+		route("admin/users/:userId", "routes/admin-user-detail.tsx"),
+		route("settings", "routes/settings.tsx"),
 	]),
 	layout("routes/auth-layout.tsx", [
 		route("login", "routes/login.tsx"),

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 interface GoogleMapPickerProps {
 	lat: number;
 	lng: number;
+	defaultTab?: "picker" | "gmaps";
 	onPickLocation: (
 		nextLat: number,
 		nextLng: number,
@@ -136,6 +137,7 @@ async function searchBatangNominatim(
 export function GoogleMapPicker({
 	lat,
 	lng,
+	defaultTab = "picker",
 	onPickLocation,
 }: GoogleMapPickerProps) {
 	const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -152,12 +154,13 @@ export function GoogleMapPicker({
 
 	// Track coordinates emitted from inside the map so external updates can zoom cleanly
 	const lastEmittedRef = useRef<{ lat: number; lng: number } | null>(null);
-	const initialCoordsRef = useRef({ lat, lng });
+	const latestCoordsRef = useRef({ lat, lng });
+	latestCoordsRef.current = { lat, lng };
 
 	const [engineMode, setEngineMode] = useState<
 		"google" | "leaflet" | "loading"
 	>(GOOGLE_MAPS_API_KEY ? "loading" : "leaflet");
-	const [activeTab, setActiveTab] = useState("picker");
+	const [activeTab, setActiveTab] = useState<"picker" | "gmaps">(defaultTab);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [isSearching, setIsSearching] = useState(false);
 	const [searchError, setSearchError] = useState<string | null>(null);
@@ -165,11 +168,12 @@ export function GoogleMapPicker({
 
 	// Initialize either native Google Maps JS API (if key exists) or Leaflet click-to-pin map
 	useEffect(() => {
+		if (activeTab !== "picker") return;
 		const container = mapContainerRef.current;
 		if (!container) return;
 		let cancelled = false;
 		let resizeObserver: ResizeObserver | null = null;
-		const initialCenter = initialCoordsRef.current;
+		const initialCenter = latestCoordsRef.current;
 
 		async function initGoogleMaps() {
 			if (!GOOGLE_MAPS_API_KEY || !container) return false;
@@ -310,7 +314,7 @@ export function GoogleMapPicker({
 			googleMapRef.current = null;
 			googleMarkerRef.current = null;
 		};
-	}, []);
+	}, [activeTab]);
 
 	// Sync external coordinate updates (GPS, Google Maps link, address search, district change)
 	useEffect(() => {
@@ -398,20 +402,24 @@ export function GoogleMapPicker({
 
 	return (
 		<div className="space-y-3">
-			<Tabs value={activeTab} onValueChange={setActiveTab} className="gap-3">
+			<Tabs
+				value={activeTab}
+				onValueChange={(val) => setActiveTab(val as "picker" | "gmaps")}
+				className="gap-3"
+			>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<TabsList className="border-b-0 pb-0">
-						<TabsTrigger value="picker" className="min-h-[38px] px-3 text-xs">
+						<TabsTrigger value="picker" className="min-h-9.5 px-3 text-xs">
 							<Crosshair className="size-3.5" aria-hidden="true" />
 							Tandai Pin di Peta
 						</TabsTrigger>
-						<TabsTrigger value="gmaps" className="min-h-[38px] px-3 text-xs">
+						<TabsTrigger value="gmaps" className="min-h-9.5 px-3 text-xs">
 							<MapPin className="size-3.5" aria-hidden="true" />
 							Pratinjau Google Maps
 						</TabsTrigger>
 					</TabsList>
 
-					<Button asChild variant="outline" size="sm" className="min-h-[38px]">
+					<Button asChild variant="outline" size="sm" className="min-h-9.5">
 						<a href={externalUrl} target="_blank" rel="noopener noreferrer">
 							Buka di Google Maps
 							<ExternalLink className="size-3.5" aria-hidden="true" />
@@ -459,7 +467,7 @@ export function GoogleMapPicker({
 						{searchResults.length > 0 ? (
 							<ul
 								aria-label="Hasil pencarian lokasi peta"
-								className="divide-y divide-border overflow-hidden rounded-[8px] border border-border bg-card"
+								className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card"
 							>
 								{searchResults.map((item) => (
 									<li key={item.placeId}>
@@ -482,7 +490,7 @@ export function GoogleMapPicker({
 
 					<div
 						ref={mapContainerRef}
-						className="relative z-0 h-72 sm:h-80 w-full overflow-hidden rounded-[8px] border border-border bg-card"
+						className="relative z-0 h-72 sm:h-80 w-full overflow-hidden rounded-md border border-border bg-card"
 					/>
 					<p className="text-xs text-muted-foreground">
 						{engineMode === "google"
@@ -492,7 +500,7 @@ export function GoogleMapPicker({
 				</TabsContent>
 
 				<TabsContent value="gmaps" className="mt-0 space-y-2">
-					<div className="h-72 sm:h-80 w-full overflow-hidden rounded-[8px] border border-border bg-card">
+					<div className="h-72 sm:h-80 w-full overflow-hidden rounded-md border border-border bg-card">
 						<iframe
 							title="Pratinjau pin lokasi pada Google Maps"
 							src={embedUrl}

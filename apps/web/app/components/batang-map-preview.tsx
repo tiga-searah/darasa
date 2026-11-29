@@ -21,7 +21,7 @@ export function BatangMapPreview({
 
 	return (
 		<div className="space-y-3">
-			<div className="h-64 w-full overflow-hidden rounded-[12px] border border-border bg-muted">
+			<div className="h-64 w-full overflow-hidden rounded-lg border border-border bg-muted">
 				<iframe
 					title={`Peta Google Maps untuk ${name} di ${district}`}
 					src={embedUrl}

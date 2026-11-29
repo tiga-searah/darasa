@@ -2,15 +2,11 @@ import { Elysia, t } from "elysia";
 import type { Storage } from "../../lib/ports";
 import { requireAdmin } from "../../plugins/guard";
 import {
-	AdminAnomaliesQuery,
-	AdminAnomaliesResponse,
-	AdminAnomalyResolveResponse,
 	AdminPlacesQuery,
 	AdminPlacesResponse,
 	AdminPlaceVerificationResponse,
 	AdminReviewModerationResponse,
 	ModerateReviewBody,
-	ResolveAnomalyBody,
 	UpdateVerificationBody,
 	AdminSuggestionDecisionResponse,
 	AdminSuggestionsQuery,
@@ -24,9 +20,7 @@ import {
 } from "./model";
 import {
 	listAdminPlaces,
-	listAnomalies,
 	moderateReview,
-	resolveAnomaly,
 	updatePlaceVerification,
 	approveSuggestion,
 	listAdminSuggestions,
@@ -76,25 +70,6 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
 		},
 		async ({ params, body }) => ({
 			data: await moderateReview(params.id, body),
-		}),
-	)
-	.get(
-		"/anomalies",
-		{
-			query: AdminAnomaliesQuery,
-			response: { 200: AdminAnomaliesResponse },
-		},
-		async ({ query }) => listAnomalies(query),
-	)
-	.post(
-		"/anomalies/:id/resolve",
-		{
-			params: t.Object({ id: t.String({ format: "uuid" }) }),
-			body: ResolveAnomalyBody,
-			response: { 200: AdminAnomalyResolveResponse },
-		},
-		async ({ sessionUser, params, body }) => ({
-			data: await resolveAnomaly(sessionUser, params.id, body),
 		}),
 	)
 	.get(

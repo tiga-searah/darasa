@@ -10,6 +10,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { DarasaProvider } from "~/context/darasa-store";
+import { getErrorMessage, localizeErrorMessage } from "~/lib/error-messages";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "~/lib/theme";
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -74,13 +75,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 		message =
 			error.status === 404
 				? "Halaman Tidak Ditemukan (404)"
-				: `Galat ${error.status}`;
+				: `Terjadi Kesalahan (${error.status})`;
 		details =
 			error.status === 404
 				? "Tautan yang Anda buka tidak tersedia di Darasa."
-				: error.statusText || details;
+				: localizeErrorMessage(error.statusText || details, error.status);
 	} else if (import.meta.env.DEV && error && error instanceof Error) {
-		details = error.message;
+		details = getErrorMessage(error, details);
 		stack = error.stack;
 	}
 
@@ -93,7 +94,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 					<Link to="/">Kembali ke Jelajah Kuliner</Link>
 				</Button>
 				{stack ? (
-					<pre className="mt-4 overflow-x-auto rounded-[8px] bg-background p-4 text-xs text-muted-foreground">
+					<pre className="mt-4 overflow-x-auto rounded-md bg-background p-4 text-xs text-muted-foreground">
 						<code>{stack}</code>
 					</pre>
 				) : null}

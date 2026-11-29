@@ -11,9 +11,9 @@ import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { useDarasa } from "~/context/darasa-store";
 
-import { ApiClientError, api } from "~/lib/api-client";
-import { mapApiPlaceDetail, mapApiReview } from "~/lib/api-mappers";
-import type { ReviewItem } from "~/lib/types";
+import { api } from "~/lib/api-client";
+import { mapApiPlaceDetail } from "~/lib/api-mappers";
+import { getErrorMessage } from "~/lib/error-messages";
 import type { Route } from "./+types/place-detail";
 
 function formatSlugTitle(slug?: string): string {
@@ -107,10 +107,10 @@ export default function PlaceDetailPage() {
 		if (!hydrated || detailLoading) {
 			return (
 				<div className="space-y-6 py-8" aria-busy="true">
-					<div className="h-8 w-32 rounded-[8px] bg-muted" />
+					<div className="h-8 w-32 rounded-md bg-muted" />
 					<div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-						<div className="lg:col-span-6 h-80 rounded-[12px] bg-muted" />
-						<div className="lg:col-span-6 h-80 rounded-[12px] bg-muted" />
+						<div className="lg:col-span-6 h-80 rounded-lg bg-muted" />
+						<div className="lg:col-span-6 h-80 rounded-lg bg-muted" />
 					</div>
 				</div>
 			);
@@ -142,7 +142,7 @@ export default function PlaceDetailPage() {
 			<div className="flex items-center justify-between gap-3">
 				<Link
 					to="/explore"
-					className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
 					<span>Kembali</span>
@@ -216,12 +216,7 @@ export default function PlaceDetailPage() {
 								setReviewsVersion((v) => v + 1);
 								setSubmitSuccess(null);
 							} catch (err) {
-								notify(
-									err instanceof ApiClientError
-										? err.message
-										: "Gagal menghapus ulasan.",
-									"info",
-								);
+								notify(getErrorMessage(err, "Gagal menghapus ulasan."), "info");
 							}
 						}}
 					/>

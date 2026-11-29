@@ -125,12 +125,12 @@ export default function HiddenGemPage() {
 
 	return (
 		<div className="space-y-6 pb-8">
-			<section className="relative -mt-[6rem] pt-[6.5rem] pb-8 xl:-mt-[6rem] xl:pt-[6.5rem]">
+			<section className="relative -mt-24 pt-26 pb-8 xl:-mt-24 xl:pt-26">
 				<div
 					aria-hidden="true"
-					className="pointer-events-none absolute inset-y-0 left-1/2 w-[100vw] -translate-x-1/2 overflow-hidden"
+					className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-hidden"
 				>
-					<div className="absolute inset-0 bg-gradient-to-b from-accent-yellow/30 via-yellow-soft/80 to-transparent" />
+					<div className="absolute inset-0 bg-linear-to-b from-accent-yellow/30 via-yellow-soft/80 to-transparent" />
 					<div className="absolute -top-16 left-1/4 h-44 w-80 -translate-x-1/2 rounded-full bg-accent-yellow/30 blur-3xl" />
 				</div>
 				<div className="relative max-w-2xl space-y-2">
@@ -155,7 +155,7 @@ export default function HiddenGemPage() {
 					/>
 
 					<div className="flex items-center justify-between gap-2.5 sm:w-auto">
-						<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-[220px] sm:flex-none">
+						<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-55 sm:flex-none">
 							<Label htmlFor={districtId} className="sr-only">
 								Kawasan Batang
 							</Label>

@@ -287,7 +287,7 @@ export default function ExplorePage() {
 											<SelectValue />
 										</span>
 									</SelectTrigger>
-									<SelectContent align="end" className="min-w-[200px]">
+									<SelectContent align="end" className="min-w-50">
 										{(
 											Object.entries(SORT_LABELS) as Array<
 												[ExploreSortOption, string]
