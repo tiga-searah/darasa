@@ -15,9 +15,10 @@ COPY apps/api/tsconfig.json apps/api/tsconfig.json
 FROM build AS migration
 
 COPY apps/api/drizzle.config.ts apps/api/drizzle.config.ts
+COPY apps/api/scripts/push.ts apps/api/scripts/push.ts
 WORKDIR /app/apps/api
 
-CMD ["bunx", "--bun", "drizzle-kit", "push", "--force"]
+CMD ["bun", "run", "scripts/push.ts"]
 
 FROM build AS compile
 
