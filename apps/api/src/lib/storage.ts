@@ -8,11 +8,11 @@ import type { Storage } from "./ports";
  */
 const isPrivateKey = (key: string) => key.startsWith("claims/");
 
-const clientFor = (bucket: string) => {
-	if (!env.s3Endpoint || !env.s3AccessKey || !env.s3SecretKey)
+const clientFor = (bucket: string, endpoint = env.s3Endpoint) => {
+	if (!endpoint || !env.s3AccessKey || !env.s3SecretKey)
 		throw new Error("S3 endpoint and credentials are not configured");
 	return new Bun.S3Client({
-		endpoint: env.s3Endpoint,
+		endpoint,
 		region: env.s3Region,
 		accessKeyId: env.s3AccessKey,
 		secretAccessKey: env.s3SecretKey,
@@ -30,6 +30,8 @@ const isMissing = (error: unknown): boolean => {
 export function s3Storage(): Storage {
 	let publicClient: Bun.S3Client | undefined;
 	let privateClient: Bun.S3Client | undefined;
+	let publicPresignClient: Bun.S3Client | undefined;
+	let privatePresignClient: Bun.S3Client | undefined;
 	const client = (key: string) => {
 		if (isPrivateKey(key)) {
 			privateClient ??= clientFor(env.s3BucketPrivate);
@@ -37,6 +39,16 @@ export function s3Storage(): Storage {
 		}
 		publicClient ??= clientFor(env.s3BucketPublic);
 		return publicClient;
+	};
+	const presignClient = (key: string) => {
+		const endpoint = env.s3PublicEndpoint || env.s3Endpoint;
+		if (endpoint === env.s3Endpoint) return client(key);
+		if (isPrivateKey(key)) {
+			privatePresignClient ??= clientFor(env.s3BucketPrivate, endpoint);
+			return privatePresignClient;
+		}
+		publicPresignClient ??= clientFor(env.s3BucketPublic, endpoint);
+		return publicPresignClient;
 	};
 
 	return {
@@ -47,9 +59,9 @@ export function s3Storage(): Storage {
 		 * magic bytes and re-writes it with a server-chosen type.
 		 */
 		presignPut: async (key, expiresIn) =>
-			client(key).presign(key, { method: "PUT", expiresIn }),
+			presignClient(key).presign(key, { method: "PUT", expiresIn }),
 		presignGet: async (key, expiresIn) =>
-			client(key).presign(key, { method: "GET", expiresIn }),
+			presignClient(key).presign(key, { method: "GET", expiresIn }),
 		put: async (key, bytes, contentType) => {
 			await client(key).write(key, bytes, { type: contentType });
 		},

@@ -10,6 +10,7 @@ export const env = Object.freeze({
 	googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
 	googleRedirectUri: process.env.GOOGLE_REDIRECT_URI,
 	s3Endpoint: process.env.S3_ENDPOINT,
+	s3PublicEndpoint: process.env.S3_PUBLIC_ENDPOINT,
 	s3Region: process.env.S3_REGION ?? "us-east-1",
 	s3AccessKey: process.env.S3_ACCESS_KEY,
 	s3SecretKey: process.env.S3_SECRET_KEY,
