@@ -416,3 +416,34 @@ export type SuggestPlaceUpdateBodyType = {
 	description?: string | null;
 	note?: string;
 };
+export const PlaceSuggestionStatusSchema = t.Union([
+	t.Literal("pending"),
+	t.Literal("approved"),
+	t.Literal("rejected"),
+]);
+
+export const PlaceSuggestionPatchSchema = t.Object({
+	address: t.Optional(t.Nullable(t.String())),
+	openingHours: t.Optional(t.Nullable(t.Any())),
+	priceRange: t.Optional(t.Nullable(t.String())),
+	phone: t.Optional(t.Nullable(t.String())),
+	description: t.Optional(t.Nullable(t.String())),
+});
+
+export const PlaceSuggestionItem = t.Object({
+	id: t.String(),
+	placeId: t.String(),
+	userId: t.String(),
+	status: PlaceSuggestionStatusSchema,
+	patch: PlaceSuggestionPatchSchema,
+	note: t.Nullable(t.String()),
+	reviewedById: t.Nullable(t.String()),
+	reviewedAt: t.Nullable(t.Date()),
+	decisionNote: t.Nullable(t.String()),
+	createdAt: t.Date(),
+	updatedAt: t.Date(),
+});
+
+export const PlaceSuggestionResponse = t.Object({
+	data: PlaceSuggestionItem,
+});

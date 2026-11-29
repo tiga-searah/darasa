@@ -961,7 +961,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	const suggestPlaceUpdate: DarasaContextValue["suggestPlaceUpdate"] =
 		useCallback(
 			async (placeId, updates, note) => {
-				const res = await api.places.suggestUpdate(placeId, {
+				await api.places.suggestUpdate(placeId, {
 					address: updates.address,
 					openingHours: updates.openingHours,
 					priceRange: updates.priceRange,
@@ -969,14 +969,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					description: updates.description,
 					note: note?.trim() || undefined,
 				});
-				setState((prev) => ({
-					...prev,
-					places: prev.places.map((p) =>
-						p.id === placeId ? mapApiPlaceDetail(res.data, p.reviews) : p,
-					),
-				}));
-				void refreshContributions();
-				notify("Pembaruan informasi tempat berhasil disimpan.", "success");
+				notify(
+					"Usulan pembaruan dikirim dan menunggu verifikasi admin.",
+					"success",
+				);
 			},
 			[notify, refreshContributions],
 		);

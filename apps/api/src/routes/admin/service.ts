@@ -1,6 +1,9 @@
 import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
+import type { OpeningHours } from "../../database/schema/places";
+import { parsePriceBounds } from "../../lib/price";
+import { awardXp } from "../../lib/xp";
 import type { Storage } from "../../lib/ports";
 import { recomputePlaceStats } from "../../lib/ranking";
 import type { SessionUser } from "../../lib/session";
@@ -12,6 +15,8 @@ import type {
 	ModerateReviewBodyType,
 	ResolveAnomalyBodyType,
 	UpdateVerificationBodyType,
+	AdminSuggestionsQueryType,
+	SuggestionDecisionBodyType,
 } from "./model";
 
 export async function listAdminPlaces(
@@ -339,6 +344,212 @@ export async function resolveAnomaly(
 				resolutionNote: body.note ?? null,
 			})
 			.where(eq(schema.anomalyFlags.id, flagId))
+			.returning();
+
+		return updated;
+	});
+}
+
+export async function listAdminSuggestions(query: AdminSuggestionsQueryType) {
+	const status = query.status ?? "pending";
+	const page = query.page ?? 1;
+	const limit = query.limit ?? 20;
+	const offset = (page - 1) * limit;
+
+	const conditions: SQL[] = [];
+	if (status !== "all") {
+		conditions.push(eq(schema.placeSuggestions.status, status));
+	}
+	if (query.q?.trim()) {
+		const q = `%${query.q.trim()}%`;
+		conditions.push(
+			or(
+				ilike(schema.places.name, q),
+				ilike(schema.users.name, q),
+				ilike(schema.users.email, q),
+				ilike(schema.placeSuggestions.note, q),
+			)!,
+		);
+	}
+	const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+	const [rows, totalRows] = await Promise.all([
+		db
+			.select({
+				id: schema.placeSuggestions.id,
+				placeId: schema.placeSuggestions.placeId,
+				userId: schema.placeSuggestions.userId,
+				status: schema.placeSuggestions.status,
+				patch: schema.placeSuggestions.patch,
+				note: schema.placeSuggestions.note,
+				reviewedById: schema.placeSuggestions.reviewedById,
+				reviewedAt: schema.placeSuggestions.reviewedAt,
+				decisionNote: schema.placeSuggestions.decisionNote,
+				createdAt: schema.placeSuggestions.createdAt,
+				updatedAt: schema.placeSuggestions.updatedAt,
+				placeSlug: schema.places.slug,
+				placeName: schema.places.name,
+				userName: schema.users.name,
+				userEmail: schema.users.email,
+			})
+			.from(schema.placeSuggestions)
+			.leftJoin(
+				schema.places,
+				eq(schema.placeSuggestions.placeId, schema.places.id),
+			)
+			.leftJoin(
+				schema.users,
+				eq(schema.placeSuggestions.userId, schema.users.id),
+			)
+			.where(where)
+			.orderBy(desc(schema.placeSuggestions.createdAt))
+			.limit(limit)
+			.offset(offset),
+		db
+			.select({ total: count() })
+			.from(schema.placeSuggestions)
+			.leftJoin(
+				schema.places,
+				eq(schema.placeSuggestions.placeId, schema.places.id),
+			)
+			.leftJoin(
+				schema.users,
+				eq(schema.placeSuggestions.userId, schema.users.id),
+			)
+			.where(where),
+	]);
+
+	const total = totalRows[0]?.total ?? 0;
+	return {
+		data: rows.map((r) => ({
+			id: r.id,
+			placeId: r.placeId,
+			userId: r.userId,
+			status: r.status,
+			patch: r.patch,
+			note: r.note,
+			reviewedById: r.reviewedById,
+			reviewedAt: r.reviewedAt,
+			decisionNote: r.decisionNote,
+			createdAt: r.createdAt,
+			updatedAt: r.updatedAt,
+			place: r.placeName
+				? {
+						id: r.placeId,
+						slug: r.placeSlug ?? "",
+						name: r.placeName,
+					}
+				: null,
+			user: r.userName
+				? {
+						id: r.userId,
+						name: r.userName,
+						email: r.userEmail ?? "",
+					}
+				: null,
+		})),
+		meta: paginationMeta(page, limit, total),
+	};
+}
+
+export async function approveSuggestion(
+	adminId: string,
+	suggestionId: string,
+	body: SuggestionDecisionBodyType,
+) {
+	return db.transaction(async (tx) => {
+		const [suggestion] = await tx
+			.select()
+			.from(schema.placeSuggestions)
+			.where(eq(schema.placeSuggestions.id, suggestionId))
+			.for("update");
+
+		if (!suggestion) throw notFound("Suggestion");
+		if (suggestion.status !== "pending") {
+			throw conflict("Suggestion is not pending");
+		}
+
+		const [place] = await tx
+			.select({ id: schema.places.id })
+			.from(schema.places)
+			.where(eq(schema.places.id, suggestion.placeId))
+			.for("update");
+		if (!place) throw notFound("Place");
+
+		const patch = suggestion.patch;
+		const updates: Partial<typeof schema.places.$inferInsert> = {
+			updatedAt: new Date(),
+		};
+		if (patch.address !== undefined) updates.address = patch.address;
+		if (patch.openingHours !== undefined) {
+			updates.openingHours = patch.openingHours as OpeningHours | null;
+		}
+		if (patch.priceRange !== undefined) {
+			const priceBounds = parsePriceBounds(patch.priceRange);
+			updates.priceRange = patch.priceRange;
+			updates.priceMin = priceBounds.min;
+			updates.priceMax = priceBounds.max;
+		}
+		if (patch.phone !== undefined) updates.phone = patch.phone;
+		if (patch.description !== undefined) {
+			updates.description = patch.description;
+		}
+
+		await tx
+			.update(schema.places)
+			.set(updates)
+			.where(eq(schema.places.id, suggestion.placeId));
+
+		const [updated] = await tx
+			.update(schema.placeSuggestions)
+			.set({
+				status: "approved",
+				reviewedById: adminId,
+				reviewedAt: new Date(),
+				decisionNote: body.note ?? null,
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.placeSuggestions.id, suggestionId))
+			.returning();
+
+		await awardXp(tx, {
+			userId: suggestion.userId,
+			placeId: suggestion.placeId,
+			action: "update_info",
+			summary: suggestion.note?.trim() || "Usulkan pembaruan info",
+		});
+
+		return updated;
+	});
+}
+
+export async function rejectSuggestion(
+	adminId: string,
+	suggestionId: string,
+	body: SuggestionDecisionBodyType,
+) {
+	return db.transaction(async (tx) => {
+		const [suggestion] = await tx
+			.select()
+			.from(schema.placeSuggestions)
+			.where(eq(schema.placeSuggestions.id, suggestionId))
+			.for("update");
+
+		if (!suggestion) throw notFound("Suggestion");
+		if (suggestion.status !== "pending") {
+			throw conflict("Suggestion is not pending");
+		}
+
+		const [updated] = await tx
+			.update(schema.placeSuggestions)
+			.set({
+				status: "rejected",
+				reviewedById: adminId,
+				reviewedAt: new Date(),
+				decisionNote: body.note ?? null,
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.placeSuggestions.id, suggestionId))
 			.returning();
 
 		return updated;

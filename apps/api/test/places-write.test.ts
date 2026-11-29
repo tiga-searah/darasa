@@ -763,7 +763,7 @@ describe("POST /api/places/:id/suggestions", () => {
 		expect(res.status).toBe(422);
 	});
 
-	test("updates published place, recomputes price bounds, and awards +4 XP", async () => {
+	test("queues pending suggestion on unowned place, applies & awards +4 XP on admin approve", async () => {
 		const storage = memoryStorage();
 		const { app, cookie, cat } = await setupUserAndCat(storage);
 		const user = (await db.query.users.findFirst({
@@ -792,10 +792,59 @@ describe("POST /api/places/:id/suggestions", () => {
 				}),
 			}),
 		);
-		expect(res.status).toBe(200);
+		expect(res.status).toBe(201);
 		const body = await res.json();
-		expect(body.data.address).toBe("Jl. Baru");
-		expect(body.data.priceRange).toBe("Rp 20.000 - Rp 40.000");
+		expect(body.data.status).toBe("pending");
+		expect(body.data.patch.address).toBe("Jl. Baru");
+
+		// Place is NOT updated yet and XP is NOT awarded yet
+		const beforePlace = await db.query.places.findFirst({
+			where: { id: place.id },
+		});
+		const beforeUser = await db.query.users.findFirst({
+			where: { id: user.id },
+		});
+		expect(beforePlace?.address).toBeNull();
+		expect(beforeUser?.xpTotal).toBe(user.xpTotal);
+
+		// Admin lists & approves suggestion
+		const admReg = await app.handle(
+			new Request("http://test/api/auth/register", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					name: "Admin",
+					email: "adm-suggest@b.test",
+					password: "min8chars",
+				}),
+			}),
+		);
+		await db
+			.update(schema.users)
+			.set({ role: "admin" })
+			.where(eq(schema.users.email, "adm-suggest@b.test"));
+		const admCookie = cookieOf(admReg)!;
+
+		const listRes = await app.handle(
+			new Request("http://test/api/admin/suggestions?status=pending", {
+				headers: { cookie: admCookie },
+			}),
+		);
+		expect(listRes.status).toBe(200);
+		expect((await json(listRes)).data).toHaveLength(1);
+
+		const approveRes = await app.handle(
+			new Request(
+				`http://test/api/admin/suggestions/${body.data.id}/approve`,
+				{
+					method: "POST",
+					headers: { "content-type": "application/json", cookie: admCookie },
+					body: JSON.stringify({ note: "Valid" }),
+				},
+			),
+		);
+		expect(approveRes.status).toBe(200);
+		expect((await json(approveRes)).data.status).toBe("approved");
 
 		const updatedUser = await db.query.users.findFirst({
 			where: { id: user.id },
@@ -803,8 +852,11 @@ describe("POST /api/places/:id/suggestions", () => {
 		const updatedPlace = await db.query.places.findFirst({
 			where: { id: place.id },
 		});
+		expect(updatedPlace?.address).toBe("Jl. Baru");
+		expect(updatedPlace?.priceRange).toBe("Rp 20.000 - Rp 40.000");
 		expect(updatedPlace?.priceMin).toBe(20000);
 		expect(updatedPlace?.priceMax).toBe(40000);
+		expect(updatedUser?.xpTotal).toBe(user.xpTotal + 4);
 
 		const notFoundRes = await app.handle(
 			new Request("http://test/api/places/not-a-uuid/suggestions", {
@@ -814,6 +866,85 @@ describe("POST /api/places/:id/suggestions", () => {
 			}),
 		);
 		expect(notFoundRes.status).toBe(404);
-		expect(updatedUser?.xpTotal).toBe(user.xpTotal + 4);
+	});
+
+	test("rejects suggestion on owned place with 403 and supports admin reject", async () => {
+		const storage = memoryStorage();
+		const { app, cookie, cat } = await setupUserAndCat(storage);
+		const [ownedPlace] = await db
+			.insert(schema.places)
+			.values({
+				slug: "warung-owned",
+				name: "Warung Owned",
+				categoryId: cat.id,
+				latitude: -6.91,
+				longitude: 109.73,
+				status: "published",
+				ownerVerified: true,
+			})
+			.returning();
+
+		const forbiddenRes = await app.handle(
+			new Request(`http://test/api/places/${ownedPlace.id}/suggestions`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ address: "Jl. Palsu" }),
+			}),
+		);
+		expect(forbiddenRes.status).toBe(403);
+
+		const [unownedPlace] = await db
+			.insert(schema.places)
+			.values({
+				slug: "warung-unowned-rej",
+				name: "Warung Unowned",
+				categoryId: cat.id,
+				latitude: -6.92,
+				longitude: 109.74,
+				status: "published",
+			})
+			.returning();
+
+		const sugRes = await app.handle(
+			new Request(`http://test/api/places/${unownedPlace.id}/suggestions`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ address: "Jl. Salah" }),
+			}),
+		);
+		expect(sugRes.status).toBe(201);
+		const sugId = (await json(sugRes)).data.id;
+
+		const admReg = await app.handle(
+			new Request("http://test/api/auth/register", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					name: "Admin",
+					email: "adm-rej@b.test",
+					password: "min8chars",
+				}),
+			}),
+		);
+		await db
+			.update(schema.users)
+			.set({ role: "admin" })
+			.where(eq(schema.users.email, "adm-rej@b.test"));
+		const admCookie = cookieOf(admReg)!;
+
+		const rejRes = await app.handle(
+			new Request(`http://test/api/admin/suggestions/${sugId}/reject`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: admCookie },
+				body: JSON.stringify({ note: "Invalid" }),
+			}),
+		);
+		expect(rejRes.status).toBe(200);
+		expect((await json(rejRes)).data.status).toBe("rejected");
+
+		const afterPlace = await db.query.places.findFirst({
+			where: { id: unownedPlace.id },
+		});
+		expect(afterPlace?.address).toBeNull();
 	});
 });

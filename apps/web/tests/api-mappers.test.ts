@@ -343,7 +343,7 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 			coverMediaId: null,
 			legalityDocumentMediaId: "med-leg",
 			legalityDocumentUrl: "https://cdn.example/leg.pdf",
-			status: "pending",
+			status: "published",
 			createdById: "u-9",
 			communityVerified: false,
 			ownerVerified: false,

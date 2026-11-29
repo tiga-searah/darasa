@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { timestamps } from "./_shared";
 import { users } from "./auth";
-import { placeStatus } from "./enums";
+import { placeStatus, suggestionStatus } from "./enums";
 import { media } from "./media";
 
 export const categories = pgTable(
@@ -130,5 +130,40 @@ export const bookmarks = pgTable(
 	(t) => [
 		uniqueIndex("bookmarks_user_place_uq").on(t.userId, t.placeId),
 		index("bookmarks_user_idx").on(t.userId),
+	],
+);
+
+export type PlaceSuggestionPatch = {
+	address?: string | null;
+	openingHours?: OpeningHours | null;
+	priceRange?: string | null;
+	phone?: string | null;
+	description?: string | null;
+};
+
+export const placeSuggestions = pgTable(
+	"place_suggestions",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		placeId: uuid("place_id")
+			.notNull()
+			.references(() => places.id, { onDelete: "cascade" }),
+		userId: uuid("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		status: suggestionStatus("status").notNull().default("pending"),
+		patch: jsonb("patch").$type<PlaceSuggestionPatch>().notNull(),
+		note: text("note"),
+		reviewedById: uuid("reviewed_by_id").references(() => users.id, {
+			onDelete: "set null",
+		}),
+		reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+		decisionNote: text("decision_note"),
+		...timestamps(),
+	},
+	(t) => [
+		index("place_suggestions_status_idx").on(t.status, t.createdAt),
+		index("place_suggestions_place_idx").on(t.placeId, t.createdAt),
+		index("place_suggestions_user_idx").on(t.userId, t.createdAt),
 	],
 );

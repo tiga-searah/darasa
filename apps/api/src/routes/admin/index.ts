@@ -12,6 +12,10 @@ import {
 	ModerateReviewBody,
 	ResolveAnomalyBody,
 	UpdateVerificationBody,
+	AdminSuggestionDecisionResponse,
+	AdminSuggestionsQuery,
+	AdminSuggestionsResponse,
+	SuggestionDecisionBody,
 } from "./model";
 import {
 	listAdminPlaces,
@@ -19,6 +23,9 @@ import {
 	moderateReview,
 	resolveAnomaly,
 	updatePlaceVerification,
+	approveSuggestion,
+	listAdminSuggestions,
+	rejectSuggestion,
 } from "./service";
 
 const storageFrom = (ctx: unknown): Storage | undefined =>
@@ -73,5 +80,35 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
 		},
 		async ({ sessionUser, params, body }) => ({
 			data: await resolveAnomaly(sessionUser, params.id, body),
+		}),
+	)
+	.get(
+		"/suggestions",
+		{
+			query: AdminSuggestionsQuery,
+			response: { 200: AdminSuggestionsResponse },
+		},
+		async ({ query }) => listAdminSuggestions(query),
+	)
+	.post(
+		"/suggestions/:id/approve",
+		{
+			params: t.Object({ id: t.String({ format: "uuid" }) }),
+			body: SuggestionDecisionBody,
+			response: { 200: AdminSuggestionDecisionResponse },
+		},
+		async ({ sessionUser, params, body }) => ({
+			data: await approveSuggestion(sessionUser.id, params.id, body),
+		}),
+	)
+	.post(
+		"/suggestions/:id/reject",
+		{
+			params: t.Object({ id: t.String({ format: "uuid" }) }),
+			body: SuggestionDecisionBody,
+			response: { 200: AdminSuggestionDecisionResponse },
+		},
+		async ({ sessionUser, params, body }) => ({
+			data: await rejectSuggestion(sessionUser.id, params.id, body),
 		}),
 	);

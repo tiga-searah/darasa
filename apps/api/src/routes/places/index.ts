@@ -12,6 +12,7 @@ import {
 	PaginatedPlacesResponse,
 	PlaceDetailResponse,
 	PlaceListQuery,
+	PlaceSuggestionResponse,
 	SuggestPlaceUpdateBody,
 } from "./model";
 import {
@@ -141,16 +142,18 @@ export const placeRoutes = new Elysia({ prefix: "/places" })
 		{
 			params: t.Object({ id: t.String() }),
 			body: SuggestPlaceUpdateBody,
-			response: { 200: PlaceDetailResponse },
+			response: { 201: PlaceSuggestionResponse },
 		},
-		async (ctx) => ({
-			data: await suggestPlaceUpdate(
-				storageFrom(ctx),
-				ctx.sessionUser,
-				ctx.params.id,
-				ctx.body,
-			),
-		}),
+		async (ctx) => {
+			ctx.set.status = 201;
+			return {
+				data: await suggestPlaceUpdate(
+					ctx.sessionUser,
+					ctx.params.id,
+					ctx.body,
+				),
+			};
+		},
 	)
 	.group("", (g) =>
 		g

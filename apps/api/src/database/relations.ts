@@ -133,4 +133,18 @@ export const relations = defineRelations(schema, (r) => ({
 		user: r.one.users({ from: r.xpEvents.userId, to: r.users.id }),
 		place: r.one.places({ from: r.xpEvents.placeId, to: r.places.id }),
 	},
+	placeSuggestions: {
+		place: r.one.places({
+			from: r.placeSuggestions.placeId,
+			to: r.places.id,
+		}),
+		user: r.one.users({
+			from: r.placeSuggestions.userId,
+			to: r.users.id,
+		}),
+		reviewedBy: r.one.users({
+			from: r.placeSuggestions.reviewedById,
+			to: r.users.id,
+		}),
+	},
 }));

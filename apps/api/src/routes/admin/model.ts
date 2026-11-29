@@ -272,3 +272,95 @@ export const AdminAnomalyResolveResponse = t.Object({
 		createdAt: t.Date(),
 	}),
 });
+
+export const AdminSuggestionsQuery = t.Object({
+	status: t.Optional(
+		t.Union([
+			t.Literal("all"),
+			t.Literal("pending"),
+			t.Literal("approved"),
+			t.Literal("rejected"),
+		]),
+	),
+	q: t.Optional(t.String({ maxLength: 80 })),
+	page: t.Optional(t.Integer({ minimum: 1 })),
+	limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
+});
+
+export type AdminSuggestionsQueryType = {
+	status?: "all" | "pending" | "approved" | "rejected";
+	q?: string;
+	page?: number;
+	limit?: number;
+};
+
+export const SuggestionDecisionBody = t.Object({
+	note: t.Optional(t.String({ maxLength: 500 })),
+});
+
+export type SuggestionDecisionBodyType = {
+	note?: string;
+};
+
+const SuggestionStatusSchema = t.Union([
+	t.Literal("pending"),
+	t.Literal("approved"),
+	t.Literal("rejected"),
+]);
+
+const SuggestionPatchSchema = t.Object({
+	address: t.Optional(t.Nullable(t.String())),
+	openingHours: t.Optional(t.Nullable(t.Any())),
+	priceRange: t.Optional(t.Nullable(t.String())),
+	phone: t.Optional(t.Nullable(t.String())),
+	description: t.Optional(t.Nullable(t.String())),
+});
+
+export const AdminSuggestionItem = t.Object({
+	id: t.String(),
+	placeId: t.String(),
+	userId: t.String(),
+	status: SuggestionStatusSchema,
+	patch: SuggestionPatchSchema,
+	note: t.Nullable(t.String()),
+	reviewedById: t.Nullable(t.String()),
+	reviewedAt: t.Nullable(t.Date()),
+	decisionNote: t.Nullable(t.String()),
+	createdAt: t.Date(),
+	updatedAt: t.Date(),
+	place: t.Nullable(
+		t.Object({
+			id: t.String(),
+			slug: t.String(),
+			name: t.String(),
+		}),
+	),
+	user: t.Nullable(
+		t.Object({
+			id: t.String(),
+			name: t.String(),
+			email: t.String(),
+		}),
+	),
+});
+
+export const AdminSuggestionsResponse = t.Object({
+	data: t.Array(AdminSuggestionItem),
+	meta: PaginationMetaSchema,
+});
+
+export const AdminSuggestionDecisionResponse = t.Object({
+	data: t.Object({
+		id: t.String(),
+		placeId: t.String(),
+		userId: t.String(),
+		status: SuggestionStatusSchema,
+		patch: SuggestionPatchSchema,
+		note: t.Nullable(t.String()),
+		reviewedById: t.Nullable(t.String()),
+		reviewedAt: t.Nullable(t.Date()),
+		decisionNote: t.Nullable(t.String()),
+		createdAt: t.Date(),
+		updatedAt: t.Date(),
+	}),
+});

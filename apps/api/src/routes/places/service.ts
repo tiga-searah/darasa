@@ -17,7 +17,10 @@ import {
 } from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
-import type { OpeningHours } from "../../database/schema/places";
+import type {
+	OpeningHours,
+	PlaceSuggestionPatch,
+} from "../../database/schema/places";
 import type { Storage } from "../../lib/ports";
 import { type PriceTier, parsePriceBounds } from "../../lib/price";
 import type { DbOrTx } from "../../lib/ranking";
@@ -1113,11 +1116,10 @@ export async function adminArchivePlace(id: string): Promise<void> {
 }
 
 export async function suggestPlaceUpdate(
-	storage: Storage | undefined,
 	user: SessionUser,
 	id: string,
 	body: SuggestPlaceUpdateBodyType,
-): Promise<PlaceDetailType> {
+) {
 	const hasField =
 		body.address !== undefined ||
 		body.openingHours !== undefined ||
@@ -1134,9 +1136,13 @@ export async function suggestPlaceUpdate(
 	}
 	if (!UUID_RE.test(id)) throw notFound("Place");
 
-	await db.transaction(async (tx) => {
+	return db.transaction(async (tx) => {
 		const [existing] = await tx
-			.select({ id: schema.places.id, status: schema.places.status })
+			.select({
+				id: schema.places.id,
+				status: schema.places.status,
+				ownerVerified: schema.places.ownerVerified,
+			})
 			.from(schema.places)
 			.where(eq(schema.places.id, id))
 			.for("update");
@@ -1144,30 +1150,42 @@ export async function suggestPlaceUpdate(
 			throw notFound("Place");
 		}
 
-		const updates: Partial<typeof schema.places.$inferInsert> = {
-			updatedAt: new Date(),
-		};
-		if (body.address !== undefined) updates.address = body.address;
+		const [approvedClaim] = await tx
+			.select({ id: schema.businessClaims.id })
+			.from(schema.businessClaims)
+			.where(
+				and(
+					eq(schema.businessClaims.placeId, id),
+					eq(schema.businessClaims.status, "approved"),
+				),
+			)
+			.limit(1);
+
+		if (existing.ownerVerified || approvedClaim) {
+			throw forbidden(
+				"This place has an approved owner; only the owner or an admin can edit it",
+			);
+		}
+
+		const patch: PlaceSuggestionPatch = {};
+		if (body.address !== undefined) patch.address = body.address;
 		if (body.openingHours !== undefined) {
-			updates.openingHours = body.openingHours as OpeningHours | null;
+			patch.openingHours = body.openingHours as OpeningHours | null;
 		}
-		if (body.priceRange !== undefined) {
-			const priceBounds = parsePriceBounds(body.priceRange);
-			updates.priceRange = body.priceRange;
-			updates.priceMin = priceBounds.min;
-			updates.priceMax = priceBounds.max;
-		}
-		if (body.phone !== undefined) updates.phone = body.phone;
-		if (body.description !== undefined) updates.description = body.description;
+		if (body.priceRange !== undefined) patch.priceRange = body.priceRange;
+		if (body.phone !== undefined) patch.phone = body.phone;
+		if (body.description !== undefined) patch.description = body.description;
 
-		await tx.update(schema.places).set(updates).where(eq(schema.places.id, id));
-		await awardXp(tx, {
-			userId: user.id,
-			placeId: id,
-			action: "update_info",
-			summary: body.note?.trim() || "Usulkan pembaruan info",
-		});
+		const [suggestion] = await tx
+			.insert(schema.placeSuggestions)
+			.values({
+				placeId: id,
+				userId: user.id,
+				patch,
+				note: body.note?.trim() || null,
+			})
+			.returning();
+
+		return suggestion;
 	});
-
-	return getPlaceDetail(storage, id, user);
 }
