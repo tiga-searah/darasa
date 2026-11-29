@@ -5,6 +5,7 @@ import {
 	type TimelineEntry,
 } from "~/components/contribute/contribution-history-section";
 import { ContributorHeroCard } from "~/components/contribute/contributor-hero-card";
+import { EditSuggestionsSection } from "~/components/contribute/edit-suggestions-section";
 import {
 	type MissingInfoSuggestion,
 	NeedContributionsSection,
@@ -31,7 +32,14 @@ export function meta(_args: MetaArgs) {
 }
 
 export default function ContributeDashboardPage() {
-	const { hydrated, currentUser, places, contributions } = useDarasa();
+	const {
+		hydrated,
+		currentUser,
+		places,
+		contributions,
+		editSuggestions,
+		reviewEditSuggestion,
+	} = useDarasa();
 
 	const isVisitor = currentUser.role === "visitor";
 
@@ -117,6 +125,18 @@ export default function ContributeDashboardPage() {
 			.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 	}, [isVisitor, userContributions, places]);
 
+	const mySuggestions = useMemo(() => {
+		if (isVisitor) return { incoming: [], outgoing: [] };
+		const incoming =
+			currentUser.role === "admin"
+				? editSuggestions.filter((item) => item.status === "pending")
+				: [];
+		const outgoing = editSuggestions.filter(
+			(item) => item.proposerId === currentUser.id,
+		);
+		return { incoming, outgoing };
+	}, [isVisitor, editSuggestions, currentUser.role, currentUser.id]);
+
 	if (!hydrated) {
 		return (
 			<section
@@ -199,6 +219,18 @@ export default function ContributeDashboardPage() {
 					timelineEntries={timelineEntries}
 				/>
 			</div>
+
+			{!isVisitor &&
+			(mySuggestions.incoming.length > 0 ||
+				mySuggestions.outgoing.length > 0) ? (
+				<div className="border-t border-border pt-6">
+					<EditSuggestionsSection
+						incoming={mySuggestions.incoming}
+						outgoing={mySuggestions.outgoing}
+						onReview={reviewEditSuggestion}
+					/>
+				</div>
+			) : null}
 		</div>
 	);
 }

@@ -1,9 +1,16 @@
-import { BadgeCheck, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+	BadgeCheck,
+	GitPullRequest,
+	Lock,
+	ShieldAlert,
+	ShieldCheck,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { AdminAnomaliesTab } from "~/components/admin/admin-anomalies-tab";
 import { AdminClaimsTab } from "~/components/admin/admin-claims-tab";
 import { AdminPlacesTab } from "~/components/admin/admin-places-tab";
+import { EditSuggestionsSection } from "~/components/contribute/edit-suggestions-section";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useDarasa } from "~/context/darasa-store";
@@ -29,16 +36,22 @@ export default function AdminVerificationPage() {
 		places,
 		anomalies,
 		adminSummary,
+		editSuggestions,
 		reviewClaim,
 		setPlaceVerification,
+		adminUpdatePlace,
+		addPlacePhoto,
+		deletePlacePhoto,
+		upsertPlace,
+		reviewEditSuggestion,
 		resolveAnomalyFlag,
 		refreshAdminSummary,
 		notify,
 	} = useDarasa();
 
-	const [activeTab, setActiveTab] = useState<"claims" | "places" | "anomalies">(
-		"claims",
-	);
+	const [activeTab, setActiveTab] = useState<
+		"claims" | "places" | "suggestions" | "anomalies"
+	>("claims");
 
 	if (currentUser.role !== "admin") {
 		return (
@@ -71,6 +84,9 @@ export default function AdminVerificationPage() {
 	const unverifiedPlaces =
 		adminSummary?.unverifiedPlaces ??
 		places.filter((p) => p.verificationStatus === "unverified").length;
+	const pendingSuggestions =
+		adminSummary?.pendingSuggestions ??
+		editSuggestions.filter((s) => s.status === "pending").length;
 	const openAnomalies =
 		adminSummary?.openAnomalies ??
 		anomalies.filter((a) => a.resolution === "open").length;
@@ -89,7 +105,7 @@ export default function AdminVerificationPage() {
 				</div>
 			</div>
 
-			<div className="grid grid-cols-1 divide-y divide-border border-b border-border pb-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+			<div className="grid grid-cols-1 divide-y divide-border border-b border-border pb-5 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
 				<button
 					type="button"
 					onClick={() => setActiveTab("claims")}
@@ -130,6 +146,25 @@ export default function AdminVerificationPage() {
 
 				<button
 					type="button"
+					onClick={() => setActiveTab("suggestions")}
+					aria-pressed={activeTab === "suggestions"}
+					className={cn(
+						"py-2 sm:py-1 sm:px-6 text-left transition-colors",
+						activeTab === "suggestions"
+							? "text-primary"
+							: "text-foreground hover:text-primary",
+					)}
+				>
+					<p className="text-xs font-medium text-muted-foreground">
+						Usulan Edit Tempat
+					</p>
+					<p className="mt-1 text-2xl font-bold tabular-nums">
+						{pendingSuggestions} menunggu
+					</p>
+				</button>
+
+				<button
+					type="button"
 					onClick={() => setActiveTab("anomalies")}
 					aria-pressed={activeTab === "anomalies"}
 					className={cn(
@@ -151,7 +186,7 @@ export default function AdminVerificationPage() {
 			<Tabs
 				value={activeTab}
 				onValueChange={(val) =>
-					setActiveTab(val as "claims" | "places" | "anomalies")
+					setActiveTab(val as "claims" | "places" | "suggestions" | "anomalies")
 				}
 			>
 				<TabsList aria-label="Kategori peninjauan admin">
@@ -161,7 +196,11 @@ export default function AdminVerificationPage() {
 					</TabsTrigger>
 					<TabsTrigger value="places">
 						<BadgeCheck className="size-4" aria-hidden="true" />
-						Verifikasi Tempat ({places.length})
+						Verifikasi &amp; Edit Tempat ({places.length})
+					</TabsTrigger>
+					<TabsTrigger value="suggestions">
+						<GitPullRequest className="size-4" aria-hidden="true" />
+						Usulan Edit ({pendingSuggestions} menunggu)
 					</TabsTrigger>
 					<TabsTrigger value="anomalies">
 						<ShieldAlert className="size-4" aria-hidden="true" />
@@ -204,7 +243,27 @@ export default function AdminVerificationPage() {
 								);
 							}
 						}}
+						onAdminUpdatePlace={adminUpdatePlace}
+						onAddPlacePhoto={addPlacePhoto}
+						onDeletePlacePhoto={deletePlacePhoto}
+						onUpsertPlace={upsertPlace}
 					/>
+				</TabsContent>
+
+				<TabsContent value="suggestions">
+					<div className="pt-4">
+						{editSuggestions.length === 0 ? (
+							<div className="border-t border-border py-14 text-center text-sm text-muted-foreground">
+								Belum ada usulan edit tempat yang masuk dari kontributor.
+							</div>
+						) : (
+							<EditSuggestionsSection
+								title="Daftar Usulan Edit Kontributor"
+								incoming={editSuggestions}
+								onReview={reviewEditSuggestion}
+							/>
+						)}
+					</div>
 				</TabsContent>
 
 				<TabsContent value="anomalies">

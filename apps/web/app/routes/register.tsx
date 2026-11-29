@@ -54,7 +54,7 @@ export default function RegisterPage() {
 			subtitle="Bergabung dengan komunitas kuliner Batang"
 			imageSrc="/images/auth-register.jpg"
 			fallbackImageSrc="/images/kopi-bandar-1.jpg"
-			imageAlt="Sajian kuliner dan kopi lokal di Kabupaten Batang"
+			imageAlt="Ilustrasi isometrik Pantai Sigandu, Kebun Teh Pagilaran, dan kuliner khas Kabupaten Batang"
 			imagePosition="right"
 		>
 			{errorMsg ? (

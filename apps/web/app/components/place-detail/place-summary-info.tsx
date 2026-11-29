@@ -7,6 +7,7 @@ import {
 	Gem,
 	MapPin,
 	MessageSquarePlus,
+	PencilLine,
 	Phone,
 	Star,
 	Store,
@@ -21,6 +22,7 @@ import type { PlaceWithMetrics } from "~/context/darasa-store";
 interface PlaceSummaryInfoProps {
 	place: PlaceWithMetrics;
 	isVisitor: boolean;
+	isAdmin?: boolean;
 	hasReviewed?: boolean;
 	onOpenReviewModal: () => void;
 }
@@ -28,6 +30,7 @@ interface PlaceSummaryInfoProps {
 export function PlaceSummaryInfo({
 	place,
 	isVisitor,
+	isAdmin = false,
 	hasReviewed = false,
 	onOpenReviewModal,
 }: PlaceSummaryInfoProps) {
@@ -186,6 +189,15 @@ export function PlaceSummaryInfo({
 						Profil usaha ini sudah diklaim dan diverifikasi pemilik.
 					</p>
 				)}
+
+				{isAdmin || (!isVisitor && !isClaimed) ? (
+					<Button asChild variant="outline" className="w-full">
+						<Link to={`/contribute/update-info?placeId=${place.id}`}>
+							<PencilLine className="size-4" aria-hidden="true" />
+							{isAdmin ? "Edit Info Tempat (Admin)" : "Perbarui / Usulkan Edit"}
+						</Link>
+					</Button>
+				) : null}
 			</div>
 		</div>
 	);

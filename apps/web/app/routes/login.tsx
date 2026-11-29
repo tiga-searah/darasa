@@ -63,7 +63,7 @@ export default function LoginPage() {
 			subtitle="Silakan masuk ke akun Darasa Anda"
 			imageSrc="/images/auth-login.jpg"
 			fallbackImageSrc="/images/megono-1.jpg"
-			imageAlt="Hidangan kuliner khas Kabupaten Batang"
+			imageAlt="Ilustrasi isometrik Alun-Alun Kabupaten Batang, Pendopo, Masjid Agung, dan kuliner khas Batang"
 			imagePosition="left"
 		>
 			{errorMsg ? (

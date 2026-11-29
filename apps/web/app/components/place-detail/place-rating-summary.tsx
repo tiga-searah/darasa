@@ -59,11 +59,8 @@ export function PlaceRatingSummary({
 					</div>
 				</div>
 
-				<div className="flex flex-col items-start gap-1.5 sm:items-end">
-					<span className="text-xs text-muted-foreground">
-						Ditambahkan oleh {place.submittedByName}
-					</span>
-					{ratingFilter !== null ? (
+				{ratingFilter !== null ? (
+					<div className="flex flex-col items-start gap-1.5 sm:items-end">
 						<button
 							type="button"
 							onClick={() => onSelectRatingFilter(null)}
@@ -71,8 +68,8 @@ export function PlaceRatingSummary({
 						>
 							Reset filter ({ratingFilter} bintang)
 						</button>
-					) : null}
-				</div>
+					</div>
+				) : null}
 			</div>
 
 			<RatingBreakdownBars

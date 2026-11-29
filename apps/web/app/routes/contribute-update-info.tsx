@@ -10,13 +10,23 @@ export function meta(_args: MetaArgs) {
 		{
 			name: "description",
 			content:
-				"Koreksi alamat, jam buka, kisaran harga, nomor kontak, deskripsi, atau tambahkan foto tempat kuliner di Kabupaten Batang.",
+				"Koreksi alamat, jam buka, kisaran harga, nomor kontak, deskripsi, atau kelola foto tempat kuliner di Kabupaten Batang.",
 		},
 	];
 }
 
 export default function ContributeUpdateInfoPage() {
-	const { suggestPlaceUpdate, addPlacePhoto } = useDarasa();
+	const {
+		currentUser,
+		editSuggestions,
+		isPlaceCreator,
+		suggestPlaceUpdate,
+		adminUpdatePlace,
+		reviewEditSuggestion,
+		addPlacePhoto,
+		deletePlacePhoto,
+		upsertPlace,
+	} = useDarasa();
 	const {
 		places,
 		selectedPlaceId,
@@ -28,15 +38,22 @@ export default function ContributeUpdateInfoPage() {
 	return (
 		<ContributeSubpageShell
 			title="Perbarui Info"
-			description="Koreksi alamat, jam buka, kisaran harga, kontak, deskripsi, atau tambahkan foto tempat kuliner."
+			description="Koreksi alamat, jam buka, kisaran harga, kontak, deskripsi, usulkan edit ke pembuat tempat, atau kelola foto kuliner."
 			redirectPath={redirectPath}
 		>
 			<UpdateInfoForm
 				places={places}
 				selectedPlaceId={selectedPlaceId}
+				currentUser={currentUser}
+				editSuggestions={editSuggestions}
+				isPlaceCreator={isPlaceCreator}
 				onSelectPlace={setSelectedPlaceId}
 				onSuggestUpdate={suggestPlaceUpdate}
+				onAdminUpdatePlace={adminUpdatePlace}
+				onReviewSuggestion={reviewEditSuggestion}
 				onAddPhoto={addPlacePhoto}
+				onDeletePhoto={deletePlacePhoto}
+				onUpsertPlace={upsertPlace}
 				onRequestAddNewPlace={handleRequestAddNewPlace}
 			/>
 		</ContributeSubpageShell>
