@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { cn } from "~/lib/utils";
 import { CarouselDots, getScrollBehavior } from "./carousel-dots";
@@ -399,9 +400,13 @@ export function PopularSpotlight({
 								key={isClone ? `bg-${spot.id}-clone` : `bg-${spot.id}`}
 								className="h-full w-full shrink-0"
 							>
-								<img
+								<Image
 									src={spot.photos[0] ?? "/images/megono-batang.svg"}
 									alt=""
+									width={1200}
+									height={750}
+									priority={idx === 0}
+									style={{ maxWidth: "none", maxHeight: "none" }}
 									className="h-full w-full object-cover opacity-95 dark:opacity-85"
 								/>
 							</div>
@@ -464,13 +469,13 @@ export function PopularSpotlight({
 									className="group relative hidden overflow-hidden rounded-lg bg-muted md:col-span-5 md:block lg:col-span-4"
 								>
 									<div className="aspect-16/10 w-full overflow-hidden">
-										<img
+										<Image
 											src={place.photos[0] ?? "/images/megono-batang.svg"}
 											alt={`Sajian ${place.name} di ${place.district}`}
 											width={800}
 											height={500}
 											draggable={false}
-											fetchPriority={idx === 0 ? "high" : "auto"}
+											priority={idx === 0}
 											className="h-full w-full object-cover"
 										/>
 									</div>

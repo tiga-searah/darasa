@@ -14,7 +14,7 @@ export type PlaceCategory =
 export type BatangDistrict =
 	| "Batang Kota"
 	| "KITB / Gringsing"
-	| "Sigandu & Klidang"
+	| "Kandeman"
 	| "Bandar"
 	| "Limpung"
 	| "Subah"

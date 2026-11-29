@@ -13,7 +13,7 @@ export const ReviewListQuery = t.Object({
 export const CreateReviewBody = t.Object(
 	{
 		rating: t.Integer({ minimum: 1, maximum: 5 }),
-		body: t.Optional(t.String({ minLength: 10, maxLength: 2000 })),
+		body: t.Optional(t.String({ minLength: 1, maxLength: 2000 })),
 		photoMediaIds: t.Optional(t.Never()),
 	},
 	{ additionalProperties: false },
@@ -23,7 +23,7 @@ export const UpdateReviewBody = t.Object(
 	{
 		rating: t.Optional(t.Integer({ minimum: 1, maximum: 5 })),
 		body: t.Optional(
-			t.Union([t.String({ minLength: 10, maxLength: 2000 }), t.Null()]),
+			t.Union([t.String({ minLength: 1, maxLength: 2000 }), t.Null()]),
 		),
 		photoMediaIds: t.Optional(t.Never()),
 	},

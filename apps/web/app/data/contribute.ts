@@ -1,6 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import { MapPinPlus, MessageSquarePlus, PencilLine } from "lucide-react";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
+import {
+	type CompressImageOptions,
+	compressImageToDataUrl,
+	readFileAsDataUrl,
+} from "~/lib/image-compression";
 import { XP_REWARDS } from "./contribute-xp";
 
 export {
@@ -58,6 +63,8 @@ export const RATING_LABELS: Record<number, string> = {
 	5: "Sangat Enak",
 };
 
+export const REVIEW_MAX_LENGTH = 2000;
+
 export const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_LEGALITY_DOC_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_LEGALITY_MIME_TYPES = [
@@ -66,18 +73,6 @@ export const ACCEPTED_LEGALITY_MIME_TYPES = [
 	"image/png",
 	"image/webp",
 ] as const;
-
-function readFileAsDataUrl(file: File): Promise<string> {
-	return new Promise<string>((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === "string") resolve(reader.result);
-			else reject(new Error("Gagal membaca berkas"));
-		};
-		reader.onerror = () => reject(new Error("Gagal membaca berkas"));
-		reader.readAsDataURL(file);
-	});
-}
 
 export function readImageFiles(
 	files: FileList | File[],
@@ -109,6 +104,31 @@ export function readImageFiles(
 			urls: [],
 			error: "Terjadi kendala saat membaca berkas gambar.",
 		}));
+}
+
+export async function readCompressedImageFiles(
+	files: FileList | File[],
+	options?: CompressImageOptions,
+): Promise<{ urls: string[]; error: string | null }> {
+	const list = Array.from(files);
+	if (list.length === 0) {
+		return { urls: [], error: null };
+	}
+
+	try {
+		const urls = await Promise.all(
+			list.map((file) => compressImageToDataUrl(file, options)),
+		);
+		return { urls, error: null };
+	} catch (err) {
+		return {
+			urls: [],
+			error:
+				err instanceof Error
+					? err.message
+					: "Terjadi kendala saat memproses berkas gambar.",
+		};
+	}
 }
 
 export async function readLegalityDocumentFile(

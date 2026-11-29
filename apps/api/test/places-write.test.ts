@@ -89,7 +89,9 @@ describe("POST /places", () => {
 		const listRes = await app.handle(new Request("http://test/api/places"));
 		expect(listRes.status).toBe(200);
 		const listBody = await json(listRes);
-		expect(listBody.data.some((p: { id: string }) => p.id === body.data.id)).toBe(true);
+		expect(
+			listBody.data.some((p: { id: string }) => p.id === body.data.id),
+		).toBe(true);
 	});
 
 	test("enforces 3 submissions per user per day with 429", async () => {
@@ -834,14 +836,11 @@ describe("POST /api/places/:id/suggestions", () => {
 		expect((await json(listRes)).data).toHaveLength(1);
 
 		const approveRes = await app.handle(
-			new Request(
-				`http://test/api/admin/suggestions/${body.data.id}/approve`,
-				{
-					method: "POST",
-					headers: { "content-type": "application/json", cookie: admCookie },
-					body: JSON.stringify({ note: "Valid" }),
-				},
-			),
+			new Request(`http://test/api/admin/suggestions/${body.data.id}/approve`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: admCookie },
+				body: JSON.stringify({ note: "Valid" }),
+			}),
 		);
 		expect(approveRes.status).toBe(200);
 		expect((await json(approveRes)).data.status).toBe("approved");

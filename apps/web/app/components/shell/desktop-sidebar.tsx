@@ -1,10 +1,12 @@
 import gsap from "gsap";
 import { ChevronLeft, ChevronRight, Keyboard } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
+import { Separator } from "~/components/ui/separator";
 import {
 	Sidebar,
 	SidebarContent,
@@ -14,7 +16,11 @@ import {
 	SidebarMenu,
 	SidebarMenuItem,
 } from "~/components/ui/sidebar";
-import { GITHUB_REPO_URL, type NavItem } from "~/data/nav-config";
+import {
+	GITHUB_REPO_URL,
+	isNavItemActive,
+	type NavItem,
+} from "~/data/nav-config";
 import { cn } from "~/lib/utils";
 import { GitHubMark } from "./github-mark";
 
@@ -23,6 +29,7 @@ interface DesktopSidebarProps {
 	onToggleCollapse: () => void;
 	onOpenShortcuts: () => void;
 	items: NavItem[];
+	managementItems: NavItem[];
 }
 
 export function DesktopSidebar({
@@ -30,6 +37,7 @@ export function DesktopSidebar({
 	onToggleCollapse,
 	onOpenShortcuts,
 	items,
+	managementItems,
 }: DesktopSidebarProps) {
 	const location = useLocation();
 	const sidebarRef = useRef<HTMLElement>(null);
@@ -76,7 +84,7 @@ export function DesktopSidebar({
 	}, []);
 
 	useEffect(() => {
-		const _syncKey = `${location.pathname}:${collapsed}:${items.length}`;
+		const _syncKey = `${location.pathname}:${collapsed}:${items.length}:${managementItems.length}`;
 		if (!_syncKey) return;
 		const frame = window.requestAnimationFrame(() => updateIndicator());
 		const settleTimer = window.setTimeout(() => updateIndicator(), 250);
@@ -84,7 +92,13 @@ export function DesktopSidebar({
 			window.cancelAnimationFrame(frame);
 			window.clearTimeout(settleTimer);
 		};
-	}, [updateIndicator, location.pathname, collapsed, items.length]);
+	}, [
+		updateIndicator,
+		location.pathname,
+		collapsed,
+		items.length,
+		managementItems.length,
+	]);
 
 	useEffect(() => {
 		const handleResize = () => updateIndicator(true);
@@ -130,69 +144,62 @@ export function DesktopSidebar({
 		<SidebarMenu>
 			{navItems.map((item) => {
 				const Icon = item.icon;
+				const isActive = isNavItemActive(item.to, location.pathname);
 				return (
 					<SidebarMenuItem key={item.to}>
-						<NavLink
+						<Link
 							to={item.to}
-							end={item.to === "/"}
+							aria-current={isActive ? "page" : undefined}
 							aria-label={collapsed ? item.label : undefined}
 							title={collapsed ? item.label : undefined}
-							className={({ isActive }) =>
-								cn(
-									"group relative z-10 flex min-h-11 items-center gap-3 overflow-hidden rounded-[10px] pl-4.5 pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
-									isActive
-										? "text-primary-foreground"
-										: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
-								)
-							}
+							className={cn(
+								"group relative z-10 flex min-h-11 items-center gap-3 overflow-hidden rounded-[10px] pl-4.5 pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
+								isActive
+									? "text-primary-foreground"
+									: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
+							)}
 						>
-							{({ isActive }) => (
-								<>
-									<span className="relative inline-flex shrink-0 items-center justify-center">
-										<Icon
-											className={cn(
-												"size-5 shrink-0 transition-transform duration-200 group-hover:scale-105",
-												isActive
-													? "text-primary-foreground"
-													: "text-muted-foreground group-hover:text-secondary-foreground",
-											)}
-											aria-hidden="true"
-										/>
-										{collapsed && item.badge ? (
-											<span
-												className={cn(
-													"absolute -right-2 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-4 tabular-nums",
-													isActive
-														? "bg-card text-primary"
-														: "bg-primary text-primary-foreground",
-												)}
-											>
-												{item.badge}
-											</span>
-										) : null}
-									</span>
+							<span className="relative inline-flex shrink-0 items-center justify-center">
+								<Icon
+									className={cn(
+										"size-5 shrink-0 transition-transform duration-200 group-hover:scale-105",
+										isActive
+											? "text-primary-foreground"
+											: "text-muted-foreground group-hover:text-secondary-foreground",
+									)}
+									aria-hidden="true"
+								/>
+								{collapsed && item.badge ? (
 									<span
-										aria-hidden={collapsed}
 										className={cn(
-											"flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 motion-reduce:transition-none",
-											collapsed
-												? "max-w-0 opacity-0"
-												: "max-w-42.5 opacity-100",
+											"absolute -right-2 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-4 tabular-nums",
+											isActive
+												? "bg-card text-primary"
+												: "bg-primary text-primary-foreground",
 										)}
 									>
-										<span className="truncate">{item.label}</span>
-										{item.badge ? (
-											<Badge
-												variant={isActive ? "secondary" : "outline"}
-												className="shrink-0 tabular-nums"
-											>
-												{item.badge}
-											</Badge>
-										) : null}
+										{item.badge}
 									</span>
-								</>
-							)}
-						</NavLink>
+								) : null}
+							</span>
+							<span
+								aria-hidden={collapsed}
+								className={cn(
+									"flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 motion-reduce:transition-none",
+									collapsed ? "max-w-0 opacity-0" : "max-w-42.5 opacity-100",
+								)}
+							>
+								<span className="truncate">{item.label}</span>
+								{item.badge ? (
+									<Badge
+										variant={isActive ? "secondary" : "outline"}
+										className="shrink-0 tabular-nums"
+									>
+										{item.badge}
+									</Badge>
+								) : null}
+							</span>
+						</Link>
 					</SidebarMenuItem>
 				);
 			})}
@@ -227,11 +234,13 @@ export function DesktopSidebar({
 							collapsed && "hidden",
 						)}
 					>
-						<img
+						<Image
 							src="/images/darasa.webp"
 							alt=""
 							width={36}
 							height={36}
+							priority
+							style={{ objectFit: "contain" }}
 							className="size-9 shrink-0 object-contain"
 						/>
 						<span className="overflow-hidden whitespace-nowrap text-base font-bold tracking-tight text-foreground">
@@ -273,6 +282,13 @@ export function DesktopSidebar({
 					/>
 
 					<SidebarGroup>{renderNavItems(items)}</SidebarGroup>
+
+					{managementItems.length > 0 ? (
+						<>
+							<Separator className="my-1 bg-sidebar-border" />
+							<SidebarGroup>{renderNavItems(managementItems)}</SidebarGroup>
+						</>
+					) : null}
 				</nav>
 
 				<SidebarGroup className="mt-auto space-y-1 pt-2">

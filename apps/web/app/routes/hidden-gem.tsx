@@ -21,6 +21,7 @@ import { VERIFICATION_LABELS } from "~/data/explore-filters";
 import { api } from "~/lib/api-client";
 import { mapApiPlaceListItem, toCategorySlug } from "~/lib/api-mappers";
 import type { BatangDistrict } from "~/lib/types";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/hidden-gem";
@@ -49,8 +50,9 @@ export default function HiddenGemPage() {
 		verification: verificationFilter,
 		viewMode,
 	} = exploreFilters;
+	const debouncedKeyword = useDebouncedValue(keyword, 300);
 
-	const filterSignature = `${keyword.trim()}|${categoryFilter}|${districtFilter}|${verificationFilter}`;
+	const filterSignature = `${debouncedKeyword.trim()}|${categoryFilter}|${districtFilter}|${verificationFilter}`;
 
 	const fetchHiddenGemPage = useCallback(
 		async ({
@@ -64,7 +66,7 @@ export default function HiddenGemPage() {
 		}) => {
 			const res = await api.places.hiddenGems(
 				{
-					q: keyword.trim() || undefined,
+					q: debouncedKeyword.trim() || undefined,
 					category:
 						categoryFilter !== "all"
 							? toCategorySlug(categoryFilter)
@@ -86,7 +88,7 @@ export default function HiddenGemPage() {
 				},
 			};
 		},
-		[keyword, categoryFilter, districtFilter, verificationFilter],
+		[debouncedKeyword, categoryFilter, districtFilter, verificationFilter],
 	);
 
 	const emptyPlaces = useMemo(() => [], []);

@@ -1,15 +1,8 @@
-import {
-	BadgeCheck,
-	GitPullRequest,
-	Lock,
-	ShieldCheck,
-	Users,
-} from "lucide-react";
+import { BadgeCheck, GitPullRequest, Lock, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { AdminClaimsTab } from "~/components/admin/admin-claims-tab";
 import { AdminPlacesTab } from "~/components/admin/admin-places-tab";
-import { AdminUsersTab } from "~/components/admin/admin-users-tab";
 import { EditSuggestionsSection } from "~/components/contribute/edit-suggestions-section";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
@@ -23,13 +16,14 @@ export function meta(_args: Route.MetaArgs) {
 		{
 			name: "description",
 			content:
-				"Tinjau klaim profil usaha, verifikasi data tempat kuliner, dan kelola pengguna di Darasa.",
+				"Tinjau klaim profil usaha, verifikasi data tempat kuliner, dan moderasi usulan edit di Darasa.",
 		},
 	];
 }
 
 export default function AdminVerificationPage() {
 	const {
+		hydrated,
 		currentUser,
 		claims,
 		places,
@@ -39,34 +33,59 @@ export default function AdminVerificationPage() {
 		setPlaceVerification,
 		reviewEditSuggestion,
 		refreshAdminSummary,
+		refreshAdminData,
 		notify,
 	} = useDarasa();
 
 	const [searchParams, setSearchParams] = useSearchParams();
 	const tabParam = searchParams.get("tab");
 	const initialTab =
-		tabParam === "places" || tabParam === "suggestions" || tabParam === "users"
-			? tabParam
-			: "claims";
+		tabParam === "places" || tabParam === "suggestions" ? tabParam : "claims";
 
 	const [activeTab, setActiveTab] = useState<
-		"claims" | "places" | "suggestions" | "users"
+		"claims" | "places" | "suggestions"
 	>(initialTab);
 
 	useEffect(() => {
 		if (
 			tabParam === "claims" ||
 			tabParam === "places" ||
-			tabParam === "suggestions" ||
-			tabParam === "users"
+			tabParam === "suggestions"
 		) {
 			setActiveTab(tabParam);
 		}
 	}, [tabParam]);
 
-	const handleTabChange = (
-		nextTab: "claims" | "places" | "suggestions" | "users",
-	) => {
+	useEffect(() => {
+		if (!hydrated || currentUser.role !== "admin") return;
+		void refreshAdminData();
+	}, [hydrated, currentUser.role, refreshAdminData]);
+
+	if (tabParam === "users") {
+		return <Navigate to="/admin/users" replace />;
+	}
+
+	if (!hydrated) {
+		return (
+			<section
+				aria-busy="true"
+				aria-label="Memuat halaman admin"
+				className="space-y-6 pb-8"
+			>
+				<div className="space-y-2 border-b border-border pb-5">
+					<div className="h-8 w-72 max-w-full rounded-[6px] bg-muted animate-pulse" />
+					<div className="h-4 w-96 max-w-full rounded-[6px] bg-muted animate-pulse" />
+				</div>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+					<div className="h-16 rounded-md bg-muted animate-pulse" />
+					<div className="h-16 rounded-md bg-muted animate-pulse" />
+					<div className="h-16 rounded-md bg-muted animate-pulse" />
+				</div>
+			</section>
+		);
+	}
+
+	const handleTabChange = (nextTab: "claims" | "places" | "suggestions") => {
 		setActiveTab(nextTab);
 		setSearchParams(
 			(prev) => {
@@ -103,7 +122,7 @@ export default function AdminVerificationPage() {
 							</h2>
 							<p className="text-sm text-muted-foreground">
 								Masuk menggunakan akun administrator untuk mengelola antrean
-								moderasi dan data pengguna.
+								moderasi dan verifikasi tempat.
 							</p>
 						</div>
 					</div>
@@ -172,7 +191,7 @@ export default function AdminVerificationPage() {
 			<Tabs
 				value={activeTab}
 				onValueChange={(val) =>
-					handleTabChange(val as "claims" | "places" | "suggestions" | "users")
+					handleTabChange(val as "claims" | "places" | "suggestions")
 				}
 			>
 				<TabsList aria-label="Kategori peninjauan admin">
@@ -187,10 +206,6 @@ export default function AdminVerificationPage() {
 					<TabsTrigger value="suggestions">
 						<GitPullRequest className="size-4" aria-hidden="true" />
 						Usulan Edit ({pendingSuggestions} menunggu)
-					</TabsTrigger>
-					<TabsTrigger value="users">
-						<Users className="size-4" aria-hidden="true" />
-						Pengguna
 					</TabsTrigger>
 				</TabsList>
 
@@ -242,10 +257,6 @@ export default function AdminVerificationPage() {
 							/>
 						)}
 					</div>
-				</TabsContent>
-
-				<TabsContent value="users">
-					<AdminUsersTab currentAdminId={currentUser.id} />
 				</TabsContent>
 			</Tabs>
 		</div>

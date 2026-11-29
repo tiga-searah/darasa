@@ -1,6 +1,7 @@
 import { LogIn } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import type { ContributorLevelInfo } from "~/data/contribute-xp";
 import type { UserAccount } from "~/lib/types";
 import { cn } from "~/lib/utils";
@@ -36,14 +37,13 @@ export function ContributorHeroCard({
 			className="flex flex-col items-center pb-2 pt-1 text-center"
 		>
 			<div className="flex w-full max-w-lg flex-col items-center space-y-3.5">
-				<img
+				<Image
 					src={currentUser.avatarUrl || "/images/avatar-profile.svg"}
 					alt={`Avatar ${currentUser.name}`}
 					width={56}
 					height={56}
-					onError={(e) => {
-						e.currentTarget.src = "/images/avatar-profile.svg";
-					}}
+					priority
+					fallbackSrc="/images/avatar-profile.svg"
 					className={cn(
 						"size-14 shrink-0 rounded-full border-2 object-cover bg-muted",
 						isVisitor ? "border-border" : "border-primary",

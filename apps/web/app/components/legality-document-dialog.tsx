@@ -7,6 +7,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "~/components/ui/dialog";
+import { Image } from "~/components/ui/image";
 
 interface LegalityDocumentDialogProps {
 	open: boolean;
@@ -51,9 +52,19 @@ export function LegalityDocumentDialog({
 					<div className="space-y-3">
 						{isImage ? (
 							<div className="overflow-hidden rounded-[10px] border border-border bg-muted/40">
-								<img
+								<Image
 									src={fileUrl}
 									alt={`Surat legalitas ${title}`}
+									width={1200}
+									height={900}
+									style={{
+										width: "100%",
+										height: "auto",
+										maxWidth: "100%",
+										maxHeight: "65dvh",
+										aspectRatio: "auto",
+										objectFit: "contain",
+									}}
 									className="max-h-[65dvh] w-full object-contain"
 								/>
 							</div>

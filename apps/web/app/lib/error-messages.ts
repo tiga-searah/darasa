@@ -33,6 +33,10 @@ const EXACT_ERROR_TRANSLATIONS: Record<string, string> = {
 		"Tidak dapat membalas ulasan yang belum diterbitkan.",
 	"an active claim already exists for this place":
 		"Sudah ada pengajuan klaim yang aktif untuk tempat ini.",
+	"you already have a pending claim for this place":
+		"Anda sudah mengajukan klaim untuk tempat ini dan masih menunggu tinjauan admin.",
+	"this place already has an approved owner":
+		"Tempat ini sudah memiliki pemilik yang disetujui admin.",
 	"claim is not pending": "Pengajuan klaim ini sudah diproses sebelumnya.",
 	"suggestion is not pending":
 		"Usulan perubahan ini sudah diproses sebelumnya.",

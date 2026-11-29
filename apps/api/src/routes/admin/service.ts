@@ -2,10 +2,10 @@ import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
 import type { OpeningHours } from "../../database/schema/places";
-import { parsePriceBounds } from "../../lib/price";
-import { awardXp } from "../../lib/xp";
 import type { Storage } from "../../lib/ports";
+import { parsePriceBounds } from "../../lib/price";
 import { recomputePlaceStats } from "../../lib/ranking";
+import { awardXp } from "../../lib/xp";
 import {
 	ApiError,
 	conflict,
@@ -17,12 +17,12 @@ import {
 import { resolveMediaUrlMap } from "../media/service";
 import type {
 	AdminPlacesQueryType,
-	ModerateReviewBodyType,
-	UpdateVerificationBodyType,
 	AdminSuggestionsQueryType,
-	SuggestionDecisionBodyType,
 	AdminUpdateUserBodyType,
 	AdminUsersQueryType,
+	ModerateReviewBodyType,
+	SuggestionDecisionBodyType,
+	UpdateVerificationBodyType,
 } from "./model";
 
 export async function listAdminPlaces(
@@ -49,7 +49,16 @@ export async function listAdminPlaces(
 		);
 	}
 	if (query.district?.trim()) {
-		conditions.push(eq(schema.places.district, query.district.trim()));
+		const normalizedDistrict = query.district.trim();
+		if (normalizedDistrict.toLowerCase() === "kandeman") {
+			const kandemanCond = or(
+				ilike(schema.places.district, "Kandeman"),
+				ilike(schema.places.district, "Sigandu & Klidang"),
+			);
+			if (kandemanCond) conditions.push(kandemanCond);
+		} else {
+			conditions.push(eq(schema.places.district, normalizedDistrict));
+		}
 	}
 	if (query.verified === "community") {
 		conditions.push(eq(schema.places.communityVerified, true));

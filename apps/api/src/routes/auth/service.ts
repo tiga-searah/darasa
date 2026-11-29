@@ -119,7 +119,8 @@ export async function updateProfile(
 		updatedAt: new Date(),
 	};
 	if (input.name !== undefined) updates.name = input.name.trim();
-	if (input.email !== undefined) updates.email = input.email.trim().toLowerCase();
+	if (input.email !== undefined)
+		updates.email = input.email.trim().toLowerCase();
 	if (input.avatarUrl !== undefined) updates.avatarUrl = input.avatarUrl;
 
 	if (input.newPassword !== undefined) {
@@ -133,11 +134,7 @@ export async function updateProfile(
 				);
 			}
 			if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
-				throw new ApiError(
-					"FORBIDDEN",
-					403,
-					"Current password is incorrect",
-				);
+				throw new ApiError("FORBIDDEN", 403, "Current password is incorrect");
 			}
 		}
 		updates.passwordHash = await hashPassword(input.newPassword);

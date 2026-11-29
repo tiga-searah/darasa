@@ -7,6 +7,7 @@ import {
 	PriceRangeField,
 } from "~/components/place-schedule-price-fields";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -22,10 +23,11 @@ import {
 	DISTRICT_COORDINATES,
 	PLACE_CATEGORIES,
 } from "~/data/batang-places";
-import { readImageFiles } from "~/data/contribute";
+import { readCompressedImageFiles } from "~/data/contribute";
 import { getErrorMessage } from "~/lib/error-messages";
 import type { BatangDistrict, PlaceCategory } from "~/lib/types";
 import { cn } from "~/lib/utils";
+import { isDistrictDefaultCoords } from "./add-place-draft-storage";
 import { AddPlaceLocationSection } from "./add-place-location-section";
 import { AddPlaceLivePreview } from "./add-place-preview";
 import { AddPlaceSuccess } from "./add-place-success";
@@ -69,6 +71,7 @@ export function AddPlaceForm({
 	const [geoMessage, setGeoMessage] = useState<string | null>(null);
 	const [hasCustomLocation, setHasCustomLocation] = useState(false);
 	const [photoError, setPhotoError] = useState<string | null>(null);
+	const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
 	const [errors, setErrors] = useState<AddPlaceErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
@@ -103,11 +106,13 @@ export function AddPlaceForm({
 
 	const handleDistrictChange = (nextDistrict: BatangDistrict) => {
 		const coords = DISTRICT_COORDINATES[nextDistrict];
+		const preserveLocation =
+			hasCustomLocation || !isDistrictDefaultCoords(draft);
 		clearError("district", "lat", "lng");
 		onChangeDraft((prev) => ({
 			...prev,
 			district: nextDistrict,
-			...(hasCustomLocation
+			...(preserveLocation
 				? {}
 				: {
 						lat: String(coords.lat),
@@ -126,15 +131,20 @@ export function AddPlaceForm({
 
 	const handleFiles = async (files: FileList | File[] | null) => {
 		if (!files || files.length === 0) return;
-		const { urls, error } = await readImageFiles([files[0]]);
-		if (error) {
-			setPhotoError(error);
-			return;
-		}
+		setIsCompressingPhoto(true);
 		setPhotoError(null);
-		clearError("photo");
-		if (urls[0]) {
-			onChangeDraft((prev) => ({ ...prev, photoPreview: urls[0] }));
+		try {
+			const { urls, error } = await readCompressedImageFiles([files[0]]);
+			if (error) {
+				setPhotoError(error);
+				return;
+			}
+			clearError("photo");
+			if (urls[0]) {
+				onChangeDraft((prev) => ({ ...prev, photoPreview: urls[0] }));
+			}
+		} finally {
+			setIsCompressingPhoto(false);
 		}
 	};
 
@@ -163,6 +173,12 @@ export function AddPlaceForm({
 				legalityDocumentUrl: draft.legalityDocumentUrl.trim() || undefined,
 			});
 
+			onResetDraft();
+			setErrors({});
+			setPhotoError(null);
+			setGeoMessage(null);
+			setHasCustomLocation(false);
+			setMapsLinkInput("");
 			setCreatedPlace(created);
 		} catch (err) {
 			setSubmitError(
@@ -434,8 +450,12 @@ export function AddPlaceForm({
 						<PhotoUploadDropzone
 							id={photoId}
 							icon={ImagePlus}
-							title="Pilih atau seret foto ke sini"
-							subtitle="JPG, PNG, atau WebP maksimal 5 MB"
+							title={
+								isCompressingPhoto
+									? "Mengompres foto..."
+									: "Pilih atau seret foto ke sini"
+							}
+							subtitle="JPG, PNG, atau WebP maks. 15 MB (otomatis dikompres)"
 							required
 							hasError={Boolean(errors.photo)}
 							className="min-h-19"
@@ -448,11 +468,11 @@ export function AddPlaceForm({
 						) : null}
 						{draft.photoPreview ? (
 							<div className="relative inline-block">
-								<img
+								<Image
 									src={draft.photoPreview}
 									alt="Pratinjau foto tempat baru"
-									width={320}
-									height={200}
+									width={208}
+									height={128}
 									className="h-32 w-52 rounded-[10px] border border-border object-cover"
 								/>
 								<button
@@ -511,7 +531,11 @@ export function AddPlaceForm({
 						<Button asChild variant="ghost">
 							<Link to="/contribute">Batal</Link>
 						</Button>
-						<Button type="submit" size="lg" disabled={isSubmitting}>
+						<Button
+							type="submit"
+							size="lg"
+							disabled={isSubmitting || isCompressingPhoto}
+						>
 							<MapPinPlus className="size-4" aria-hidden="true" />
 							{isSubmitting ? "Mengirim..." : "Kirim"}
 						</Button>

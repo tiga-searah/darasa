@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	clampToBatangBounds,
 	isWithinBatangBounds,
 	parseGoogleMapsCoordinates,
 } from "../app/lib/maps";
@@ -72,9 +73,14 @@ describe("Google Maps coordinate parsing", () => {
 		assert.equal(parsed.resolvedUrlCandidate, "https://maps.app.goo.gl/abc123");
 	});
 
-	it("validates Batang bounding box", () => {
+	it("validates Batang bounding box and clamps out-of-bounds coordinates", () => {
 		assert.equal(isWithinBatangBounds(-6.9078, 109.7302), true);
+		assert.equal(isWithinBatangBounds(-6.9125, 109.7667), true);
 		assert.equal(isWithinBatangBounds(-6.2, 106.8166), false);
+		assert.equal(isWithinBatangBounds(-6.99, 110.42), false);
+
+		const clamped = clampToBatangBounds(-6.2, 110.42);
+		assert.equal(isWithinBatangBounds(clamped.lat, clamped.lng), true);
 	});
 });
 

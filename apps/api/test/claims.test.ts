@@ -459,4 +459,58 @@ describe("business claims", () => {
 		expect(body.data[0].documentUrls).toHaveLength(1);
 		expect(typeof body.data[0].documentUrls[0]).toBe("string");
 	});
+
+	test("several users can claim the same place; approving one rejects the rest and blocks new claims", async () => {
+		const place = await seedPlace("published");
+		const cookieA = await registerAs("multi-a@b.test");
+		const cookieB = await registerAs("multi-b@b.test");
+		const cookieC = await registerAs("multi-c@b.test");
+		const adminCookie = await registerAs("multi-adm@b.test", "admin");
+		const docA = await seedClaimDocument("multi-a@b.test");
+		const docB = await seedClaimDocument("multi-b@b.test");
+		const docC = await seedClaimDocument("multi-c@b.test");
+		const app = freshApp({ storage: memoryStorage() });
+
+		const claim = (cookie: string, docId: string) =>
+			app.handle(
+				new Request(`http://test/api/places/${place.id}/claims`, {
+					method: "POST",
+					headers: { "content-type": "application/json", cookie },
+					body: JSON.stringify({
+						evidence: {
+							note: "NIB",
+							documentMediaIds: [docId],
+							contactPhone: "+62812",
+						},
+					}),
+				}),
+			);
+
+		const a = await claim(cookieA, docA);
+		const b = await claim(cookieB, docB);
+		expect(a.status).toBe(201);
+		expect(b.status).toBe(201);
+		const idA = (await json(a)).data.id;
+		const idB = (await json(b)).data.id;
+
+		// same user cannot stack a second pending claim on the same place
+		expect((await claim(cookieA, docA)).status).toBe(409);
+
+		const approve = await app.handle(
+			new Request(`http://test/api/admin/claims/${idB}/approve`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: adminCookie },
+				body: JSON.stringify({}),
+			}),
+		);
+		expect(approve.status).toBe(200);
+
+		const losing = await db.query.businessClaims.findFirst({
+			where: { id: idA },
+		});
+		expect(losing?.status).toBe("rejected");
+
+		// once approved, nobody else can claim
+		expect((await claim(cookieC, docC)).status).toBe(409);
+	});
 });

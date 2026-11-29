@@ -29,6 +29,7 @@ import { SORT_LABELS } from "~/data/explore-filters";
 import { api } from "~/lib/api-client";
 import { mapApiPlaceListItem, toCategorySlug } from "~/lib/api-mappers";
 import type { BatangDistrict } from "~/lib/types";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/explore";
@@ -57,8 +58,9 @@ export default function ExplorePage() {
 	const gridRef = useRef<HTMLDivElement>(null);
 	const advancedPanelId = useId();
 	const sortSelectId = useId();
+	const debouncedKeyword = useDebouncedValue(exploreFilters.keyword, 300);
 
-	const filterSignature = `${exploreFilters.keyword.trim()}|${exploreFilters.category}|${exploreFilters.district}|${exploreFilters.verification}|${exploreFilters.minRating}|${exploreFilters.priceTier}|${exploreFilters.onlyHiddenGem}|${exploreFilters.onlyBookmarked}|${exploreFilters.sortBy}`;
+	const filterSignature = `${debouncedKeyword.trim()}|${exploreFilters.category}|${exploreFilters.district}|${exploreFilters.verification}|${exploreFilters.minRating}|${exploreFilters.priceTier}|${exploreFilters.onlyHiddenGem}|${exploreFilters.onlyBookmarked}|${exploreFilters.sortBy}`;
 
 	const fetchExplorePage = useCallback(
 		async ({
@@ -72,7 +74,7 @@ export default function ExplorePage() {
 		}) => {
 			const res = await api.places.list(
 				{
-					q: exploreFilters.keyword.trim() || undefined,
+					q: debouncedKeyword.trim() || undefined,
 					category:
 						exploreFilters.category !== "all"
 							? toCategorySlug(exploreFilters.category)
@@ -111,7 +113,7 @@ export default function ExplorePage() {
 			};
 		},
 		[
-			exploreFilters.keyword,
+			debouncedKeyword,
 			exploreFilters.category,
 			exploreFilters.district,
 			exploreFilters.verification,

@@ -118,6 +118,24 @@ describe("validateAddPlaceDraft", () => {
 		assert.equal(withInvalidDoc.isValid, false);
 		assert.ok(withInvalidDoc.errors.legalityDocument);
 	});
+
+	it("accepts Kandeman coordinates and rejects coordinates outside Kabupaten Batang", () => {
+		const kandeman = validateAddPlaceDraft({
+			...makeValidDraft(),
+			district: "Kandeman",
+			lat: "-6.9125",
+			lng: "109.7667",
+		});
+		assert.equal(kandeman.isValid, true);
+
+		const semarang = validateAddPlaceDraft({
+			...makeValidDraft(),
+			lat: "-6.9932",
+			lng: "110.4203",
+		});
+		assert.equal(semarang.isValid, false);
+		assert.ok(semarang.errors.lng);
+	});
 });
 
 describe("combined numeric input formatters", () => {

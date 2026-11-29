@@ -27,6 +27,7 @@ import {
 	PriceRangeField,
 } from "~/components/place-schedule-price-fields";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -637,7 +638,7 @@ export default function AdminEditPlacePage() {
 								<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-1">
 									{photoItems.map((item, idx) => (
 										<div key={item.id} className="relative">
-											<img
+											<Image
 												src={item.url}
 												alt={`Foto ${idx + 1} ${place.name}`}
 												width={240}

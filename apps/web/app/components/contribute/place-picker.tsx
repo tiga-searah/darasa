@@ -1,9 +1,11 @@
 import { Check, MapPin, MapPinPlus, Search, Star, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { cn } from "~/lib/utils";
 
 interface PlacePickerProps {
@@ -32,18 +34,19 @@ export function PlacePicker({
 	listClassName,
 }: PlacePickerProps) {
 	const [query, setQuery] = useState("");
+	const debouncedQuery = useDebouncedValue(query, 250);
 	const searchId = useId();
 	const listboxId = useId();
 
 	const filteredPlaces = useMemo(() => {
-		const q = query.trim().toLowerCase();
+		const q = debouncedQuery.trim().toLowerCase();
 		if (!q) return places;
 		return places.filter((p) => {
 			const haystack =
 				`${p.name} ${p.district} ${p.category} ${p.address}`.toLowerCase();
 			return haystack.includes(q);
 		});
-	}, [places, query]);
+	}, [places, debouncedQuery]);
 
 	return (
 		<div className="space-y-3">
@@ -146,11 +149,11 @@ export function PlacePicker({
 									isSelected ? "bg-primary-soft/50" : "hover:bg-muted/45",
 								)}
 							>
-								<img
+								<Image
 									src={place.photos[0] ?? "/images/megono-batang.svg"}
 									alt=""
-									width={48}
-									height={48}
+									width={44}
+									height={44}
 									className="size-11 shrink-0 rounded-[6px] border border-border object-cover bg-muted"
 								/>
 								<div className="min-w-0 flex-1 space-y-0.5">

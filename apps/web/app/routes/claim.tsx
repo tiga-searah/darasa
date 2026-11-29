@@ -14,6 +14,7 @@ import { LegalityDocumentField } from "~/components/legality-document-field";
 import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
@@ -268,7 +269,7 @@ export default function ClaimBusinessPage() {
 						Profil usaha yang diklaim
 					</p>
 					<div className="flex items-center gap-2.5 rounded-md border border-primary/40 bg-primary-soft/50 p-2.5">
-						<img
+						<Image
 							src={targetPlace.photos[0] ?? "/images/megono-batang.svg"}
 							alt=""
 							width={44}

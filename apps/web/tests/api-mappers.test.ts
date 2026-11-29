@@ -169,7 +169,7 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 			},
 			description: "Deskripsi lengkap",
 			address: "Jl. Veteran",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			priceRange: "Rp 12.000 - Rp 25.000",
 			latitude: -6.9,
 			longitude: 109.7,
@@ -259,6 +259,13 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 		assert.equal(mapped.legalityDocumentUrl, "https://cdn.example/nib.pdf");
 		assert.equal(mapped.reviews.length, 1);
 		assert.equal(mapped.verificationStatus, "owner_verified");
+		assert.equal(mapped.district, "Kandeman");
+
+		const legacyMapped = mapApiPlaceDetail(
+			{ ...detail, district: "Sigandu & Klidang" },
+			[],
+		);
+		assert.equal(legacyMapped.district, "Kandeman");
 	});
 });
 

@@ -42,10 +42,15 @@ export const businessClaims = pgTable(
 		...timestamps(),
 	},
 	(t) => [
-		// At most one live claim per place; rejected claims free the slot.
-		uniqueIndex("business_claims_active_place_uq")
+		// Several users may have a pending claim on the same place (admin decides),
+		// but a place can only ever have one approved claim.
+		uniqueIndex("business_claims_approved_place_uq")
 			.on(t.placeId)
-			.where(sql`${t.status} in ('pending', 'approved')`),
+			.where(sql`${t.status} = 'approved'`),
+		// A user can only have one pending claim per place (no duplicate spam).
+		uniqueIndex("business_claims_pending_user_place_uq")
+			.on(t.placeId, t.claimantId)
+			.where(sql`${t.status} = 'pending'`),
 		index("business_claims_status_idx").on(t.status, t.createdAt),
 		index("business_claims_claimant_idx").on(t.claimantId),
 	],

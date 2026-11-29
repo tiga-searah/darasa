@@ -21,6 +21,7 @@ export default [
 		route("owner", "routes/owner.tsx"),
 		route("admin", "routes/admin.tsx"),
 		route("admin/places/:slug/edit", "routes/admin-edit-place.tsx"),
+		route("admin/users", "routes/admin-users.tsx"),
 		route("admin/users/:userId", "routes/admin-user-detail.tsx"),
 		route("settings", "routes/settings.tsx"),
 	]),

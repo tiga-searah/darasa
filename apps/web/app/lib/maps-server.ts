@@ -1,4 +1,5 @@
 import {
+	BATANG_NOMINATIM_VIEWBOX,
 	buildParsedResult,
 	isAllowedGoogleMapsHost,
 	type ParsedMapsResult,
@@ -110,6 +111,7 @@ async function geocodePlaceQuery(
 		const searchUrl = new URL("https://nominatim.openstreetmap.org/search");
 		searchUrl.searchParams.set("format", "jsonv2");
 		searchUrl.searchParams.set("countrycodes", "id");
+		searchUrl.searchParams.set("viewbox", BATANG_NOMINATIM_VIEWBOX);
 		searchUrl.searchParams.set("limit", "1");
 		searchUrl.searchParams.set("q", query);
 

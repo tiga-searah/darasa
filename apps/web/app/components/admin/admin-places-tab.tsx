@@ -35,6 +35,7 @@ import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
 import { VERIFICATION_LABELS } from "~/data/explore-filters";
 import type { BatangDistrict, VerificationStatus } from "~/lib/types";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
@@ -102,6 +103,7 @@ export function AdminPlacesTab({
 	onSetPlaceVerification,
 }: AdminPlacesTabProps) {
 	const [keyword, setKeyword] = useState("");
+	const debouncedKeyword = useDebouncedValue(keyword, 250);
 	const [districtFilter, setDistrictFilter] = useState<BatangDistrict | "all">(
 		"all",
 	);
@@ -116,7 +118,7 @@ export function AdminPlacesTab({
 	const verifyId = useId();
 
 	const filteredPlaces = useMemo(() => {
-		const q = keyword.trim().toLowerCase();
+		const q = debouncedKeyword.trim().toLowerCase();
 		return places
 			.filter((p) => {
 				if (q) {
@@ -140,9 +142,9 @@ export function AdminPlacesTab({
 					(VERIFICATION_PRIORITY[a.verificationStatus] ?? 0) -
 					(VERIFICATION_PRIORITY[b.verificationStatus] ?? 0),
 			);
-	}, [places, keyword, districtFilter, verificationFilter]);
+	}, [places, debouncedKeyword, districtFilter, verificationFilter]);
 
-	const filterSignature = `${keyword.trim()}|${districtFilter}|${verificationFilter}`;
+	const filterSignature = `${debouncedKeyword.trim()}|${districtFilter}|${verificationFilter}`;
 	const {
 		visibleItems: visiblePlaces,
 		visibleCount,

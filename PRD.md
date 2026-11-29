@@ -44,6 +44,7 @@ Make local culinary businesses in Batang easier to discover through reliable, co
 ### 1.5 Non-Goals
 
 Darasa is not intended to provide:
+
 - Food ordering or table reservations.
 - Online payments or payment processing.
 - Food delivery or courier management.
@@ -61,6 +62,7 @@ Darasa has four principal roles (`visitor`, `user`, `owner`, `admin`).
 Unauthenticated users can browse and discover culinary places without signing in.
 
 **Capabilities:**
+
 - Browse Home spotlights, shelves, and latest community updates.
 - Search and filter places in Explore by keyword, category, district, price tier, minimum rating, and verification status.
 - View place details, photo galleries, rating breakdowns, reviews, owner replies, and map locations.
@@ -72,6 +74,7 @@ Unauthenticated users can browse and discover culinary places without signing in
 Authenticated users (via email/password or Google OAuth) inherit all visitor capabilities and can contribute to the community.
 
 **Capabilities:**
+
 - Submit new culinary places (with interactive map picker or Google Maps link resolution).
 - Write, edit, or delete their own ratings and reviews, and upload review/place photos.
 - Like/upvote helpful reviews and bookmark places for later.
@@ -84,6 +87,7 @@ Authenticated users (via email/password or Google OAuth) inherit all visitor cap
 A user is promoted to `owner` once their first business claim is approved by an administrator. Per-place management authority is enforced strictly through approved `business_claims` records.
 
 **Capabilities:**
+
 - Access the Business Owner Dashboard (`/owner`).
 - Update basic business information (description, address, opening hours, price range, phone/WhatsApp).
 - View place visit statistics (total views and daily view history).
@@ -94,6 +98,7 @@ A user is promoted to `owner` once their first business claim is approved by an 
 Administrators oversee platform data quality, claims, and user moderation.
 
 **Capabilities:**
+
 - Review and approve or reject business-profile claims (including inspecting private claim documents).
 - Manage culinary places (edit details, archive places, toggle `communityVerified` and `ownerVerified` statuses).
 - Moderate user reviews (`published`, `hidden`, `removed`).
@@ -118,7 +123,7 @@ Administrators oversee platform data quality, claims, and user moderation.
   - Write Review (`/contribute/write-review`) with rating, text, and photo upload.
   - Suggest Info Update (`/contribute/update-info`) for proposing patches to address, opening hours, price range, phone, or description.
 - **Media Upload Pipeline:** Two-step presigned S3/RustFS upload (`POST /media/uploads` → direct upload → `POST /media/:id/commit` with MIME/size verification), supporting public place/review photos and private claim documents.
-- **Business Claiming (`/claim`):** Submission of claim evidence (`note`, `contactPhone`, `businessRole`, private documents) with a unique constraint allowing at most one active (`pending` or `approved`) claim per place.
+- **Business Claiming (`/claim`):** Submission of claim evidence (`note`, `contactPhone`, `businessRole`, private documents) with unique constraints allowing at most one approved claim per place and one pending claim per user per place (several users may have pending claims on the same place; the admin decides).
 - **Business Owner Dashboard (`/owner`):** Profile editing, daily/total view analytics, and review replies for claimed places.
 - **Admin Console (`/admin/*`):** Tabs for Claims, Places (and `/admin/places/:slug/edit`), Edit Suggestions, and Users (and `/admin/users/:userId` detail/stats).
 
@@ -134,56 +139,56 @@ Priority definitions: **Must** (core experience), **Should** (supporting capabil
 
 ### 4.1 Authentication and Account Management
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-001 | The system must provide user registration and login pages with email/password validation and clear error messages. | Must |
-| FR-002 | The system should support Google OAuth sign-in and account linking. | Should |
-| FR-003 | The system must associate all contributions (places, reviews, photos, suggestions, claims) with the submitting user account. | Must |
-| FR-004 | The system must enforce role-aware access control for `visitor`, `user`, `owner`, and `admin` roles using sliding HTTP-only session cookies. | Must |
-| FR-005 | Authenticated users should be able to update their profile name, email, avatar, and password via Account Settings. | Should |
+| ID     | Requirement                                                                                                                                  | Priority |
+| :----- | :------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-001 | The system must provide user registration and login pages with email/password validation and clear error messages.                           | Must     |
+| FR-002 | The system should support Google OAuth sign-in and account linking.                                                                          | Should   |
+| FR-003 | The system must associate all contributions (places, reviews, photos, suggestions, claims) with the submitting user account.                 | Must     |
+| FR-004 | The system must enforce role-aware access control for `visitor`, `user`, `owner`, and `admin` roles using sliding HTTP-only session cookies. | Must     |
+| FR-005 | Authenticated users should be able to update their profile name, email, avatar, and password via Account Settings.                           | Should   |
 
 ### 4.2 Explore, Search, Filters, and Bookmarks
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-006 | The system must display a browsable, paginated list of culinary places on Home and Explore. | Must |
-| FR-007 | Users must be able to search places by keyword and filter by category, Batang district, price tier, minimum rating, and verification status. | Must |
-| FR-008 | Users should be able to toggle between Grid/List and Map views, and bookmark places to view later on `/bookmarks`. | Should |
-| FR-009 | The Explore experience must provide direct access to Hidden Gem discovery mode. | Must |
+| ID     | Requirement                                                                                                                                  | Priority |
+| :----- | :------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-006 | The system must display a browsable, paginated list of culinary places on Home and Explore.                                                  | Must     |
+| FR-007 | Users must be able to search places by keyword and filter by category, Batang district, price tier, minimum rating, and verification status. | Must     |
+| FR-008 | Users should be able to toggle between Grid/List and Map views, and bookmark places to view later on `/bookmarks`.                           | Should   |
+| FR-009 | The Explore experience must provide direct access to Hidden Gem discovery mode.                                                              | Must     |
 
 ### 4.3 Culinary Place Details
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-010 | Each place detail page must display name, category, district, verification badge, photos, average rating, rating breakdown, and user reviews. | Must |
-| FR-011 | The detail page must display GPS coordinates, interactive map preview, and external Google Maps link. | Must |
-| FR-012 | The detail page should display address, weekly opening hours (WIB), price range, and phone/WhatsApp contact when available. | Should |
-| FR-013 | The system should track place detail views (`viewsTotal` and daily `place_stats`) to support owner analytics and Hidden Gem exposure decay. | Should |
+| ID     | Requirement                                                                                                                                   | Priority |
+| :----- | :-------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-010 | Each place detail page must display name, category, district, verification badge, photos, average rating, rating breakdown, and user reviews. | Must     |
+| FR-011 | The detail page must display GPS coordinates, interactive map preview, and external Google Maps link.                                         | Must     |
+| FR-012 | The detail page should display address, weekly opening hours (WIB), price range, and phone/WhatsApp contact when available.                   | Should   |
+| FR-013 | The system should track place detail views (`viewsTotal` and daily `place_stats`) to support owner analytics and Hidden Gem exposure decay.   | Should   |
 
 ### 4.4 Community Contributions & Gamification
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-014 | Registered users must be able to submit a new culinary place with name, category, district, and GPS coordinates (via map picker or Google Maps URL resolver). | Must |
-| FR-015 | Place submissions should support initial photos, opening hours, price range, phone, and an optional legality document (`NIB/SKU/SIUP`). | Should |
-| FR-016 | Registered users should be able to propose info updates (`place_suggestions`) for existing places, subject to administrator approval. | Should |
-| FR-017 | The system should award XP (`add_place`: +15, `write_review`: +8, `add_photo`: +5, `update_info`: +4) and display contributor levels (Levels 1–15) and contribution history. | Should |
+| ID     | Requirement                                                                                                                                                                  | Priority |
+| :----- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-014 | Registered users must be able to submit a new culinary place with name, category, district, and GPS coordinates (via map picker or Google Maps URL resolver).                | Must     |
+| FR-015 | Place submissions should support initial photos, opening hours, price range, phone, and an optional legality document (`NIB/SKU/SIUP`).                                      | Should   |
+| FR-016 | Registered users should be able to propose info updates (`place_suggestions`) for existing places, subject to administrator approval.                                        | Should   |
+| FR-017 | The system should award XP (`add_place`: +15, `write_review`: +8, `add_photo`: +5, `update_info`: +4) and display contributor levels (Levels 1–15) and contribution history. | Should   |
 
 ### 4.5 Ratings, Reviews, and Photos
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-018 | Registered users must be able to submit a rating (1–5) and optional written review (10–2000 characters) with optional photo uploads. | Must |
-| FR-019 | The system must enforce one review per user per place (submitting again updates in-place) and rate-limit review submissions. | Must |
-| FR-020 | Users should be able to like/unlike reviews (`review_likes`). | Could |
-| FR-021 | Media uploads must use a two-step presigned upload and commit flow with MIME and size validation. | Must |
+| ID     | Requirement                                                                                                                          | Priority |
+| :----- | :----------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-018 | Registered users must be able to submit a rating (1–5) and optional written review (1–2000 characters) with optional photo uploads. | Must     |
+| FR-019 | The system must enforce one review per user per place (submitting again updates in-place) and rate-limit review submissions.         | Must     |
+| FR-020 | Users should be able to like/unlike reviews (`review_likes`).                                                                        | Could    |
+| FR-021 | Media uploads must use a two-step presigned upload and commit flow with MIME and size validation.                                    | Must     |
 
 ### 4.6 Explore Ranking
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-022 | The system must calculate and store an `exploreScore` for each place based on average rating, review volume, review recency, and verification status. | Must |
-| FR-023 | Scores must be recomputed transactionally whenever reviews or verification statuses change. | Must |
+| ID     | Requirement                                                                                                                                           | Priority |
+| :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-022 | The system must calculate and store an `exploreScore` for each place based on average rating, review volume, review recency, and verification status. | Must     |
+| FR-023 | Scores must be recomputed transactionally whenever reviews or verification statuses change.                                                           | Must     |
 
 **Implemented Explore Score Formula** (`apps/api/src/lib/ranking.ts`):
 
@@ -194,11 +199,11 @@ $$\text{Explore Score} = 0.5 \cdot \frac{\text{ratingAvg}}{5} + 0.2 \cdot \min\l
 
 ### 4.7 Hidden Gem
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-024 | The system must provide a dedicated Hidden Gem discovery mode (`/hidden-gem`). | Must |
-| FR-025 | Hidden Gem eligibility must require `ratingAvg >= 4.0` and `reviewCount > 0` (with at least one written review displayed on the frontend). | Must |
-| FR-026 | Hidden Gem Score must prioritize high ratings with low review count and low view exposure. | Must |
+| ID     | Requirement                                                                                                                                | Priority |
+| :----- | :----------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-024 | The system must provide a dedicated Hidden Gem discovery mode (`/hidden-gem`).                                                             | Must     |
+| FR-025 | Hidden Gem eligibility must require `ratingAvg >= 4.0` and `reviewCount > 0` (with at least one written review displayed on the frontend). | Must     |
+| FR-026 | Hidden Gem Score must prioritize high ratings with low review count and low view exposure.                                                 | Must     |
 
 **Implemented Hidden Gem Score Formula** (`apps/api/src/lib/ranking.ts`):
 
@@ -206,13 +211,13 @@ $$\text{Hidden Gem Score} = \text{ratingAvg} \times \frac{1}{1 + \text{reviewCou
 
 ### 4.8 Verification, Claiming, Owner Dashboard & Admin
 
-| ID | Requirement | Priority |
-| :--- | :--- | :--- |
-| FR-027 | The system must distinguish between `unverified`, `community_verified`, and `owner_verified` statuses. | Must |
-| FR-028 | Business owners must be able to submit a claim (`business_claims`) with supporting note, contact phone, role, and private document uploads (`claim_document`). | Must |
-| FR-029 | Only one `pending` or `approved` claim may exist per place at any time; rejecting a claim frees the place for future claims. | Must |
-| FR-030 | Upon claim approval by an admin, the place becomes `ownerVerified = true`, the claimant is granted `owner` role, and the owner can manage the profile, view stats, and reply to reviews on `/owner`. | Must |
-| FR-031 | Administrators must be able to manage places, review claims, moderate reviews (`published`, `hidden`, `removed`), approve/reject edit suggestions, and manage users and user stats on `/admin`. | Must |
+| ID     | Requirement                                                                                                                                                                                          | Priority |
+| :----- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| FR-027 | The system must distinguish between `unverified`, `community_verified`, and `owner_verified` statuses.                                                                                               | Must     |
+| FR-028 | Business owners must be able to submit a claim (`business_claims`) with supporting note, contact phone, role, and private document uploads (`claim_document`).                                       | Must     |
+| FR-029 | Several users may submit a `pending` claim for the same place; only one claim per place may be `approved` (admin decides, approving one rejects the other pending claims), and a user may have one pending claim per place.                                                                         | Must     |
+| FR-030 | Upon claim approval by an admin, the place becomes `ownerVerified = true`, the claimant is granted `owner` role, and the owner can manage the profile, view stats, and reply to reviews on `/owner`. | Must     |
+| FR-031 | Administrators must be able to manage places, review claims, moderate reviews (`published`, `hidden`, `removed`), approve/reject edit suggestions, and manage users and user stats on `/admin`.      | Must     |
 
 ---
 
@@ -230,32 +235,32 @@ $$\text{Hidden Gem Score} = \text{ratingAvg} \times \frac{1}{1 + \text{reviewCou
 
 ### 6.1 Implemented Database Entities (PostgreSQL + Drizzle ORM)
 
-| Entity | Table | Purpose |
-| :--- | :--- | :--- |
-| User | `users` | Account credentials/profile, role (`user`/`owner`/`admin`), `xpTotal`. |
-| OAuth Account | `oauth_accounts` | Linked external identities (`google`). |
-| Session | `sessions` | Hashed session tokens with 30-day sliding / 180-day max expiry. |
-| Category | `categories` | Place categories (`Makanan berat`, `Minuman`, `Street food`, `Dessert`). |
-| Culinary Place | `places` | Core place info, coordinates, district, hours, price bounds, verification flags, denormalized scores, `viewsTotal`. |
-| Place Photo | `place_photos` | Ordered gallery images linked to `media`. |
-| Bookmark | `bookmarks` | User-saved places (unique per user + place). |
-| Edit Suggestion | `place_suggestions` | Community-proposed patches and admin review decisions. |
-| Review | `reviews` | Ratings (1–5), body (10–2000 chars), moderation status (unique per user + place). |
-| Review Photo | `review_photos` | Photos attached to a review. |
-| Owner Reply | `owner_replies` | Single editable owner response per review. |
-| Review Like | `review_likes` | User helpful/like votes per review. |
-| Review Rate Limit | `review_rate_limits` | Tracks review submission timestamps per user. |
-| Place Stats | `place_stats` | Daily view counts (`placeId`, `day`, `views`). |
-| Business Claim | `business_claims` | Owner claim requests, `ClaimEvidence` JSON, and admin decision. |
-| Media | `media` | Uploaded object metadata, `purpose`, `status` (`pending`/`ready`), `isPrivate`. |
-| XP Event | `xp_events` | Immutable ledger of contributor XP awards (`add_place`, `write_review`, `add_photo`, `update_info`). |
+| Entity            | Table                | Purpose                                                                                                             |
+| :---------------- | :------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| User              | `users`              | Account credentials/profile, role (`user`/`owner`/`admin`), `xpTotal`.                                              |
+| OAuth Account     | `oauth_accounts`     | Linked external identities (`google`).                                                                              |
+| Session           | `sessions`           | Hashed session tokens with 30-day sliding / 180-day max expiry.                                                     |
+| Category          | `categories`         | Place categories (`Makanan berat`, `Minuman`, `Street food`, `Dessert`).                                            |
+| Culinary Place    | `places`             | Core place info, coordinates, district, hours, price bounds, verification flags, denormalized scores, `viewsTotal`. |
+| Place Photo       | `place_photos`       | Ordered gallery images linked to `media`.                                                                           |
+| Bookmark          | `bookmarks`          | User-saved places (unique per user + place).                                                                        |
+| Edit Suggestion   | `place_suggestions`  | Community-proposed patches and admin review decisions.                                                              |
+| Review            | `reviews`            | Ratings (1–5), body (1–2000 chars), moderation status (unique per user + place).                                   |
+| Review Photo      | `review_photos`      | Photos attached to a review.                                                                                        |
+| Owner Reply       | `owner_replies`      | Single editable owner response per review.                                                                          |
+| Review Like       | `review_likes`       | User helpful/like votes per review.                                                                                 |
+| Review Rate Limit | `review_rate_limits` | Tracks review submission timestamps per user.                                                                       |
+| Place Stats       | `place_stats`        | Daily view counts (`placeId`, `day`, `views`).                                                                      |
+| Business Claim    | `business_claims`    | Owner claim requests, `ClaimEvidence` JSON, and admin decision.                                                     |
+| Media             | `media`              | Uploaded object metadata, `purpose`, `status` (`pending`/`ready`), `isPrivate`.                                     |
+| XP Event          | `xp_events`          | Immutable ledger of contributor XP awards (`add_place`, `write_review`, `add_photo`, `update_info`).                |
 
 ### 6.2 Core Business Rules
 
 1. A culinary place can be listed and discovered without an active business owner account.
 2. Only registered users can submit places, reviews, photos, edit suggestions, bookmarks, review likes, or claims.
 3. One review per user per place; resubmitting edits the existing review.
-4. One active (`pending` or `approved`) claim per place; `owner` role alone never grants edit access without an approved claim for that place.
+4. At most one `approved` claim per place (several `pending` claims may coexist and the admin decides); `owner` role alone never grants edit access without an approved claim for that place.
 5. `communityVerified` and `ownerVerified` are independent boolean statuses.
 6. Private claim documents (`isPrivate = true`) are accessible only via short-lived presigned GET URLs for the uploader or an administrator.
 
@@ -263,12 +268,12 @@ $$\text{Hidden Gem Score} = \text{ratingAvg} \times \frac{1}{1 + \text{reviewCou
 
 ## 7. Non-Functional Requirements
 
-| ID | Category | Requirement |
-| :--- | :--- | :--- |
-| NFR-001 | Usability | Responsive interface supporting desktop sidebar and mobile navigation (`/more`), with Light/Dark/System themes. |
-| NFR-002 | Security | Password hashing, SHA-256 hashed HTTP-only session cookies, role guards, and private bucket isolation for claim documents. |
-| NFR-003 | Input Safety | TypeBox schema validation at API boundaries and PostgreSQL check/unique constraints. |
-| NFR-004 | Performance | Indexed denormalized scores (`exploreScore`, `hiddenGemScore`) and paginated queries for responsive search/filtering. |
+| ID      | Category        | Requirement                                                                                                                |
+| :------ | :-------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| NFR-001 | Usability       | Responsive interface supporting desktop sidebar and mobile navigation (`/more`), with Light/Dark/System themes.            |
+| NFR-002 | Security        | Password hashing, SHA-256 hashed HTTP-only session cookies, role guards, and private bucket isolation for claim documents. |
+| NFR-003 | Input Safety    | TypeBox schema validation at API boundaries and PostgreSQL check/unique constraints.                                       |
+| NFR-004 | Performance     | Indexed denormalized scores (`exploreScore`, `hiddenGemScore`) and paginated queries for responsive search/filtering.      |
 | NFR-005 | Maintainability | End-to-end TypeScript monorepo separating frontend (`apps/web`), feature-sliced backend (`apps/api`), and database schema. |
 
 ---
@@ -295,20 +300,20 @@ $$\text{Hidden Gem Score} = \text{ratingAvg} \times \frac{1}{1 + \text{reviewCou
 
 ## 9. Technical Architecture and Technology Stack
 
-| Area | Technology | Role |
-| :--- | :--- | :--- |
-| Monorepo / Build | Turborepo | Workspace orchestration and build pipeline |
-| Runtime / Package Manager | Bun (API & CLI), Node.js (Web SSR) | JavaScript/TypeScript runtime |
-| Primary Language | TypeScript | End-to-end type safety |
-| Frontend Framework | React Router Framework v8 + React + Vite | SSR/SPA routing and UI rendering |
-| Styling & UI | Tailwind CSS, Shadcn UI, GSAP | Responsive UI components and animations |
-| Mapping & Geolocation | Leaflet, Google Maps Embed & Link Resolver | Interactive coordinate picking and place map preview |
-| Frontend-Backend RPC | Eden Treaty (`@elysiajs/eden`) | Type-safe API client |
-| Backend API | ElysiaJS + OpenAPI | REST API and auto-generated `/api/docs` |
-| ORM & Database | Drizzle ORM + PostgreSQL 18 | Relational data persistence |
-| Object Storage | RustFS (S3-compatible) | Public photo storage and private claim document storage |
-| Code Quality | Biome | Linting and formatting |
-| Deployment | Docker + Docker Compose | Containerized multi-service deployment |
+| Area                      | Technology                                 | Role                                                    |
+| :------------------------ | :----------------------------------------- | :------------------------------------------------------ |
+| Monorepo / Build          | Turborepo                                  | Workspace orchestration and build pipeline              |
+| Runtime / Package Manager | Bun (API & CLI), Node.js (Web SSR)         | JavaScript/TypeScript runtime                           |
+| Primary Language          | TypeScript                                 | End-to-end type safety                                  |
+| Frontend Framework        | React Router Framework v8 + React + Vite   | SSR/SPA routing and UI rendering                        |
+| Styling & UI              | Tailwind CSS, Shadcn UI, GSAP              | Responsive UI components and animations                 |
+| Mapping & Geolocation     | Leaflet, Google Maps Embed & Link Resolver | Interactive coordinate picking and place map preview    |
+| Frontend-Backend RPC      | Eden Treaty (`@elysiajs/eden`)             | Type-safe API client                                    |
+| Backend API               | ElysiaJS + OpenAPI                         | REST API and auto-generated `/api/docs`                 |
+| ORM & Database            | Drizzle ORM + PostgreSQL 18                | Relational data persistence                             |
+| Object Storage            | RustFS (S3-compatible)                     | Public photo storage and private claim document storage |
+| Code Quality              | Biome                                      | Linting and formatting                                  |
+| Deployment                | Docker + Docker Compose                    | Containerized multi-service deployment                  |
 
 ---
 
@@ -325,7 +330,7 @@ $$\text{Hidden Gem Score} = \text{ratingAvg} \times \frac{1}{1 + \text{reviewCou
 ### 11.1 Resolved Implementation Decisions (Previously Open)
 
 - **Claim Evidence:** Structured `ClaimEvidence` (`note`, `contactPhone`, `businessRole`, private `documentMediaIds`).
-- **Review Rules:** 1–5 rating, optional 10–2000 char body, one review per user per place (edit-in-place), rate-limited.
+- **Review Rules:** 1–5 rating, optional 1–2000 char body, one review per user per place (edit-in-place), rate-limited.
 - **Explore Score Normalization:** Rating normalized to `[0, 1]`, log volume capped at 50 reviews, 30-day exponential recency decay, verification weights `1.0` / `0.5` / `0`.
 - **Hidden Gem Exposure:** Extended with `log10(1 + viewsTotal)` denominator decay.
 - **Dashboard Statistics:** Daily and total place view counts tracked in `place_stats` and `places.viewsTotal`.

@@ -8,6 +8,7 @@ import {
 	MoreHorizontal,
 	PlusCircle,
 	ShieldAlert,
+	Users,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -19,6 +20,7 @@ import { MobileMoreSheet } from "~/components/shell/mobile-more-sheet";
 import { ProfilePopover } from "~/components/shell/profile-popover";
 import { ScrollToTopButton } from "~/components/shell/scroll-to-top-button";
 import { ToastBanner } from "~/components/shell/toast-banner";
+import { Image } from "~/components/ui/image";
 import { useDarasa } from "~/context/darasa-store";
 import type { NavItem } from "~/data/nav-config";
 import {
@@ -220,22 +222,25 @@ export function AppShell({ children }: { children: ReactNode }) {
 			});
 		}
 		if (currentUser.role === "admin") {
-			items.push({
-				to: "/admin",
-				label: "Verifikasi Admin",
-				mobileLabel: "Admin",
-				icon: ShieldAlert,
-				badge:
-					adminAttentionCount > 0 ? String(adminAttentionCount) : undefined,
-			});
+			items.push(
+				{
+					to: "/admin",
+					label: "Verifikasi Admin",
+					mobileLabel: "Admin",
+					icon: ShieldAlert,
+					badge:
+						adminAttentionCount > 0 ? String(adminAttentionCount) : undefined,
+				},
+				{
+					to: "/admin/users",
+					label: "Pengguna",
+					mobileLabel: "Pengguna",
+					icon: Users,
+				},
+			);
 		}
 		return items;
 	}, [currentUser.role, adminAttentionCount]);
-
-	const navItems = useMemo(
-		() => [...discoveryLinks, ...managementLinks],
-		[discoveryLinks, managementLinks],
-	);
 
 	const mobileNavItems = useMemo<NavItem[]>(
 		() => [
@@ -267,7 +272,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 				collapsed={collapsed}
 				onToggleCollapse={() => setCollapsed((prev) => !prev)}
 				onOpenShortcuts={() => setShortcutsOpen(true)}
-				items={navItems}
+				items={discoveryLinks}
+				managementItems={managementLinks}
 			/>
 
 			<div className="flex min-w-0 flex-1 flex-col bg-card">
@@ -285,11 +291,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 								)}
 								aria-label="Darasa Beranda"
 							>
-								<img
+								<Image
 									src="/images/darasa.webp"
 									alt=""
 									width={32}
 									height={32}
+									priority
+									style={{ objectFit: "contain" }}
 									className="size-8 shrink-0 object-contain"
 								/>
 								<span

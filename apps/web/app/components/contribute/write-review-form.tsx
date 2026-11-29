@@ -5,7 +5,7 @@ import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
-import { RATING_LABELS } from "~/data/contribute";
+import { RATING_LABELS, REVIEW_MAX_LENGTH } from "~/data/contribute";
 import { getErrorMessage } from "~/lib/error-messages";
 import { cn } from "~/lib/utils";
 import { PlacePicker } from "./place-picker";
@@ -62,7 +62,8 @@ export function WriteReviewForm({
 		setComment((prev) => {
 			const trimmed = prev.trim();
 			if (trimmed.toLowerCase().includes(tag.toLowerCase())) return prev;
-			return trimmed ? `${trimmed}, ${tag.toLowerCase()}` : `${tag}. `;
+			const next = trimmed ? `${trimmed}, ${tag.toLowerCase()}` : `${tag}. `;
+			return next.length <= REVIEW_MAX_LENGTH ? next : prev;
 		});
 	};
 
@@ -70,10 +71,6 @@ export function WriteReviewForm({
 		e.preventDefault();
 		if (!selectedPlace) {
 			setError("Pilih tempat kuliner terlebih dahulu.");
-			return;
-		}
-		if (comment.trim().length < 10) {
-			setError("Tulis ulasan minimal 10 karakter agar informatif bagi warga.");
 			return;
 		}
 		try {
@@ -94,7 +91,6 @@ export function WriteReviewForm({
 	};
 
 	const displayedRating = hoverRating ?? rating;
-	const commentLen = comment.trim().length;
 
 	return (
 		<form
@@ -208,15 +204,9 @@ export function WriteReviewForm({
 				<div className="space-y-2.5">
 					<div className="flex flex-wrap items-baseline justify-between gap-2">
 						<Label htmlFor={commentId}>Detail pengalaman Anda</Label>
-						<span
-							className={cn(
-								"text-xs tabular-nums",
-								commentLen >= 10
-									? "font-medium text-primary-hover"
-									: "text-muted-foreground",
-							)}
-						>
-							{commentLen} / 10 karakter min
+						<span className="text-xs tabular-nums text-muted-foreground">
+							{comment.length.toLocaleString("id-ID")} /{" "}
+							{REVIEW_MAX_LENGTH.toLocaleString("id-ID")} karakter
 						</span>
 					</div>
 
@@ -236,9 +226,9 @@ export function WriteReviewForm({
 					<Textarea
 						id={commentId}
 						rows={4}
+						maxLength={REVIEW_MAX_LENGTH}
 						value={comment}
 						onChange={(e) => setComment(e.target.value)}
-						aria-invalid={Boolean(error && commentLen < 10)}
 						placeholder="Ceritakan menu yang Anda pesan, rasa, porsi, dan jam kunjungan terbaik..."
 					/>
 				</div>

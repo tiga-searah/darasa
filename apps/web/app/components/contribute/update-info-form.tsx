@@ -23,6 +23,7 @@ import {
 } from "~/components/place-schedule-price-fields";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -511,7 +512,7 @@ export function UpdateInfoForm({
 							<div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-3">
 								{galleryItems.map((item, idx) => (
 									<div key={item.id} className="relative">
-										<img
+										<Image
 											src={item.url}
 											alt={`Foto ${idx + 1} ${selectedPlace.name}`}
 											width={200}
@@ -825,7 +826,7 @@ export function UpdateInfoForm({
 						<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
 							{queuedPhotos.map((src, idx) => (
 								<div key={src} className="relative">
-									<img
+									<Image
 										src={src}
 										alt={`Pratinjau foto baru ${idx + 1}`}
 										width={240}

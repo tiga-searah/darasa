@@ -1,5 +1,6 @@
 import { Bookmark, Clock, Compass, Eye, Gem, MapPin, Star } from "lucide-react";
 import { Link } from "react-router";
+import { Image } from "~/components/ui/image";
 import { VerificationBadge } from "~/components/verification-badge";
 import { type PlaceWithMetrics, useDarasa } from "~/context/darasa-store";
 import { cn } from "~/lib/utils";
@@ -117,13 +118,12 @@ export function PlaceCard({
 		return (
 			<article className="group relative flex flex-row items-start gap-3 rounded-lg px-1.5 py-3 transition-colors duration-150 hover:bg-muted/55 has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring has-[h2_a:focus-visible]:ring-offset-2 has-[h2_a:focus-visible]:ring-offset-card sm:gap-4 sm:px-2 sm:py-4">
 				<div className="relative aspect-16/10 w-34 shrink-0 overflow-hidden rounded-lg bg-muted sm:w-48">
-					<img
+					<Image
 						src={place.photos[0] ?? "/images/megono-batang.svg"}
 						alt={`Ilustrasi sajian ${place.name} di ${place.district}`}
 						width={400}
 						height={250}
-						loading={prioritizeImage ? "eager" : "lazy"}
-						fetchPriority={prioritizeImage ? "high" : "auto"}
+						priority={prioritizeImage}
 						className="h-full w-full object-cover"
 					/>
 					<div className="absolute right-1.5 bottom-1.5 sm:hidden">
@@ -218,13 +218,12 @@ export function PlaceCard({
 	return (
 		<article className="group relative flex h-full flex-col rounded-[14px] p-2.5 -m-2.5 transition-colors duration-150 hover:bg-muted/55 has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring has-[h2_a:focus-visible]:ring-offset-2 has-[h2_a:focus-visible]:ring-offset-card">
 			<div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
-				<img
+				<Image
 					src={place.photos[0] ?? "/images/megono-batang.svg"}
 					alt={`Ilustrasi sajian ${place.name} di ${place.district}`}
 					width={800}
 					height={500}
-					loading={prioritizeImage ? "eager" : "lazy"}
-					fetchPriority={prioritizeImage ? "high" : "auto"}
+					priority={prioritizeImage}
 					className="h-full w-full object-cover"
 				/>
 				<div className="absolute right-2.5 top-2.5">

@@ -1,11 +1,12 @@
 import { AlertCircle, Eye, RefreshCw, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ActiveFilterChip } from "~/components/active-filter-chip";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
 import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import {
 	Table,
 	TableBody,
@@ -21,6 +22,7 @@ import {
 	ROLE_BADGE_VARIANT,
 } from "~/lib/admin-user-stats";
 import { type ApiAdminUserItem, api } from "~/lib/api-client";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
@@ -46,14 +48,12 @@ function UserIdentity({
 }) {
 	return (
 		<div className="flex min-w-0 items-center gap-3">
-			<img
+			<Image
 				src={user.avatarUrl || "/images/avatar-profile.svg"}
 				alt={`Avatar ${user.name}`}
 				width={36}
 				height={36}
-				onError={(e) => {
-					e.currentTarget.src = "/images/avatar-profile.svg";
-				}}
+				fallbackSrc="/images/avatar-profile.svg"
 				className="size-9 shrink-0 rounded-full border border-border bg-muted object-cover"
 			/>
 			<div className="min-w-0">
@@ -79,17 +79,10 @@ function UserIdentity({
 
 export function AdminUsersTab({ currentAdminId }: AdminUsersTabProps) {
 	const [keyword, setKeyword] = useState("");
-	const [debouncedQuery, setDebouncedQuery] = useState("");
+	const debouncedQuery = useDebouncedValue(keyword.trim(), 250);
 	const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
 	const [reloadNonce, setReloadNonce] = useState(0);
 	const tableWrapRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			setDebouncedQuery(keyword.trim());
-		}, 250);
-		return () => clearTimeout(timer);
-	}, [keyword]);
 
 	const emptyUsers = useMemo<ApiAdminUserItem[]>(() => [], []);
 
@@ -145,7 +138,6 @@ export function AdminUsersTab({ currentAdminId }: AdminUsersTabProps) {
 
 	const handleReset = () => {
 		setKeyword("");
-		setDebouncedQuery("");
 		setRoleFilter("all");
 	};
 
@@ -213,10 +205,7 @@ export function AdminUsersTab({ currentAdminId }: AdminUsersTabProps) {
 							<ActiveFilterChip
 								label={`"${debouncedQuery}"`}
 								ariaLabel={`Hapus filter pencarian ${debouncedQuery}`}
-								onClear={() => {
-									setKeyword("");
-									setDebouncedQuery("");
-								}}
+								onClear={() => setKeyword("")}
 							/>
 						) : null}
 

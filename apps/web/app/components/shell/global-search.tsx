@@ -13,6 +13,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { cn } from "~/lib/utils";
 
 interface GlobalSearchProps {
@@ -27,6 +28,7 @@ export function GlobalSearch({
 	const location = useLocation();
 	const navigate = useNavigate();
 	const [globalQuery, setGlobalQuery] = useState("");
+	const debouncedQuery = useDebouncedValue(globalQuery, 250);
 	const [mobileExpanded, setMobileExpanded] = useState(false);
 	const [inputFocused, setInputFocused] = useState(false);
 	const [activeOptionIndex, setActiveOptionIndex] = useState(-1);
@@ -36,7 +38,7 @@ export function GlobalSearch({
 	const listboxId = useId();
 
 	const matches = useMemo(() => {
-		const q = globalQuery.trim().toLowerCase();
+		const q = debouncedQuery.trim().toLowerCase();
 		if (!q) return [];
 		return places
 			.filter((place) => {
@@ -45,7 +47,7 @@ export function GlobalSearch({
 				return haystack.includes(q);
 			})
 			.slice(0, 6);
-	}, [places, globalQuery]);
+	}, [places, debouncedQuery]);
 
 	const trimmedQuery = globalQuery.trim();
 	const hasQuery = trimmedQuery.length > 0;

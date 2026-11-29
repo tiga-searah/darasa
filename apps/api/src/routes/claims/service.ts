@@ -1,4 +1,14 @@
-import { and, count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	ilike,
+	ne,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
 import type { Storage } from "../../lib/ports";
@@ -46,6 +56,20 @@ export async function submitClaim(
 			);
 		}
 
+		const [approved] = await tx
+			.select({ id: schema.businessClaims.id })
+			.from(schema.businessClaims)
+			.where(
+				and(
+					eq(schema.businessClaims.placeId, placeId),
+					eq(schema.businessClaims.status, "approved"),
+				),
+			)
+			.limit(1);
+		if (approved) {
+			throw conflict("This place already has an approved owner");
+		}
+
 		try {
 			const [claim] = await tx
 				.insert(schema.businessClaims)
@@ -58,7 +82,7 @@ export async function submitClaim(
 			return claim;
 		} catch (error) {
 			if (isUniqueViolation(error)) {
-				throw conflict("An active claim already exists for this place");
+				throw conflict("You already have a pending claim for this place");
 			}
 			throw error;
 		}
@@ -243,13 +267,38 @@ export async function approveClaim(
 	body: { note?: string },
 ) {
 	return db.transaction(async (tx) => {
-		const updated = await resolvePendingClaim(
-			tx,
-			claimId,
-			adminId,
-			"approved",
-			body.note,
-		);
+		let updated: Awaited<ReturnType<typeof resolvePendingClaim>>;
+		try {
+			updated = await resolvePendingClaim(
+				tx,
+				claimId,
+				adminId,
+				"approved",
+				body.note,
+			);
+		} catch (error) {
+			if (isUniqueViolation(error)) {
+				throw conflict("This place already has an approved owner");
+			}
+			throw error;
+		}
+
+		// Competing pending claims for the same place lose once one is approved.
+		await tx
+			.update(schema.businessClaims)
+			.set({
+				status: "rejected",
+				reviewedById: adminId,
+				reviewedAt: new Date(),
+				decisionNote: "Klaim lain untuk tempat ini telah disetujui admin.",
+			})
+			.where(
+				and(
+					eq(schema.businessClaims.placeId, updated.placeId),
+					eq(schema.businessClaims.status, "pending"),
+					ne(schema.businessClaims.id, claimId),
+				),
+			);
 
 		await tx
 			.update(schema.places)

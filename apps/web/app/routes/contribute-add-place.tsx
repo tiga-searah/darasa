@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type MetaArgs, useSearchParams } from "react-router";
+import {
+	clearAddPlaceDraft,
+	createDefaultAddPlaceDraft,
+	loadAddPlaceDraft,
+	saveAddPlaceDraft,
+} from "~/components/contribute/add-place-draft-storage";
 import {
 	type AddPlaceDraft,
 	AddPlaceForm,
 } from "~/components/contribute/add-place-form";
 import { ContributeSubpageShell } from "~/components/contribute/contribute-subpage-shell";
 import { useDarasa } from "~/context/darasa-store";
-import { DISTRICT_COORDINATES } from "~/data/batang-places";
 
 export function meta(_args: MetaArgs) {
 	return [
@@ -19,36 +24,50 @@ export function meta(_args: MetaArgs) {
 	];
 }
 
-function createDefaultDraft(prefillName = ""): AddPlaceDraft {
-	return {
-		name: prefillName,
-		category: "Makanan berat",
-		district: "Batang Kota",
-		address: "",
-		lat: String(DISTRICT_COORDINATES["Batang Kota"].lat),
-		lng: String(DISTRICT_COORDINATES["Batang Kota"].lng),
-		openingHours: "",
-		priceRange: "",
-		description: "",
-		photoPreview: "",
-		legalityDocumentName: "",
-		legalityDocumentUrl: "",
-	};
-}
-
 export default function ContributeAddPlacePage() {
 	const { submitPlace } = useDarasa();
 	const [searchParams] = useSearchParams();
 	const prefillName = searchParams.get("name")?.trim() ?? "";
 
 	const [draft, setDraft] = useState<AddPlaceDraft>(() =>
-		createDefaultDraft(prefillName),
+		createDefaultAddPlaceDraft(prefillName),
 	);
+	const [draftLoaded, setDraftLoaded] = useState(false);
+	const initialPrefillRef = useRef(prefillName);
+	const lastPrefillRef = useRef(prefillName);
 
 	useEffect(() => {
-		if (!prefillName) return;
-		setDraft((prev) => (prev.name ? prev : { ...prev, name: prefillName }));
-	}, [prefillName]);
+		const saved = loadAddPlaceDraft();
+		const initialPrefill = initialPrefillRef.current;
+		if (saved) {
+			setDraft(
+				!saved.name && initialPrefill
+					? { ...saved, name: initialPrefill }
+					: saved,
+			);
+		}
+		setDraftLoaded(true);
+	}, []);
+
+	useEffect(() => {
+		if (!draftLoaded) return;
+		if (prefillName && prefillName !== lastPrefillRef.current) {
+			lastPrefillRef.current = prefillName;
+			setDraft((prev) => (prev.name ? prev : { ...prev, name: prefillName }));
+			return;
+		}
+		lastPrefillRef.current = prefillName;
+	}, [draftLoaded, prefillName]);
+
+	useEffect(() => {
+		if (!draftLoaded) return;
+		saveAddPlaceDraft(draft);
+	}, [draft, draftLoaded]);
+
+	const handleResetDraft = useCallback(() => {
+		clearAddPlaceDraft();
+		setDraft(createDefaultAddPlaceDraft());
+	}, []);
 
 	const redirectPath = prefillName
 		? `/contribute/add-place?name=${encodeURIComponent(prefillName)}`
@@ -64,7 +83,7 @@ export default function ContributeAddPlacePage() {
 				draft={draft}
 				onChangeDraft={setDraft}
 				onSubmitPlace={submitPlace}
-				onResetDraft={() => setDraft(createDefaultDraft())}
+				onResetDraft={handleResetDraft}
 			/>
 		</ContributeSubpageShell>
 	);

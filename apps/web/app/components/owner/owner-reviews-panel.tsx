@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { getErrorMessage } from "~/lib/error-messages";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
@@ -25,13 +26,14 @@ export function OwnerReviewsPanel({
 	const [reviewFilter, setReviewFilter] = useState<"all" | "unanswered">("all");
 	const [ratingFilter, setRatingFilter] = useState<number | null>(null);
 	const [keyword, setKeyword] = useState("");
+	const debouncedKeyword = useDebouncedValue(keyword, 250);
 	const [replyError, setReplyError] = useState<string | null>(null);
 	const listRef = useRef<HTMLUListElement>(null);
 
 	const unansweredCount = place.reviews.filter((r) => !r.ownerReply).length;
 
 	const displayedReviews = useMemo(() => {
-		const q = keyword.trim().toLowerCase();
+		const q = debouncedKeyword.trim().toLowerCase();
 		return place.reviews.filter((r) => {
 			if (reviewFilter === "unanswered" && r.ownerReply) return false;
 			if (ratingFilter !== null && r.rating !== ratingFilter) return false;
@@ -41,9 +43,9 @@ export function OwnerReviewsPanel({
 			}
 			return true;
 		});
-	}, [place.reviews, reviewFilter, ratingFilter, keyword]);
+	}, [place.reviews, reviewFilter, ratingFilter, debouncedKeyword]);
 
-	const filterSignature = `${place.id}|${reviewFilter}|${ratingFilter ?? "all"}|${keyword.trim()}`;
+	const filterSignature = `${place.id}|${reviewFilter}|${ratingFilter ?? "all"}|${debouncedKeyword.trim()}`;
 
 	const {
 		visibleItems: visibleReviews,

@@ -1,4 +1,5 @@
 import { Clock, ImagePlus, MapPin, Star } from "lucide-react";
+import { Image } from "~/components/ui/image";
 import { VerificationBadge } from "~/components/verification-badge";
 import type {
 	BatangDistrict,
@@ -72,7 +73,7 @@ export function AddPlaceLivePreview({ draft }: AddPlaceLivePreviewProps) {
 			<article className="space-y-3">
 				<div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
 					{draft.photoPreview ? (
-						<img
+						<Image
 							src={draft.photoPreview}
 							alt={
 								displayName

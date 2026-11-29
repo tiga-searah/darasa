@@ -12,8 +12,10 @@ import {
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PasswordInput } from "~/components/ui/password-input";
 import { useDarasa } from "~/context/darasa-store";
 import { readImageFiles } from "~/data/contribute";
 import { getErrorMessage } from "~/lib/error-messages";
@@ -280,14 +282,12 @@ export default function SettingsPage() {
 					</div>
 
 					<div className="flex flex-wrap items-center gap-4 border-b border-border pb-6">
-						<img
+						<Image
 							src={previewAvatarUrl}
 							alt={`Foto profil ${currentUser.name}`}
 							width={72}
 							height={72}
-							onError={(e) => {
-								e.currentTarget.src = "/images/avatar-profile.svg";
-							}}
+							fallbackSrc="/images/avatar-profile.svg"
 							className="size-18 shrink-0 rounded-full border border-border bg-muted object-cover"
 						/>
 						<div className="min-w-0 flex-1 space-y-2.5">
@@ -489,9 +489,8 @@ export default function SettingsPage() {
 						{currentUser.hasPassword !== false ? (
 							<div className="space-y-1.5">
 								<Label htmlFor={currentPassId}>Kata Sandi Saat Ini</Label>
-								<Input
+								<PasswordInput
 									id={currentPassId}
-									type="password"
 									autoComplete="current-password"
 									value={currentPassword}
 									onChange={(e) => setCurrentPassword(e.target.value)}
@@ -502,9 +501,8 @@ export default function SettingsPage() {
 
 						<div className="space-y-1.5">
 							<Label htmlFor={newPassId}>Kata Sandi Baru</Label>
-							<Input
+							<PasswordInput
 								id={newPassId}
-								type="password"
 								autoComplete="new-password"
 								value={newPassword}
 								onChange={(e) => setNewPassword(e.target.value)}
@@ -514,9 +512,8 @@ export default function SettingsPage() {
 
 						<div className="space-y-1.5">
 							<Label htmlFor={confirmPassId}>Konfirmasi Kata Sandi Baru</Label>
-							<Input
+							<PasswordInput
 								id={confirmPassId}
-								type="password"
 								autoComplete="new-password"
 								value={confirmPassword}
 								onChange={(e) => setConfirmPassword(e.target.value)}

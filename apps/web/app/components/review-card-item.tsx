@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import type { ReactNode } from "react";
+import { Image } from "~/components/ui/image";
 import { formatShortIndonesianDate } from "~/lib/format";
 import type { ReviewItem } from "~/lib/types";
 import { cn } from "~/lib/utils";
@@ -59,11 +60,11 @@ export function ReviewCardItem({
 			</p>
 
 			{review.photoUrl ? (
-				<img
+				<Image
 					src={review.photoUrl}
 					alt={`Foto ulasan oleh ${review.authorName}`}
-					width={360}
-					height={220}
+					width={320}
+					height={176}
 					className="mt-2 h-44 w-full max-w-xs rounded-[10px] border border-border object-cover"
 				/>
 			) : null}

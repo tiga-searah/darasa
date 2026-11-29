@@ -7,6 +7,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import type { BusinessClaim, ClaimStatus } from "~/lib/types";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
@@ -40,12 +41,13 @@ interface AdminClaimsTabProps {
 export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 	const [claimNotes, setClaimNotes] = useState<Record<string, string>>({});
 	const [keyword, setKeyword] = useState("");
+	const debouncedKeyword = useDebouncedValue(keyword, 250);
 	const [statusFilter, setStatusFilter] = useState<ClaimStatusFilter>("all");
 	const [previewClaim, setPreviewClaim] = useState<BusinessClaim | null>(null);
 	const listRef = useRef<HTMLUListElement>(null);
 
 	const filteredClaims = useMemo(() => {
-		const q = keyword.trim().toLowerCase();
+		const q = debouncedKeyword.trim().toLowerCase();
 		return claims.filter((claim) => {
 			if (statusFilter !== "all" && claim.status !== statusFilter) {
 				return false;
@@ -57,9 +59,9 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 			}
 			return true;
 		});
-	}, [claims, keyword, statusFilter]);
+	}, [claims, debouncedKeyword, statusFilter]);
 
-	const filterSignature = `${keyword.trim()}|${statusFilter}`;
+	const filterSignature = `${debouncedKeyword.trim()}|${statusFilter}`;
 	const {
 		visibleItems: visibleClaims,
 		visibleCount,

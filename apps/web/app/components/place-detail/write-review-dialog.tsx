@@ -11,6 +11,7 @@ import {
 } from "~/components/ui/dialog";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
+import { REVIEW_MAX_LENGTH } from "~/data/contribute";
 import { getErrorMessage } from "~/lib/error-messages";
 
 const RATING_TEXT_LABELS = [
@@ -47,12 +48,6 @@ export function WriteReviewDialog({
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
-		if (comment.trim().length < 10) {
-			setFormError(
-				"Tulis ulasan minimal 10 karakter agar bermanfaat bagi pengunjung lain.",
-			);
-			return;
-		}
 		try {
 			await onSubmitReview({
 				rating,
@@ -102,6 +97,7 @@ export function WriteReviewDialog({
 							{[1, 2, 3, 4, 5].map((value) => {
 								const activeLimit = hoverRating ?? rating;
 								const isFilled = value <= activeLimit;
+
 								return (
 									<label
 										key={value}
@@ -135,11 +131,17 @@ export function WriteReviewDialog({
 					</fieldset>
 
 					<div className="space-y-1.5">
-						<Label htmlFor={commentId}>Ulasan tertulis</Label>
+						<div className="flex flex-wrap items-baseline justify-between gap-2">
+							<Label htmlFor={commentId}>Ulasan tertulis</Label>
+							<span className="text-xs tabular-nums text-muted-foreground">
+								{comment.length.toLocaleString("id-ID")} /{" "}
+								{REVIEW_MAX_LENGTH.toLocaleString("id-ID")} karakter
+							</span>
+						</div>
 						<Textarea
 							id={commentId}
 							rows={4}
-							required
+							maxLength={REVIEW_MAX_LENGTH}
 							value={comment}
 							onChange={(e) => {
 								setComment(e.target.value);

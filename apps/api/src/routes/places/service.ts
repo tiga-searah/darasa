@@ -132,7 +132,16 @@ function appendSharedPlaceFilters(
 		);
 	}
 	if (query.district && query.district.trim().length > 0) {
-		conditions.push(ilike(schema.places.district, query.district.trim()));
+		const normalizedDistrict = query.district.trim();
+		if (normalizedDistrict.toLowerCase() === "kandeman") {
+			const kandemanCond = or(
+				ilike(schema.places.district, "Kandeman"),
+				ilike(schema.places.district, "Sigandu & Klidang"),
+			);
+			if (kandemanCond) conditions.push(kandemanCond);
+		} else {
+			conditions.push(ilike(schema.places.district, normalizedDistrict));
+		}
 	}
 	const vCond = verifiedCondition(query.verified);
 	if (vCond) conditions.push(vCond);

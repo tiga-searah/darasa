@@ -40,8 +40,8 @@ export interface AddPlaceValidationResult {
 	formattedPriceRange: string;
 }
 
-export const BATANG_LAT_BOUNDS = { min: -7.5, max: -6.5 } as const;
-export const BATANG_LNG_BOUNDS = { min: 109.4, max: 110.3 } as const;
+export const BATANG_LAT_BOUNDS = { min: -7.23, max: -6.85 } as const;
+export const BATANG_LNG_BOUNDS = { min: 109.63, max: 110.08 } as const;
 export const MIN_PLACE_PRICE_IDR = 1_000;
 export const MAX_PLACE_PRICE_IDR = 10_000_000;
 

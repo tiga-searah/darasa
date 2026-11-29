@@ -253,5 +253,6 @@ export interface DarasaContextValue {
 		},
 	) => Promise<ApiAdminUserItem>;
 	refreshAdminSummary: () => Promise<void>;
+	refreshAdminData: () => Promise<void>;
 	refreshData: () => Promise<void>;
 }

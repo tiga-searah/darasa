@@ -2,11 +2,7 @@ import { t } from "elysia";
 
 export const AdminPlacesQuery = t.Object({
 	status: t.Optional(
-		t.Union([
-			t.Literal("all"),
-			t.Literal("published"),
-			t.Literal("archived"),
-		]),
+		t.Union([t.Literal("all"), t.Literal("published"), t.Literal("archived")]),
 	),
 	q: t.Optional(t.String({ maxLength: 80 })),
 	district: t.Optional(t.String({ maxLength: 80 })),

@@ -78,9 +78,11 @@ Notes that matter:
   hidden_gem_score` are a **denormalized ranking cache**, recomputed inside the
   same transaction whenever a published review is created, edited, deleted, or a
   verification flag changes. No cron, no stale window.
-- `business_claims` has a partial unique index on `place_id` where
-  `status in ('pending','approved')` — one live claim per place, rejected claims
-  free the slot.
+- `business_claims` has two partial unique indexes: one on `place_id` where
+  `status = 'approved'` (a place has at most one approved owner) and one on
+  `(place_id, claimant_id)` where `status = 'pending'` (a user has at most one
+  pending claim per place). Several users may have a pending claim on the same
+  place; the admin decides, and approving one auto-rejects the others.
 - `reviews` has `unique (place_id, user_id)` — one review per user per place;
   editing is `PATCH`. (PRD open question 5, resolved as edit-in-place.)
 - `owner_replies` has `unique (review_id)` — one owner reply, editable.
@@ -631,7 +633,7 @@ admin. If the removed photo was the cover, cover becomes the next photo or null.
 }
 ```
 
-- `rating` 1–5 required, `body` optional 10–2000 chars (DB CHECK enforces both).
+- `rating` 1–5 required, `body` optional 1–2000 chars (validated by the API; the DB has no body-length CHECK).
 - `409 CONFLICT` if the user already reviewed this place → use `PATCH`.
 - Rate limit: 5 reviews/user/day via `review_rate_limits` (`429`).
 - In one transaction: insert review + photos, recompute place aggregates and
@@ -667,9 +669,10 @@ row for audit and anomaly history), recomputes aggregates → `204`.
 }
 ```
 
-`201` returns the claim with `status: "pending"`. `409` if a live claim already
-exists for that place (partial unique index) or the claimant already has an
-approved claim for it. `404` if place is not published.
+`201` returns the claim with `status: "pending"`. Other users may already have a
+pending claim on the same place; submitting does not mean approval, the admin
+decides. `409` if the caller already has a pending claim for that place or the
+place already has an approved owner. `404` if place is not published.
 
 `documentMediaIds` (max 5) must be `purpose='claim_document'`, `status='ready'`,
 owned by the caller. Evidence never touches the public bucket: the presigned PUT
@@ -689,7 +692,9 @@ place `{ id, slug, name }`, evidence, timestamps.
 
 **POST /admin/claims/:id/approve** — body `{ "note": "optional" }`. Transaction:
 claim `approved` + `reviewedById/reviewedAt`; `places.ownerVerified = true`;
-claimant `role` promoted `user → owner` (admin stays admin). `409` if not pending.
+claimant `role` promoted `user → owner` (admin stays admin). Other pending claims
+for the same place are auto-rejected. `409` if not pending or the place already
+has an approved owner.
 
 **POST /admin/claims/:id/reject** — body `{ "note": "required, 5..500" }`.
 Sets claim `rejected`; place and role untouched. `409` if not pending.

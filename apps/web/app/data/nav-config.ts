@@ -23,3 +23,11 @@ export const SHORT_ROLE_LABELS: Record<string, string> = {
 };
 
 export const GITHUB_REPO_URL = "https://github.com/tiga-searah/darasa";
+
+export function isNavItemActive(to: string, pathname: string): boolean {
+	if (to === "/") return pathname === "/";
+	if (to === "/admin") {
+		return pathname === "/admin" || pathname.startsWith("/admin/places");
+	}
+	return pathname === to || pathname.startsWith(`${to}/`);
+}

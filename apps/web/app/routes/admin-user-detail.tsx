@@ -206,7 +206,7 @@ export default function AdminUserDetailPage() {
 			>
 				<div className="space-y-2 border-b border-border pb-6">
 					<Link
-						to="/admin?tab=users"
+						to="/admin/users"
 						className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
@@ -225,7 +225,7 @@ export default function AdminUserDetailPage() {
 			<div className="space-y-6 pb-10">
 				<header className="space-y-2 border-b border-border pb-6">
 					<Link
-						to="/admin?tab=users"
+						to="/admin/users"
 						className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
@@ -261,7 +261,7 @@ export default function AdminUserDetailPage() {
 			<div className="space-y-6 pb-10">
 				<header className="space-y-2 border-b border-border pb-6">
 					<Link
-						to="/admin?tab=users"
+						to="/admin/users"
 						className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
@@ -276,7 +276,7 @@ export default function AdminUserDetailPage() {
 					Akun pengguna dengan ID tersebut tidak ditemukan di sistem.
 				</p>
 				<Button asChild size="lg" className="text-base">
-					<Link to="/admin?tab=users">
+					<Link to="/admin/users">
 						<ArrowLeft className="size-5" aria-hidden="true" />
 						Kembali
 					</Link>
@@ -292,7 +292,7 @@ export default function AdminUserDetailPage() {
 			<header className="space-y-2 border-b border-border pb-6">
 				<div>
 					<Link
-						to="/admin?tab=users"
+						to="/admin/users"
 						className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-base font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<ArrowLeft className="size-5 shrink-0" aria-hidden="true" />

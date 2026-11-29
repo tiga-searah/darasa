@@ -198,7 +198,7 @@ describe("reviews", () => {
 		expect((await json(withPhotos)).data.length).toBe(0);
 	});
 
-	test("validates body bounds and UUID params with 422", async () => {
+	test("accepts review body of 1-2000 chars and rejects empty/oversized with 422", async () => {
 		const place = await seedPublishedPlace();
 		const cookie = await registerUser("val@b.test");
 		const app = freshApp({ storage: memoryStorage() });
@@ -207,10 +207,47 @@ describe("reviews", () => {
 			new Request(`http://test/api/places/${place.id}/reviews`, {
 				method: "POST",
 				headers: { "content-type": "application/json", cookie },
-				body: JSON.stringify({ rating: 5, body: "short" }),
+				body: JSON.stringify({ rating: 5, body: "k" }),
 			}),
 		);
-		expect(shortBody.status).toBe(422);
+		expect(shortBody.status).toBe(201);
+		const createdId = (await json(shortBody)).data.id;
+
+		const maxPatch = await app.handle(
+			new Request(`http://test/api/reviews/${createdId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ body: "a".repeat(2000) }),
+			}),
+		);
+		expect(maxPatch.status).toBe(200);
+
+		const tooLongPatch = await app.handle(
+			new Request(`http://test/api/reviews/${createdId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ body: "a".repeat(2001) }),
+			}),
+		);
+		expect(tooLongPatch.status).toBe(422);
+
+		const emptyPatch = await app.handle(
+			new Request(`http://test/api/reviews/${createdId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ body: "" }),
+			}),
+		);
+		expect(emptyPatch.status).toBe(422);
+
+		const badRating = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ rating: 6, body: "Enak" }),
+			}),
+		);
+		expect(badRating.status).toBe(422);
 
 		const badUuid = await app.handle(
 			new Request("http://test/api/places/not-a-uuid/reviews"),

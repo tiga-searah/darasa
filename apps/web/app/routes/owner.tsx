@@ -17,6 +17,7 @@ import { OwnerProfileForm } from "~/components/owner/owner-profile-form";
 import { OwnerReviewsPanel } from "~/components/owner/owner-reviews-panel";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { type PlaceWithMetrics, useDarasa } from "~/context/darasa-store";
 import { api } from "~/lib/api-client";
 import { mapApiReview } from "~/lib/api-mappers";
@@ -238,7 +239,7 @@ export default function OwnerDashboardPage() {
 										className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									>
 										<div className="relative aspect-16/10 w-full overflow-hidden bg-muted">
-											<img
+											<Image
 												src={place.photos[0] ?? "/images/megono-batang.svg"}
 												alt={`Foto ${place.name}`}
 												width={640}

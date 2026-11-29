@@ -81,8 +81,12 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 
 			if (payload.ok && payload.result) {
 				const { lat, lng, inBatangBounds, message } = payload.result;
-				onChangeDraft((prev) => ({ ...prev, lat, lng }));
-				setGeoTone(inBatangBounds ? "info" : "error");
+				if (inBatangBounds) {
+					onChangeDraft((prev) => ({ ...prev, lat, lng }));
+					setGeoTone("info");
+				} else {
+					setGeoTone("error");
+				}
 				onGeoMessageChange(message);
 			} else {
 				setGeoTone("error");
@@ -119,12 +123,16 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 			parseGoogleMapsCoordinates(raw);
 
 		if (result) {
-			onChangeDraft((prev) => ({
-				...prev,
-				lat: result.lat,
-				lng: result.lng,
-			}));
-			setGeoTone(result.inBatangBounds ? "info" : "error");
+			if (result.inBatangBounds) {
+				onChangeDraft((prev) => ({
+					...prev,
+					lat: result.lat,
+					lng: result.lng,
+				}));
+				setGeoTone("info");
+			} else {
+				setGeoTone("error");
+			}
 			onGeoMessageChange(result.message);
 			return;
 		}
@@ -142,10 +150,12 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 
 	const handleUseCurrentLocation = () => {
 		if (!("geolocation" in navigator)) {
+			setGeoTone("error");
 			onGeoMessageChange("Browser tidak mendukung fitur lokasi GPS.");
 			return;
 		}
 		setIsLocating(true);
+		setGeoTone("info");
 		onGeoMessageChange("Mengambil koordinat GPS presisi tinggi...");
 		navigator.geolocation.getCurrentPosition(
 			(pos) => {
@@ -155,26 +165,27 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 				const nextLng = rawLng.toFixed(6);
 				const accuracyMeters = Math.round(pos.coords.accuracy);
 
-				onChangeDraft((prev) => ({ ...prev, lat: nextLat, lng: nextLng }));
-
 				if (!isWithinBatangBounds(rawLat, rawLng)) {
 					setGeoTone("error");
 					onGeoMessageChange(
-						`GPS terbaca di luar Kabupaten Batang (${nextLat}, ${nextLng}). Geser pin ke lokasi warung di Batang.`,
-					);
-				} else if (Number.isFinite(accuracyMeters) && accuracyMeters > 100) {
-					setGeoTone("info");
-					onGeoMessageChange(
-						`Koordinat GPS perkiraan (±${accuracyMeters} m). Perbesar peta dan geser pin tepat ke bangunan usaha.`,
+						`GPS terbaca di luar Kabupaten Batang (${nextLat}, ${nextLng}). Pin tetap di wilayah Batang — geser pin ke lokasi warung.`,
 					);
 				} else {
-					const accuracyLabel = Number.isFinite(accuracyMeters)
-						? ` (akurasi ±${accuracyMeters} m)`
-						: "";
-					setGeoTone("info");
-					onGeoMessageChange(
-						`Koordinat GPS presisi berhasil diterapkan${accuracyLabel}.`,
-					);
+					onChangeDraft((prev) => ({ ...prev, lat: nextLat, lng: nextLng }));
+					if (Number.isFinite(accuracyMeters) && accuracyMeters > 100) {
+						setGeoTone("info");
+						onGeoMessageChange(
+							`Koordinat GPS perkiraan (±${accuracyMeters} m). Perbesar peta dan geser pin tepat ke bangunan usaha.`,
+						);
+					} else {
+						const accuracyLabel = Number.isFinite(accuracyMeters)
+							? ` (akurasi ±${accuracyMeters} m)`
+							: "";
+						setGeoTone("info");
+						onGeoMessageChange(
+							`Koordinat GPS presisi berhasil diterapkan${accuracyLabel}.`,
+						);
+					}
 				}
 				setIsLocating(false);
 			},
@@ -193,28 +204,30 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 		);
 	};
 
+	const locationActionButton = (
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			className="min-h-10 w-full px-3 text-xs @[560px]:w-auto"
+			loading={isLocating}
+			onClick={handleUseCurrentLocation}
+		>
+			<LocateFixed className="size-3.5 shrink-0" aria-hidden="true" />
+			<span className="truncate">Lokasi Saya</span>
+		</Button>
+	);
+
 	return (
-		<section className="space-y-4">
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="space-y-0.5">
-					<h2 className="text-base font-bold text-foreground">
-						Pin Lokasi di Peta <span className="text-red-text">*</span>
-					</h2>
-					<p className="text-xs text-muted-foreground">
-						Klik peta atau geser pin ke titik bangunan yang tepat, seperti di
-						Google Maps.
-					</p>
-				</div>
-				<Button
-					type="button"
-					variant="outline"
-					className="min-h-11"
-					loading={isLocating}
-					onClick={handleUseCurrentLocation}
-				>
-					<LocateFixed className="size-4" aria-hidden="true" />
-					Lokasi Saya
-				</Button>
+		<section className="@container space-y-4">
+			<div className="space-y-0.5">
+				<h2 className="text-base font-bold text-foreground">
+					Pin Lokasi di Peta <span className="text-red-text">*</span>
+				</h2>
+				<p className="text-xs leading-relaxed text-muted-foreground">
+					Klik peta, cari patokan, atau gunakan GPS. Pilihan pin dibatasi di
+					wilayah Kabupaten Batang.
+				</p>
 			</div>
 
 			<GoogleMapPicker
@@ -227,6 +240,7 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 					DISTRICT_COORDINATES[draft.district].lng,
 				)}
 				defaultTab={defaultMapTab}
+				locationAction={locationActionButton}
 				onPickLocation={(nextLat, nextLng, note) => {
 					onChangeDraft((prev) => ({
 						...prev,
@@ -237,6 +251,10 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 						setGeoTone("info");
 						onGeoMessageChange(note);
 					}
+				}}
+				onOutOfBounds={(message) => {
+					setGeoTone("error");
+					onGeoMessageChange(message);
 				}}
 			/>
 
@@ -277,7 +295,7 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 				<p
 					role={geoTone === "error" ? "alert" : "status"}
 					className={cn(
-						"rounded-md border px-3 py-2 text-xs font-medium",
+						"rounded-md border px-3 py-2 text-xs leading-relaxed font-medium",
 						geoTone === "error"
 							? "border-secondary-red/40 bg-red-soft text-red-text"
 							: "border-primary/25 bg-primary-soft text-primary-hover",
@@ -287,11 +305,17 @@ export function AddPlaceLocationSection<T extends PlaceLocationDraft>({
 				</p>
 			) : null}
 
-			<details open={Boolean(errors.lat || errors.lng)} className="text-xs">
-				<summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">
-					Atur koordinat manual ({draft.lat}, {draft.lng})
+			<details
+				open={Boolean(errors.lat || errors.lng)}
+				className="rounded-md border border-border bg-card/60 px-3 py-2.5 text-xs"
+			>
+				<summary className="flex cursor-pointer flex-wrap items-center justify-between gap-1.5 font-medium text-muted-foreground hover:text-foreground">
+					<span>Atur koordinat manual</span>
+					<span className="tabular-nums text-[11px] text-foreground/80">
+						{draft.lat}, {draft.lng}
+					</span>
 				</summary>
-				<div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div className="space-y-1">
 						<Label htmlFor={latId} className="text-xs text-muted-foreground">
 							Latitude <span className="text-red-text">*</span>

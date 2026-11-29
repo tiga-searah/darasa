@@ -9,6 +9,7 @@ import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { useDarasa } from "~/context/darasa-store";
 import { api } from "~/lib/api-client";
 import { mapApiPlaceListItem } from "~/lib/api-mappers";
+import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import type { Route } from "./+types/bookmarks";
 
@@ -26,6 +27,7 @@ export function meta(_args: Route.MetaArgs) {
 export default function BookmarksPage() {
 	const { bookmarkedPlaceIds, exploreFilters, setExploreFilters } = useDarasa();
 	const [query, setQuery] = useState("");
+	const debouncedQuery = useDebouncedValue(query, 300);
 	const gridRef = useRef<HTMLDivElement>(null);
 	const { viewMode } = exploreFilters;
 
@@ -43,7 +45,7 @@ export default function BookmarksPage() {
 		}) => {
 			const res = await api.bookmarks.list(
 				{
-					q: query.trim() || undefined,
+					q: debouncedQuery.trim() || undefined,
 					page,
 					limit,
 				},
@@ -58,7 +60,7 @@ export default function BookmarksPage() {
 				},
 			};
 		},
-		[query],
+		[debouncedQuery],
 	);
 	const {
 		visibleItems: visibleBookmarks,
@@ -71,14 +73,14 @@ export default function BookmarksPage() {
 		sentinelRef,
 		retry,
 	} = useInfiniteList(emptyBookmarks, {
-		filterKey: `${query.trim()}|${bookmarkedPlaceIds.length}`,
+		filterKey: `${debouncedQuery.trim()}|${bookmarkedPlaceIds.length}`,
 		fetchPage: fetchBookmarksPage,
 	});
 
 	useIncrementalReveal(
 		gridRef,
 		visibleBookmarks.length,
-		`${query.trim()}|${viewMode}`,
+		`${debouncedQuery.trim()}|${viewMode}`,
 	);
 
 	return (

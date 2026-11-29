@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Image } from "~/components/ui/image";
 import { cn } from "~/lib/utils";
 
 interface AuthSplitShellProps {
@@ -31,18 +32,13 @@ export function AuthSplitShell({
 				)}
 			>
 				<div className="h-full w-full overflow-hidden bg-muted">
-					<img
+					<Image
 						src={imageSrc}
 						alt={imageAlt}
 						width={900}
 						height={1200}
-						fetchPriority="high"
-						onError={(e) => {
-							const img = e.currentTarget;
-							if (!img.src.endsWith(fallbackImageSrc)) {
-								img.src = fallbackImageSrc;
-							}
-						}}
+						priority
+						fallbackSrc={fallbackImageSrc}
 						className="h-full w-full object-cover"
 					/>
 				</div>
@@ -71,11 +67,13 @@ export function AuthSplitShell({
 				>
 					<div className="space-y-3 text-center">
 						<div className="inline-flex items-center justify-center gap-2.5">
-							<img
+							<Image
 								src="/images/darasa.webp"
 								alt=""
 								width={36}
 								height={36}
+								priority
+								style={{ objectFit: "contain" }}
 								className="size-9 shrink-0 object-contain"
 							/>
 							<span className="text-lg font-bold tracking-tight text-foreground">

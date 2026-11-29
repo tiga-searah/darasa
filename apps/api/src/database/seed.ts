@@ -64,7 +64,7 @@ interface RealBatangPlace {
 	district:
 		| "Batang Kota"
 		| "KITB / Gringsing"
-		| "Sigandu & Klidang"
+		| "Kandeman"
 		| "Bandar"
 		| "Limpung"
 		| "Subah"
@@ -218,7 +218,7 @@ const REAL_BATANG_PLACES: RealBatangPlace[] = [
 	{
 		name: "Warung Soto Bang Amat",
 		category: "Makanan berat",
-		district: "Sigandu & Klidang",
+		district: "Kandeman",
 		address: "Jl. RE Martadinata (Depan SMP 5), Karangasem Utara, Kec. Batang",
 		lat: -6.8984,
 		lng: 109.7341,
@@ -271,7 +271,7 @@ const REAL_BATANG_PLACES: RealBatangPlace[] = [
 	{
 		name: "Warung Soto Code",
 		category: "Makanan berat",
-		district: "Sigandu & Klidang",
+		district: "Kandeman",
 		address: "Jl. KKO Usman, Karangasem Utara, Kec. Batang",
 		lat: -6.8976,
 		lng: 109.7385,
@@ -284,7 +284,7 @@ const REAL_BATANG_PLACES: RealBatangPlace[] = [
 	{
 		name: "Warung Ma'unah",
 		category: "Makanan berat",
-		district: "Sigandu & Klidang",
+		district: "Kandeman",
 		address: "Jl. Sultan Agung, Kebonan Satu, Klidang Wetan, Kec. Batang",
 		lat: -6.8972,
 		lng: 109.7453,
@@ -389,7 +389,7 @@ const REAL_BATANG_PLACES: RealBatangPlace[] = [
 	{
 		name: "Mie Ayam & Bakso Senggol",
 		category: "Street food",
-		district: "Sigandu & Klidang",
+		district: "Kandeman",
 		address: "Jl. Raden Patah, Kebonan, Proyonanggan Utara, Kec. Batang",
 		lat: -6.9001,
 		lng: 109.7335,
@@ -442,7 +442,7 @@ const REAL_BATANG_PLACES: RealBatangPlace[] = [
 	{
 		name: "Cafe Planet Seafood Sigandu",
 		category: "Makanan berat",
-		district: "Sigandu & Klidang",
+		district: "Kandeman",
 		address: "Jl. Pantai Sigandu - Ujungnegoro, Klidang Lor, Kec. Batang",
 		lat: -6.8854,
 		lng: 109.7512,
@@ -495,7 +495,7 @@ const REAL_BATANG_PLACES: RealBatangPlace[] = [
 	{
 		name: "SEA Cafe - Sigandu",
 		category: "Minuman",
-		district: "Sigandu & Klidang",
+		district: "Kandeman",
 		address: "Jl. Pantai Sigandu - Ujungnegoro, Depok, Kec. Kandeman",
 		lat: -6.8898,
 		lng: 109.7662,
@@ -775,14 +775,14 @@ const EXTRA_DISTRICT_VARIANTS = [
 		],
 	},
 	{
-		district: "Sigandu & Klidang" as const,
-		lat: -6.8891,
-		lng: 109.7495,
+		district: "Kandeman" as const,
+		lat: -6.9125,
+		lng: 109.7667,
 		streets: [
+			"Jl. Raya Kandeman",
 			"Jl. Pantai Sigandu",
-			"Jl. RE Martadinata",
-			"Jl. Sultan Agung Klidang",
 			"Jl. Ujungnegoro",
+			"Jl. Depok Kandeman",
 		],
 	},
 	{
@@ -1082,7 +1082,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		{
 			name: "Saung Ikan Bakar Muara Klidang",
 			category: "Makanan berat",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			address: "Kawasan Pesisir Klidang Lor, dekat Pantai Sigandu",
 			lat: -6.8894,
 			lng: 109.7486,
@@ -1173,7 +1173,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		{
 			name: "ALOHA Seaside Resto",
 			category: "Makanan berat",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			address: "Jl. Raya Pantai Sigandu, Klidang Lor, Kec. Batang",
 			lat: -6.8897,
 			lng: 109.7514,
@@ -1225,7 +1225,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		{
 			name: "Warung Makan Mbak Lisa",
 			category: "Makanan berat",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			address: "Jl. Pantai Sigandu - Ujungnegoro, Depok, Kec. Kandeman",
 			lat: -6.8872,
 			lng: 109.7685,
@@ -1355,7 +1355,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		{
 			name: "Pantai Dewi Dewi Resto",
 			category: "Makanan berat",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			address: "Kawasan Pantai Sigandu - Ujungnegoro, Kec. Kandeman",
 			lat: -6.8861,
 			lng: 109.7724,
@@ -1368,7 +1368,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		{
 			name: "Kafe Pantai Kelapa Jejer",
 			category: "Minuman",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			address: "Kawasan Pantai Sigandu, Klidang Lor, Kec. Batang",
 			lat: -6.8899,
 			lng: 109.7542,
@@ -1381,7 +1381,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		{
 			name: "Lavanya Beach Cafe",
 			category: "Minuman",
-			district: "Sigandu & Klidang",
+			district: "Kandeman",
 			address: "Jl. Pantai Sigandu - Ujungnegoro, Depok, Kec. Kandeman",
 			lat: -6.8878,
 			lng: 109.7638,

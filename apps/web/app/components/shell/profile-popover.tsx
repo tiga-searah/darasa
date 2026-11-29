@@ -2,6 +2,7 @@ import { LogIn, LogOut, Settings, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { ROLE_LABELS } from "~/data/nav-config";
 import type { UserAccount } from "~/lib/types";
 import { cn } from "~/lib/utils";
@@ -45,14 +46,13 @@ export function ProfilePopover({ currentUser, onLogout }: ProfilePopoverProps) {
 						: "border-primary hover:border-primary-hover",
 				)}
 			>
-				<img
+				<Image
 					src={currentUser.avatarUrl || "/images/avatar-profile.svg"}
 					alt={`Foto profil ${currentUser.name}`}
 					width={44}
 					height={44}
-					onError={(e) => {
-						e.currentTarget.src = "/images/avatar-profile.svg";
-					}}
+					priority
+					fallbackSrc="/images/avatar-profile.svg"
 					className="size-full rounded-full object-cover"
 				/>
 			</button>
@@ -64,14 +64,12 @@ export function ProfilePopover({ currentUser, onLogout }: ProfilePopoverProps) {
 				className="darasa-profile-popover p-4 gap-3"
 			>
 				<div className="flex items-center gap-3">
-					<img
+					<Image
 						src={currentUser.avatarUrl || "/images/avatar-profile.svg"}
 						alt=""
 						width={40}
 						height={40}
-						onError={(e) => {
-							e.currentTarget.src = "/images/avatar-profile.svg";
-						}}
+						fallbackSrc="/images/avatar-profile.svg"
 						className="size-10 shrink-0 rounded-full border border-border object-cover"
 					/>
 					<div className="min-w-0 flex-1">

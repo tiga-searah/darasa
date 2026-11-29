@@ -1,11 +1,11 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Bookmark, LayoutDashboard, ShieldAlert, X } from "lucide-react";
-import { NavLink } from "react-router";
+import { Bookmark, LayoutDashboard, ShieldAlert, Users, X } from "lucide-react";
+import { Link, useLocation } from "react-router";
 import { GitHubMark } from "~/components/shell/github-mark";
 import { ThemeMenuOptions } from "~/components/theme-toggle";
 import { Badge } from "~/components/ui/badge";
 import { Separator } from "~/components/ui/separator";
-import { GITHUB_REPO_URL } from "~/data/nav-config";
+import { GITHUB_REPO_URL, isNavItemActive } from "~/data/nav-config";
 import type { UserAccount } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
@@ -22,13 +22,18 @@ export function MoreMenuGroups({
 	adminAttentionCount,
 	onNavigate,
 }: MoreMenuGroupsProps) {
-	const navLinks = [
+	const location = useLocation();
+
+	const generalLinks = [
 		{
 			to: "/bookmarks",
 			label: "Disimpan",
 			icon: Bookmark,
 			badge: bookmarkCount > 0 ? String(bookmarkCount) : undefined,
 		},
+	];
+
+	const roleLinks = [
 		...(currentUser.role === "owner"
 			? [
 					{
@@ -48,54 +53,64 @@ export function MoreMenuGroups({
 						badge:
 							adminAttentionCount > 0 ? String(adminAttentionCount) : undefined,
 					},
+					{
+						to: "/admin/users",
+						label: "Pengguna",
+						icon: Users,
+						badge: undefined,
+					},
 				]
 			: []),
 	];
 
+	const renderMoreLink = (item: (typeof generalLinks)[number]) => {
+		const Icon = item.icon;
+		const isActive = isNavItemActive(item.to, location.pathname);
+		return (
+			<Link
+				key={item.to}
+				to={item.to}
+				aria-current={isActive ? "page" : undefined}
+				onClick={onNavigate}
+				className={cn(
+					"group flex min-h-11 items-center gap-3 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
+					isActive
+						? "bg-primary text-primary-foreground shadow-xs"
+						: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
+				)}
+			>
+				<Icon
+					className={cn(
+						"size-5 shrink-0 transition-transform duration-150 group-hover:scale-105",
+						isActive
+							? "text-primary-foreground"
+							: "text-muted-foreground group-hover:text-secondary-foreground",
+					)}
+					aria-hidden="true"
+				/>
+				<span className="min-w-0 flex-1 truncate">{item.label}</span>
+				{item.badge ? (
+					<Badge
+						variant={isActive ? "secondary" : "outline"}
+						className="shrink-0 tabular-nums"
+					>
+						{item.badge}
+					</Badge>
+				) : null}
+			</Link>
+		);
+	};
+
 	return (
 		<div className="space-y-4">
 			<nav aria-label="Menu navigasi lainnya" className="space-y-1.5">
-				{navLinks.map((item) => {
-					const Icon = item.icon;
-					return (
-						<NavLink
-							key={item.to}
-							to={item.to}
-							onClick={onNavigate}
-							className={({ isActive }) =>
-								cn(
-									"group flex min-h-11 items-center gap-3 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
-									isActive
-										? "bg-primary text-primary-foreground shadow-xs"
-										: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
-								)
-							}
-						>
-							{({ isActive }) => (
-								<>
-									<Icon
-										className={cn(
-											"size-5 shrink-0 transition-transform duration-150 group-hover:scale-105",
-											isActive
-												? "text-primary-foreground"
-												: "text-muted-foreground group-hover:text-secondary-foreground",
-										)}
-										aria-hidden="true"
-									/>
-									<span className="min-w-0 flex-1 truncate">{item.label}</span>
-									{item.badge ? (
-										<Badge
-											variant={isActive ? "secondary" : "outline"}
-											className="shrink-0 tabular-nums"
-										>
-											{item.badge}
-										</Badge>
-									) : null}
-								</>
-							)}
-						</NavLink>
-					);
-				})}
+				{generalLinks.map(renderMoreLink)}
+				{roleLinks.length > 0 ? (
+					<>
+						<Separator className="my-2.5" />
+						{roleLinks.map(renderMoreLink)}
+					</>
+				) : null}
 			</nav>
 
 			<Separator />

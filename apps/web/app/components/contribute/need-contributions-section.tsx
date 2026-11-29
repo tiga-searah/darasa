@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 
 export interface MissingInfoSuggestion {
@@ -54,7 +55,7 @@ export function NeedContributionsSection({
 							className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
 						>
 							<div className="flex min-w-0 items-center gap-3">
-								<img
+								<Image
 									src={place.photos[0] ?? "/images/megono-batang.svg"}
 									alt=""
 									width={48}
@@ -88,7 +89,7 @@ export function NeedContributionsSection({
 							className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
 						>
 							<div className="flex min-w-0 items-center gap-3">
-								<img
+								<Image
 									src={item.place.photos[0] ?? "/images/megono-batang.svg"}
 									alt=""
 									width={48}

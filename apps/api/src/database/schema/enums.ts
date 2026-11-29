@@ -9,7 +9,6 @@ export const suggestionStatus = pgEnum("suggestion_status", [
 	"rejected",
 ]);
 
-
 export const reviewStatus = pgEnum("review_status", [
 	"published",
 	"hidden",

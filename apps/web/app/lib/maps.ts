@@ -29,6 +29,19 @@ export function isWithinBatangBounds(lat: number, lng: number): boolean {
 	);
 }
 
+export function clampToBatangBounds(
+	lat: number,
+	lng: number,
+): { lat: number; lng: number } {
+	return {
+		lat: Math.min(BATANG_LAT_BOUNDS.max, Math.max(BATANG_LAT_BOUNDS.min, lat)),
+		lng: Math.min(BATANG_LNG_BOUNDS.max, Math.max(BATANG_LNG_BOUNDS.min, lng)),
+	};
+}
+
+export const BATANG_NOMINATIM_VIEWBOX =
+	`${BATANG_LNG_BOUNDS.min},${BATANG_LAT_BOUNDS.max},${BATANG_LNG_BOUNDS.max},${BATANG_LAT_BOUNDS.min}` as const;
+
 /**
  * Extracts the first http(s) URL from pasted text (handles Google Maps share text).
  */

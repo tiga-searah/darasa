@@ -12,6 +12,7 @@ import {
 import { Link } from "react-router";
 import { BookmarkIconButton, PlaceScoreBadge } from "~/components/place-card";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { cn } from "~/lib/utils";
 import { CarouselDots, getScrollBehavior } from "./carousel-dots";
@@ -383,12 +384,11 @@ export function HorizontalPlaceShelf({
 									className="group relative flex w-[256px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-input has-[h3_a:focus-visible]:border-ring has-[h3_a:focus-visible]:ring-2 has-[h3_a:focus-visible]:ring-ring has-[h3_a:focus-visible]:ring-offset-2 has-[h3_a:focus-visible]:ring-offset-card sm:w-68"
 								>
 									<div className="relative aspect-16/10 w-full overflow-hidden bg-muted">
-										<img
+										<Image
 											src={place.photos[0] ?? "/images/megono-batang.svg"}
 											alt={`Sajian ${place.name} di ${place.district}`}
 											width={544}
 											height={340}
-											loading="lazy"
 											draggable={false}
 											className="h-full w-full object-cover"
 										/>

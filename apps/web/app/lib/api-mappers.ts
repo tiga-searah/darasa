@@ -2,6 +2,7 @@ import type {
 	ContributionActivity,
 	PlaceWithMetrics,
 } from "~/context/darasa-types";
+import { normalizeBatangDistrict } from "~/data/batang-places";
 import type {
 	ApiAdminClaimItem,
 	ApiAdminPlaceItem,
@@ -55,16 +56,6 @@ const LEGACY_CATEGORY_MAP: Record<string, PlaceCategory> = {
 	"Jajanan & Oleh-oleh": "Dessert",
 };
 
-const VALID_DISTRICTS: readonly BatangDistrict[] = [
-	"Batang Kota",
-	"KITB / Gringsing",
-	"Sigandu & Klidang",
-	"Bandar",
-	"Limpung",
-	"Subah",
-	"Tulis",
-];
-
 const DAY_LABELS: readonly [string, string][] = [
 	["mon", "Sen"],
 	["tue", "Sel"],
@@ -90,10 +81,7 @@ function normalizeCategoryName(
 function normalizeDistrictName(
 	value: string | null | undefined,
 ): BatangDistrict {
-	if (value && VALID_DISTRICTS.includes(value as BatangDistrict)) {
-		return value as BatangDistrict;
-	}
-	return "Batang Kota";
+	return normalizeBatangDistrict(value);
 }
 
 function deriveVerificationStatus(

@@ -1,6 +1,7 @@
 import { AlertCircle, Camera, CheckCircle2, Save, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -206,14 +207,12 @@ export function AdminEditUserForm({
 				) : null}
 
 				<div className="flex flex-wrap items-center gap-4 pt-1">
-					<img
+					<Image
 						src={previewSrc}
 						alt={`Avatar ${user.name}`}
 						width={64}
 						height={64}
-						onError={(e) => {
-							e.currentTarget.src = "/images/avatar-profile.svg";
-						}}
+						fallbackSrc="/images/avatar-profile.svg"
 						className="size-16 shrink-0 rounded-full border border-border bg-muted object-cover"
 					/>
 					<div className="min-w-0 flex-1 space-y-2">

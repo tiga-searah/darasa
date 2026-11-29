@@ -1,6 +1,7 @@
 import { ArrowRight, MessageSquare, PlusCircle, Star } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { formatShortIndonesianDate } from "~/lib/format";
 
@@ -54,12 +55,11 @@ export function LatestUpdatesSection({
 						className="group relative flex items-start gap-3 rounded-[10px] border border-border bg-card p-3 transition-colors hover:border-input hover:bg-muted/40 has-[h3_a:focus-visible]:border-ring has-[h3_a:focus-visible]:ring-2 has-[h3_a:focus-visible]:ring-ring has-[h3_a:focus-visible]:ring-offset-2 has-[h3_a:focus-visible]:ring-offset-card"
 					>
 						<div className="w-22 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-							<img
+							<Image
 								src={entry.place.photos[0] ?? "/images/megono-batang.svg"}
 								alt=""
 								width={176}
 								height={110}
-								loading="lazy"
 								className="aspect-16/10 w-full object-cover"
 							/>
 						</div>

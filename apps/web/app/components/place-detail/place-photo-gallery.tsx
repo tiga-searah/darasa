@@ -7,6 +7,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "~/components/ui/dialog";
+import { Image } from "~/components/ui/image";
 
 interface PlacePhotoGalleryProps {
 	placeId: string;
@@ -58,12 +59,12 @@ export function PlacePhotoGallery({
 					aria-label={`Perbesar foto ${placeName}`}
 					className="block w-full overflow-hidden text-left"
 				>
-					<img
+					<Image
 						src={activePhoto}
 						alt={`Foto ${safePhotoIndex + 1} ${placeName}`}
 						width={800}
 						height={500}
-						fetchPriority="high"
+						priority
 						className="aspect-16/10 w-full object-cover"
 					/>
 				</button>
@@ -121,9 +122,20 @@ export function PlacePhotoGallery({
 						Foto ke-{safePhotoIndex + 1} dari {uniquePhotos.length}
 					</DialogDescription>
 					<div className="relative">
-						<img
+						<Image
 							src={activePhoto}
 							alt={`Foto ukuran penuh ${safePhotoIndex + 1} ${placeName}`}
+							width={1600}
+							height={1000}
+							priority
+							style={{
+								width: "auto",
+								height: "auto",
+								maxWidth: "92dvw",
+								maxHeight: "88dvh",
+								aspectRatio: "auto",
+								objectFit: "contain",
+							}}
 							className="block max-h-[88dvh] max-w-[92dvw] w-auto h-auto rounded-[10px] object-contain"
 						/>
 						<DialogClose
@@ -173,11 +185,11 @@ export function PlacePhotoGallery({
 									: "border-border hover:border-input"
 							}`}
 						>
-							<img
+							<Image
 								src={src}
 								alt={`Pratinjau foto ${idx + 1} ${placeName}`}
-								width={120}
-								height={75}
+								width={96}
+								height={64}
 								className="h-16 w-24 object-cover"
 							/>
 						</button>

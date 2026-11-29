@@ -2,6 +2,7 @@ import { Eye, FileCheck2, FileText, Upload, X } from "lucide-react";
 import { type ChangeEvent, type DragEvent, useState } from "react";
 import { LegalityDocumentDialog } from "~/components/legality-document-dialog";
 import { Button } from "~/components/ui/button";
+import { Image } from "~/components/ui/image";
 import { Label } from "~/components/ui/label";
 import { readLegalityDocumentFile } from "~/data/contribute";
 import { cn } from "~/lib/utils";
@@ -88,7 +89,7 @@ export function LegalityDocumentField({
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-primary/40 bg-primary-soft/35 p-3">
 					<div className="flex min-w-0 items-center gap-3">
 						{isImagePreview && fileUrl ? (
-							<img
+							<Image
 								src={fileUrl}
 								alt={`Pratinjau ${fileName}`}
 								width={48}

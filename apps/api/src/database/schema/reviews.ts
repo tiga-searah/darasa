@@ -37,10 +37,6 @@ export const reviews = pgTable(
 		index("reviews_place_created_idx").on(t.placeId, t.createdAt),
 		index("reviews_user_idx").on(t.userId),
 		check("reviews_rating_range", sql`${t.rating} between 1 and 5`),
-		check(
-			"reviews_body_length",
-			sql`${t.body} is null or char_length(${t.body}) between 10 and 2000`,
-		),
 	],
 );
 

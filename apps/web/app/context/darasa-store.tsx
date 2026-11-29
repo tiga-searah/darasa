@@ -8,7 +8,9 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { normalizeBatangDistrict } from "~/data/batang-places";
 import {
+	type ApiAdminPlaceItem,
 	type ApiAdminSummary,
 	type ApiCategory,
 	ApiClientError,
@@ -148,15 +150,7 @@ function mapOwnerPlaceFallback(
 			ownerPlace.categoryName === "Dessert"
 				? ownerPlace.categoryName
 				: "Makanan berat",
-		district:
-			ownerPlace.district === "KITB / Gringsing" ||
-			ownerPlace.district === "Sigandu & Klidang" ||
-			ownerPlace.district === "Bandar" ||
-			ownerPlace.district === "Limpung" ||
-			ownerPlace.district === "Subah" ||
-			ownerPlace.district === "Tulis"
-				? ownerPlace.district
-				: "Batang Kota",
+		district: normalizeBatangDistrict(ownerPlace.district),
 		address: ownerPlace.address ?? "",
 		lat: -6.9078,
 		lng: 109.7302,
@@ -183,6 +177,68 @@ function mapOwnerPlaceFallback(
 	});
 }
 
+function mergeAdminPlacesIntoMap(
+	placesMap: Map<string, PlaceWithMetrics>,
+	adminPlaces: ApiAdminPlaceItem[],
+): void {
+	for (const ap of adminPlaces) {
+		const mapped = mapApiAdminPlace(ap);
+		const existing = placesMap.get(ap.id);
+		if (existing) {
+			placesMap.set(ap.id, {
+				...existing,
+				name: mapped.name,
+				category: mapped.category,
+				district: mapped.district,
+				address: mapped.address,
+				lat: mapped.lat,
+				lng: mapped.lng,
+				openingHours: mapped.openingHours,
+				priceRange: mapped.priceRange,
+				phone: mapped.phone,
+				description: mapped.description,
+				status: mapped.status,
+				submittedByUserId: mapped.submittedByUserId,
+				submittedByName: mapped.submittedByName,
+				legalityDocumentName: mapped.legalityDocumentName,
+				legalityDocumentUrl: mapped.legalityDocumentUrl,
+				verificationStatus: mapped.verificationStatus,
+			});
+		} else {
+			placesMap.set(
+				ap.id,
+				toPlaceWithMetricsFromBase(mapped, {
+					ratingAvg: ap.ratingAvg,
+					reviewCount: ap.reviewCount,
+					exploreScore: ap.exploreScore,
+					hiddenGemScore: ap.hiddenGemScore,
+				}),
+			);
+		}
+	}
+}
+
+async function fetchAdminSnapshot() {
+	return Promise.all([
+		api.admin
+			.places({ status: "all", limit: 50 })
+			.then((r) => r.data)
+			.catch(() => null),
+		api.admin
+			.claims({ status: "all", limit: 50 })
+			.then((r) => r.data)
+			.catch(() => null),
+		api.admin
+			.summary()
+			.then((r) => r.data)
+			.catch(() => null),
+		api.admin
+			.suggestions({ status: "all", limit: 50 })
+			.then((r) => r.data)
+			.catch(() => null),
+	]);
+}
+
 export function DarasaProvider({ children }: { children: ReactNode }) {
 	const [state, setState] = useState<StoreState>(INITIAL_STORE_STATE);
 	const [editSuggestions, setEditSuggestions] = useState<PlaceEditSuggestion[]>(
@@ -195,6 +251,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	);
 	const [filtersLoaded, setFiltersLoaded] = useState(false);
 	const hydrationSeqRef = useRef(0);
+	const adminRefreshSeqRef = useRef(0);
 	const categoriesRef = useRef<ApiCategory[]>([]);
 	const pendingBookmarkIdsRef = useRef<Set<string>>(new Set());
 	const pendingReviewLikeIdsRef = useRef<Set<string>>(new Set());
@@ -343,26 +400,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 							.then((r) => r.data)
 							.catch(() => [])
 					: Promise.resolve([]),
-				isAdmin
-					? Promise.all([
-							api.admin
-								.places({ status: "all", limit: 50 })
-								.then((r) => r.data)
-								.catch(() => []),
-							api.admin
-								.claims({ status: "all", limit: 50 })
-								.then((r) => r.data)
-								.catch(() => []),
-							api.admin
-								.summary()
-								.then((r) => r.data)
-								.catch(() => null),
-							api.admin
-								.suggestions({ status: "all", limit: 50 })
-								.then((r) => r.data)
-								.catch(() => []),
-						])
-					: Promise.resolve(null),
+				isAdmin ? fetchAdminSnapshot() : Promise.resolve(null),
 			]);
 
 			for (const bm of bookmarksRes) {
@@ -391,34 +429,13 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			if (adminData) {
 				const [adminPlaces, adminClaims, summary, adminSuggestions] = adminData;
 				adminSummary = summary;
-				for (const ap of adminPlaces) {
-					const mapped = mapApiAdminPlace(ap);
-					const existing = placesMap.get(ap.id);
-					if (existing) {
-						placesMap.set(ap.id, {
-							...existing,
-							submittedByUserId: mapped.submittedByUserId,
-							submittedByName: mapped.submittedByName,
-							legalityDocumentName: mapped.legalityDocumentName,
-							legalityDocumentUrl: mapped.legalityDocumentUrl,
-							verificationStatus: mapped.verificationStatus,
-						});
-					} else {
-						placesMap.set(
-							ap.id,
-							toPlaceWithMetricsFromBase(mapped, {
-								ratingAvg: ap.ratingAvg,
-								reviewCount: ap.reviewCount,
-								exploreScore: ap.exploreScore,
-								hiddenGemScore: ap.hiddenGemScore,
-							}),
-						);
-					}
+				if (adminPlaces) {
+					mergeAdminPlacesIntoMap(placesMap, adminPlaces);
 				}
-				if (adminClaims.length > 0) {
+				if (adminClaims && adminClaims.length > 0) {
 					mappedClaims = adminClaims.map(mapApiClaim);
 				}
-				if (hydrationSeqRef.current === seq) {
+				if (adminSuggestions && hydrationSeqRef.current === seq) {
 					setEditSuggestions(
 						adminSuggestions.map((s) =>
 							mapApiAdminSuggestion(s, placesMap.get(s.placeId)),
@@ -898,9 +915,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 
 	const submitReview: DarasaContextValue["submitReview"] = useCallback(
 		async ({ placeId, rating, comment }) => {
+			const trimmedBody = comment.trim();
 			const res = await api.reviews.create(placeId, {
 				rating,
-				body: comment.trim(),
+				...(trimmedBody ? { body: trimmedBody } : {}),
 			});
 			const created = mapApiReview(res.data);
 			const targetSlug = state.places.find((p) => p.id === placeId)?.slug;
@@ -1686,6 +1704,43 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 		}
 	}, [state.currentUser.role]);
 
+	const refreshAdminData = useCallback(async () => {
+		if (state.currentUser.role !== "admin") return;
+		const seq = ++adminRefreshSeqRef.current;
+		try {
+			const [adminPlaces, adminClaims, summary, adminSuggestions] =
+				await fetchAdminSnapshot();
+			if (adminRefreshSeqRef.current !== seq) return;
+
+			let mergedPlacesSnapshot: Map<string, PlaceWithMetrics> | null = null;
+			setState((prev) => {
+				const placesMap = new Map(prev.places.map((p) => [p.id, p] as const));
+				if (adminPlaces) {
+					mergeAdminPlacesIntoMap(placesMap, adminPlaces);
+				}
+				mergedPlacesSnapshot = placesMap;
+				return {
+					...prev,
+					places: Array.from(placesMap.values()),
+					claims: adminClaims ? adminClaims.map(mapApiClaim) : prev.claims,
+					adminSummary: summary ?? prev.adminSummary,
+				};
+			});
+
+			if (adminSuggestions) {
+				const lookupMap =
+					mergedPlacesSnapshot ?? new Map<string, PlaceWithMetrics>();
+				setEditSuggestions(
+					adminSuggestions.map((s) =>
+						mapApiAdminSuggestion(s, lookupMap.get(s.placeId)),
+					),
+				);
+			}
+		} catch {
+			// Ignore background admin refresh errors.
+		}
+	}, [state.currentUser.role]);
+
 	const adminUpdateUser: DarasaContextValue["adminUpdateUser"] = useCallback(
 		async (userId, updates) => {
 			if (state.currentUser.role !== "admin") {
@@ -1779,6 +1834,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			upsertPlace,
 			adminUpdateUser,
 			refreshAdminSummary,
+			refreshAdminData,
 			refreshData,
 		}),
 		[
@@ -1827,6 +1883,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			upsertPlace,
 			adminUpdateUser,
 			refreshAdminSummary,
+			refreshAdminData,
 			refreshData,
 		],
 	);
