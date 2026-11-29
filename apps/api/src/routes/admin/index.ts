@@ -17,6 +17,10 @@ import {
 	AdminSuggestionsResponse,
 	SuggestionDecisionBody,
 	AdminSummaryResponse,
+	AdminUpdateUserBody,
+	AdminUserResponse,
+	AdminUsersQuery,
+	AdminUsersResponse,
 } from "./model";
 import {
 	listAdminPlaces,
@@ -28,6 +32,8 @@ import {
 	listAdminSuggestions,
 	rejectSuggestion,
 	getAdminSummary,
+	adminUpdateUser,
+	listAdminUsers,
 } from "./service";
 
 const storageFrom = (ctx: unknown): Storage | undefined =>
@@ -119,5 +125,24 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
 		},
 		async ({ sessionUser, params, body }) => ({
 			data: await rejectSuggestion(sessionUser.id, params.id, body),
+		}),
+	)
+	.get(
+		"/users",
+		{
+			query: AdminUsersQuery,
+			response: { 200: AdminUsersResponse },
+		},
+		async ({ query }) => listAdminUsers(query),
+	)
+	.patch(
+		"/users/:id",
+		{
+			params: t.Object({ id: t.String({ format: "uuid" }) }),
+			body: AdminUpdateUserBody,
+			response: { 200: AdminUserResponse },
+		},
+		async ({ params, body }) => ({
+			data: await adminUpdateUser(params.id, body),
 		}),
 	);

@@ -6,6 +6,7 @@ import type {
 	ApiAdminAnomalyItem,
 	ApiAdminClaimItem,
 	ApiAdminPlaceItem,
+	ApiAdminSuggestionItem,
 	ApiContributionsData,
 	ApiMyClaimItem,
 	ApiPlaceDetail,
@@ -26,6 +27,8 @@ import type {
 	BusinessClaim,
 	CulinaryPlace,
 	PlaceCategory,
+	PlaceEditSuggestion,
+	PlaceEditSuggestionFields,
 	ReviewItem,
 	UserAccount,
 	VerificationStatus,
@@ -422,5 +425,54 @@ export function mapApiContribution(
 		placeName: item.placeName ?? "",
 		summary: item.summary,
 		createdAt: toIso(item.createdAt),
+	};
+}
+
+export function mapApiAdminSuggestion(
+	item: ApiAdminSuggestionItem,
+	currentPlace?: Pick<
+		CulinaryPlace,
+		"address" | "openingHours" | "priceRange" | "phone" | "description"
+	>,
+): PlaceEditSuggestion {
+	const proposedChanges: PlaceEditSuggestionFields = {};
+	const previousValues: PlaceEditSuggestionFields = {};
+
+	if (item.patch.address !== undefined) {
+		proposedChanges.address = item.patch.address ?? "";
+		if (currentPlace) previousValues.address = currentPlace.address;
+	}
+	if (item.patch.openingHours !== undefined) {
+		proposedChanges.openingHours = formatOpeningHours(item.patch.openingHours);
+		if (currentPlace) previousValues.openingHours = currentPlace.openingHours;
+	}
+	if (item.patch.priceRange !== undefined) {
+		proposedChanges.priceRange = item.patch.priceRange ?? "";
+		if (currentPlace) previousValues.priceRange = currentPlace.priceRange;
+	}
+	if (item.patch.phone !== undefined) {
+		proposedChanges.phone = item.patch.phone ?? "";
+		if (currentPlace) previousValues.phone = currentPlace.phone ?? "";
+	}
+	if (item.patch.description !== undefined) {
+		proposedChanges.description = item.patch.description ?? "";
+		if (currentPlace) previousValues.description = currentPlace.description;
+	}
+
+	return {
+		id: item.id,
+		placeId: item.placeId,
+		placeSlug: item.place?.slug ?? "",
+		placeName: item.place?.name ?? "",
+		proposerId: item.userId,
+		proposerName: item.user?.name ?? "Kontributor",
+		targetUserName: "Admin Kurasi Darasa",
+		proposedChanges,
+		previousValues,
+		note: item.note ?? undefined,
+		status: item.status,
+		reviewNote: item.decisionNote ?? undefined,
+		createdAt: toIso(item.createdAt),
+		reviewedAt: item.reviewedAt ? toIso(item.reviewedAt) : undefined,
 	};
 }

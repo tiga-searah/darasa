@@ -109,6 +109,12 @@ export type ApiAdminAnomalyItem = Treaty.Data<
 export type ApiAdminSummary = Treaty.Data<
 	typeof _edenTypeRef.api.admin.summary.get
 >["data"];
+export type ApiAdminSuggestionItem = Treaty.Data<
+	typeof _edenTypeRef.api.admin.suggestions.get
+>["data"][number];
+export type ApiAdminUserItem = Treaty.Data<
+	typeof _edenTypeRef.api.admin.users.get
+>["data"][number];
 export type ApiContributionsData = Treaty.Data<
 	typeof _edenTypeRef.api.me.contributions.get
 >["data"];
@@ -380,6 +386,27 @@ export const api = {
 				createEdenClient()
 					.api.admin.anomalies({ id: flagId })
 					.resolve.post(body),
+			),
+		users: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.admin.users.get>[0]
+			>["query"],
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.admin.users.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
+		updateUser: (
+			userId: string,
+			body: Parameters<
+				ReturnType<typeof _edenTypeRef.api.admin.users>["patch"]
+			>[0],
+		) =>
+			unwrap(
+				createEdenClient().api.admin.users({ id: userId }).patch(body),
 			),
 	},
 

@@ -7,7 +7,14 @@ import { awardXp } from "../../lib/xp";
 import type { Storage } from "../../lib/ports";
 import { recomputePlaceStats } from "../../lib/ranking";
 import type { SessionUser } from "../../lib/session";
-import { conflict, notFound, paginationMeta } from "../../utils";
+import {
+	ApiError,
+	conflict,
+	hashPassword,
+	isUniqueViolation,
+	notFound,
+	paginationMeta,
+} from "../../utils";
 import { resolveMediaUrlMap } from "../media/service";
 import type {
 	AdminAnomaliesQueryType,
@@ -17,6 +24,8 @@ import type {
 	UpdateVerificationBodyType,
 	AdminSuggestionsQueryType,
 	SuggestionDecisionBodyType,
+	AdminUpdateUserBodyType,
+	AdminUsersQueryType,
 } from "./model";
 
 export async function listAdminPlaces(
@@ -593,4 +602,113 @@ export async function getAdminSummary() {
 		openAnomalies: anomaliesRow?.total ?? 0,
 		unverifiedPlaces: placesRow?.total ?? 0,
 	};
+}
+
+export async function listAdminUsers(query: AdminUsersQueryType) {
+	const role = query.role ?? "all";
+	const page = query.page ?? 1;
+	const limit = query.limit ?? 20;
+	const offset = (page - 1) * limit;
+
+	const conditions: SQL[] = [];
+	if (role !== "all") {
+		conditions.push(eq(schema.users.role, role));
+	}
+	if (query.q?.trim()) {
+		const q = `%${query.q.trim()}%`;
+		conditions.push(
+			or(ilike(schema.users.name, q), ilike(schema.users.email, q))!,
+		);
+	}
+	const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+	const [rows, totalRows] = await Promise.all([
+		db
+			.select({
+				id: schema.users.id,
+				name: schema.users.name,
+				email: schema.users.email,
+				role: schema.users.role,
+				avatarUrl: schema.users.avatarUrl,
+				xpTotal: schema.users.xpTotal,
+				passwordHash: schema.users.passwordHash,
+				createdAt: schema.users.createdAt,
+				updatedAt: schema.users.updatedAt,
+			})
+			.from(schema.users)
+			.where(where)
+			.orderBy(desc(schema.users.createdAt))
+			.limit(limit)
+			.offset(offset),
+		db.select({ total: count() }).from(schema.users).where(where),
+	]);
+
+	const total = totalRows[0]?.total ?? 0;
+	return {
+		data: rows.map(({ passwordHash, ...u }) => ({
+			...u,
+			hasPassword: passwordHash !== null,
+		})),
+		meta: paginationMeta(page, limit, total),
+	};
+}
+
+export async function adminUpdateUser(
+	userId: string,
+	body: AdminUpdateUserBodyType,
+) {
+	const hasField =
+		body.name !== undefined ||
+		body.email !== undefined ||
+		body.password !== undefined ||
+		body.role !== undefined ||
+		body.avatarUrl !== undefined;
+	if (!hasField) {
+		throw new ApiError(
+			"VALIDATION_ERROR",
+			422,
+			"At least one field is required",
+		);
+	}
+
+	const updates: Partial<typeof schema.users.$inferInsert> = {
+		updatedAt: new Date(),
+	};
+	if (body.name !== undefined) updates.name = body.name.trim();
+	if (body.email !== undefined) updates.email = body.email.trim().toLowerCase();
+	if (body.password !== undefined) {
+		updates.passwordHash = await hashPassword(body.password);
+	}
+	if (body.role !== undefined) updates.role = body.role;
+	if (body.avatarUrl !== undefined) updates.avatarUrl = body.avatarUrl;
+
+	try {
+		const [updated] = await db
+			.update(schema.users)
+			.set(updates)
+			.where(eq(schema.users.id, userId))
+			.returning({
+				id: schema.users.id,
+				name: schema.users.name,
+				email: schema.users.email,
+				role: schema.users.role,
+				avatarUrl: schema.users.avatarUrl,
+				xpTotal: schema.users.xpTotal,
+				passwordHash: schema.users.passwordHash,
+				createdAt: schema.users.createdAt,
+				updatedAt: schema.users.updatedAt,
+			});
+		if (!updated) throw notFound("User");
+
+		const { passwordHash, ...rest } = updated;
+		return {
+			...rest,
+			hasPassword: passwordHash !== null,
+		};
+	} catch (error) {
+		if (isUniqueViolation(error)) {
+			throw conflict("Email already registered");
+		}
+		throw error;
+	}
 }

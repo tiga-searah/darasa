@@ -18,6 +18,7 @@ import {
 import {
 	formatOpeningHours,
 	mapApiAdminPlace,
+	mapApiAdminSuggestion,
 	mapApiAnomaly,
 	mapApiClaim,
 	mapApiContribution,
@@ -70,31 +71,6 @@ export {
 const DarasaContext = createContext<DarasaContextValue | null>(null);
 
 const EXPLORE_FILTERS_STORAGE_KEY = "darasa_explore_filters_v1";
-const EDIT_SUGGESTIONS_STORAGE_KEY = "darasa_edit_suggestions_v1";
-
-function loadPersistedEditSuggestions(): PlaceEditSuggestion[] {
-	if (typeof window === "undefined") return [];
-	try {
-		const raw = window.localStorage.getItem(EDIT_SUGGESTIONS_STORAGE_KEY);
-		if (!raw) return [];
-		const parsed = JSON.parse(raw);
-		return Array.isArray(parsed) ? (parsed as PlaceEditSuggestion[]) : [];
-	} catch {
-		return [];
-	}
-}
-
-function savePersistedEditSuggestions(items: PlaceEditSuggestion[]): void {
-	if (typeof window === "undefined") return;
-	try {
-		window.localStorage.setItem(
-			EDIT_SUGGESTIONS_STORAGE_KEY,
-			JSON.stringify(items),
-		);
-	} catch {
-		// Ignore storage quota errors.
-	}
-}
 
 const VISITOR_ACCOUNT: UserAccount = {
 	id: "usr-visitor",
@@ -389,6 +365,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 								.summary()
 								.then((r) => r.data)
 								.catch(() => null),
+							api.admin
+								.suggestions({ status: "all", limit: 50 })
+								.then((r) => r.data)
+								.catch(() => []),
 						])
 					: Promise.resolve(null),
 			]);
@@ -418,7 +398,13 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 
 			let adminSummary: ApiAdminSummary | null = null;
 			if (adminData) {
-				const [adminPlaces, adminClaims, adminAnomalies, summary] = adminData;
+				const [
+					adminPlaces,
+					adminClaims,
+					adminAnomalies,
+					summary,
+					adminSuggestions,
+				] = adminData;
 				adminSummary = summary;
 				for (const ap of adminPlaces) {
 					const mapped = mapApiAdminPlace(ap);
@@ -448,6 +434,13 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					mappedClaims = adminClaims.map(mapApiClaim);
 				}
 				mappedAnomalies = adminAnomalies.map(mapApiAnomaly);
+				if (hydrationSeqRef.current === seq) {
+					setEditSuggestions(
+						adminSuggestions.map((s) =>
+							mapApiAdminSuggestion(s, placesMap.get(s.placeId)),
+						),
+					);
+				}
 			}
 
 			const claimedPlaceId = ownerPlacesData[0]?.id;
@@ -518,7 +511,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	}, [notify]);
 
 	useEffect(() => {
-		setEditSuggestions(loadPersistedEditSuggestions());
 		void hydrateFromApi();
 	}, [hydrateFromApi]);
 
@@ -1172,23 +1164,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					return { applied: true };
 				}
 
-				const creatorEditingOwnPlace = targetPlace
-					? isPlaceCreator(targetPlace)
-					: false;
-
-				if (creatorEditingOwnPlace) {
-					await api.places.suggestUpdate(placeId, {
-						address: updates.address,
-						openingHours: updates.openingHours,
-						priceRange: updates.priceRange,
-						phone: updates.phone ?? null,
-						description: updates.description,
-						note: note?.trim() || undefined,
-					});
-					notify("Usulan edit dikirim ke Admin untuk disetujui.", "success");
-					return { applied: false };
-				}
-
 				if (!targetPlace) {
 					throw new ApiClientError(
 						404,
@@ -1197,76 +1172,40 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					);
 				}
 
-				const proposedChanges: PlaceEditSuggestionFields = {};
-				const previousValues: PlaceEditSuggestionFields = {};
-				if (
-					updates.address !== undefined &&
-					updates.address.trim() !== targetPlace.address.trim()
-				) {
-					proposedChanges.address = updates.address.trim();
-					previousValues.address = targetPlace.address;
-				}
-				if (
-					updates.openingHours !== undefined &&
-					updates.openingHours.trim() !== targetPlace.openingHours.trim()
-				) {
-					proposedChanges.openingHours = updates.openingHours.trim();
-					previousValues.openingHours = targetPlace.openingHours;
-				}
-				if (
-					updates.priceRange !== undefined &&
-					updates.priceRange.trim() !== targetPlace.priceRange.trim()
-				) {
-					proposedChanges.priceRange = updates.priceRange.trim();
-					previousValues.priceRange = targetPlace.priceRange;
-				}
-				if (updates.phone !== undefined) {
-					const nextPhone = updates.phone.trim();
-					const prevPhone = (targetPlace.phone ?? "").trim();
-					if (nextPhone !== prevPhone) {
-						proposedChanges.phone = nextPhone;
-						previousValues.phone = prevPhone;
-					}
-				}
-				if (
-					updates.description !== undefined &&
-					updates.description.trim() !== targetPlace.description.trim()
-				) {
-					proposedChanges.description = updates.description.trim();
-					previousValues.description = targetPlace.description;
-				}
-
-				const suggestion: PlaceEditSuggestion = {
-					id:
-						typeof crypto !== "undefined" && "randomUUID" in crypto
-							? crypto.randomUUID()
-							: `sug-${Date.now()}`,
-					placeId: targetPlace.id,
-					placeSlug: targetPlace.slug,
-					placeName: targetPlace.name,
-					proposerId: state.currentUser.id,
-					proposerName: state.currentUser.name,
-					targetUserName: "Admin Kurasi Darasa",
-					proposedChanges,
-					previousValues,
+				const res = await api.places.suggestUpdate(placeId, {
+					address: updates.address,
+					openingHours: updates.openingHours,
+					priceRange: updates.priceRange,
+					phone: updates.phone ?? null,
+					description: updates.description,
 					note: note?.trim() || undefined,
-					status: "pending",
-					createdAt: new Date().toISOString(),
-				};
-
-				setEditSuggestions((prev) => {
-					const next = [suggestion, ...prev];
-					savePersistedEditSuggestions(next);
-					return next;
 				});
+
+				const created = res.data;
+				const mappedSuggestion = mapApiAdminSuggestion(
+					{
+						...created,
+						place: {
+							id: targetPlace.id,
+							slug: targetPlace.slug,
+							name: targetPlace.name,
+						},
+						user: {
+							id: state.currentUser.id,
+							name: state.currentUser.name,
+							email: state.currentUser.email,
+						},
+					},
+					targetPlace,
+				);
+				setEditSuggestions((prev) => [mappedSuggestion, ...prev]);
 				notify("Usulan edit dikirim ke Admin untuk disetujui.", "success");
 				return { applied: false };
 			},
 			[
 				adminUpdatePlace,
-				isPlaceCreator,
 				notify,
-				refreshContributions,
+				state.currentUser.email,
 				state.currentUser.id,
 				state.currentUser.name,
 				state.currentUser.role,
@@ -1295,10 +1234,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						"Usulan perubahan sudah ditinjau sebelumnya.",
 					);
 				}
-
-				const targetPlace = state.places.find(
-					(p) => p.id === targetSuggestion.placeId,
-				);
 				if (state.currentUser.role !== "admin") {
 					throw new ApiClientError(
 						403,
@@ -1307,64 +1242,68 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					);
 				}
 
-				if (decision === "approved") {
-					const isClaimed = Boolean(
-						targetPlace?.ownerId ||
-							targetPlace?.verificationStatus === "owner_verified",
-					);
-					if (isClaimed && state.currentUser.role !== "admin") {
-						throw new ApiClientError(
-							409,
-							"CONFLICT",
-							"Tempat ini sudah diklaim pemilik sehingga usulan edit tidak dapat diterapkan.",
-						);
-					}
+				const cleanNote = note?.trim() || undefined;
+				const res =
+					decision === "approved"
+						? await api.admin.approveSuggestion(suggestionId, cleanNote)
+						: await api.admin.rejectSuggestion(suggestionId, cleanNote);
 
-					const changes = targetSuggestion.proposedChanges;
-					if (state.currentUser.role === "admin") {
-						await adminUpdatePlace(targetSuggestion.placeId, {
-							address: changes.address,
-							openingHours: changes.openingHours,
-							priceRange: changes.priceRange,
-							phone: changes.phone,
-							description: changes.description,
-						});
-					} else {
-						await api.places.suggestUpdate(
-							targetSuggestion.placeId,
-							{
-								address: changes.address,
-								openingHours: changes.openingHours,
-								priceRange: changes.priceRange,
-								phone:
-									changes.phone !== undefined
-										? changes.phone || null
-										: undefined,
-								description: changes.description,
-								note:
-									targetSuggestion.note ||
-									`Disetujui dari usulan ${targetSuggestion.proposerName}`,
-							},
-						);
+				if (decision === "approved") {
+					const targetPlace = state.places.find(
+						(p) => p.id === targetSuggestion.placeId,
+					);
+					if (targetPlace?.slug) {
+						try {
+							const detailRes = await api.places.detail(targetPlace.slug);
+							upsertPlace(
+								mapApiPlaceDetail(detailRes.data, targetPlace.reviews),
+							);
+						} catch {
+							const changes = targetSuggestion.proposedChanges;
+							setState((prev) => ({
+								...prev,
+								places: prev.places.map((p) =>
+									p.id === targetSuggestion.placeId
+										? {
+												...p,
+												...(changes.address !== undefined
+													? { address: changes.address }
+													: {}),
+												...(changes.openingHours !== undefined
+													? { openingHours: changes.openingHours }
+													: {}),
+												...(changes.priceRange !== undefined
+													? { priceRange: changes.priceRange }
+													: {}),
+												...(changes.phone !== undefined
+													? { phone: changes.phone }
+													: {}),
+												...(changes.description !== undefined
+													? { description: changes.description }
+													: {}),
+											}
+										: p,
+								),
+							}));
+						}
 					}
 				}
 
-				const reviewedAt = new Date().toISOString();
-				const cleanNote = note?.trim() || undefined;
-				setEditSuggestions((prev) => {
-					const next = prev.map((item) =>
+				const updated = res.data;
+				setEditSuggestions((prev) =>
+					prev.map((item) =>
 						item.id === suggestionId
 							? {
 									...item,
-									status: decision,
-									reviewNote: cleanNote,
-									reviewedAt,
+									status: updated.status,
+									reviewNote: updated.decisionNote ?? undefined,
+									reviewedAt: updated.reviewedAt
+										? toIso(updated.reviewedAt)
+										: new Date().toISOString(),
 								}
 							: item,
-					);
-					savePersistedEditSuggestions(next);
-					return next;
-				});
+					),
+				);
 
 				notify(
 					decision === "approved"
@@ -1374,11 +1313,11 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				);
 			},
 			[
-				adminUpdatePlace,
 				editSuggestions,
 				notify,
 				state.currentUser.role,
 				state.places,
+				upsertPlace,
 			],
 		);
 

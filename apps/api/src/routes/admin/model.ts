@@ -373,3 +373,70 @@ export const AdminSummaryResponse = t.Object({
 		unverifiedPlaces: t.Integer(),
 	}),
 });
+
+const UserRoleSchema = t.Union([
+	t.Literal("user"),
+	t.Literal("owner"),
+	t.Literal("admin"),
+]);
+
+export const AdminUsersQuery = t.Object({
+	role: t.Optional(
+		t.Union([
+			t.Literal("all"),
+			t.Literal("user"),
+			t.Literal("owner"),
+			t.Literal("admin"),
+		]),
+	),
+	q: t.Optional(t.String({ maxLength: 80 })),
+	page: t.Optional(t.Integer({ minimum: 1 })),
+	limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
+});
+
+export type AdminUsersQueryType = {
+	role?: "all" | "user" | "owner" | "admin";
+	q?: string;
+	page?: number;
+	limit?: number;
+};
+
+export const AdminUpdateUserBody = t.Object(
+	{
+		name: t.Optional(t.String({ minLength: 2, maxLength: 80 })),
+		email: t.Optional(t.String({ format: "email", maxLength: 120 })),
+		password: t.Optional(t.String({ minLength: 6, maxLength: 128 })),
+		role: t.Optional(UserRoleSchema),
+		avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+	},
+	{ additionalProperties: false },
+);
+
+export type AdminUpdateUserBodyType = {
+	name?: string;
+	email?: string;
+	password?: string;
+	role?: "user" | "owner" | "admin";
+	avatarUrl?: string | null;
+};
+
+export const AdminUserItem = t.Object({
+	id: t.String(),
+	name: t.String(),
+	email: t.String(),
+	role: UserRoleSchema,
+	avatarUrl: t.Nullable(t.String()),
+	xpTotal: t.Integer(),
+	hasPassword: t.Boolean(),
+	createdAt: t.Date(),
+	updatedAt: t.Date(),
+});
+
+export const AdminUsersResponse = t.Object({
+	data: t.Array(AdminUserItem),
+	meta: PaginationMetaSchema,
+});
+
+export const AdminUserResponse = t.Object({
+	data: AdminUserItem,
+});

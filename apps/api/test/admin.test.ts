@@ -491,4 +491,66 @@ describe("admin moderation", () => {
 			unverifiedPlaces: 1,
 		});
 	});
+
+	test("GET /admin/users and PATCH /admin/users/:id list and update user info", async () => {
+		const admCookie = await adminCookie();
+		const app = freshApp({ storage: memoryStorage() });
+
+		const reg = await app.handle(
+			new Request("http://test/api/auth/register", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					name: "Budi",
+					email: "budi@b.test",
+					password: "min8chars",
+				}),
+			}),
+		);
+		const budiId = (await json(reg)).data.id;
+
+		const listRes = await app.handle(
+			new Request("http://test/api/admin/users?q=budi", {
+				headers: { cookie: admCookie },
+			}),
+		);
+		expect(listRes.status).toBe(200);
+		const listBody = await json(listRes);
+		expect(listBody.data).toHaveLength(1);
+		expect(listBody.data[0].id).toBe(budiId);
+		expect(listBody.data[0].passwordHash).toBeUndefined();
+
+		const patchRes = await app.handle(
+			new Request(`http://test/api/admin/users/${budiId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie: admCookie },
+				body: JSON.stringify({
+					name: "Budi Santoso",
+					email: "budi.new@b.test",
+					password: "newpassword99",
+					role: "owner",
+					avatarUrl: "https://cdn.example/avatar.png",
+				}),
+			}),
+		);
+		expect(patchRes.status).toBe(200);
+		const patched = (await json(patchRes)).data;
+		expect(patched.name).toBe("Budi Santoso");
+		expect(patched.email).toBe("budi.new@b.test");
+		expect(patched.role).toBe("owner");
+		expect(patched.avatarUrl).toBe("https://cdn.example/avatar.png");
+
+		// Verify new password works on login
+		const loginRes = await app.handle(
+			new Request("http://test/api/auth/login", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					email: "budi.new@b.test",
+					password: "newpassword99",
+				}),
+			}),
+		);
+		expect(loginRes.status).toBe(200);
+	});
 });
