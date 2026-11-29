@@ -1,25 +1,19 @@
-import { BadgeCheck, Clock, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 import type { VerificationStatus } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
 interface VerificationBadgeProps {
 	status: VerificationStatus;
-	isPendingModeration?: boolean;
 }
 
 const VERIFICATION_META: Record<
-	VerificationStatus | "pending",
+	VerificationStatus,
 	{
 		label: string;
 		icon?: typeof BadgeCheck;
 		className: string;
 	}
 > = {
-	pending: {
-		label: "Menunggu Validasi",
-		icon: Clock,
-		className: "font-medium text-yellow-text",
-	},
 	owner_verified: {
 		label: "Terverifikasi Pemilik",
 		icon: ShieldCheck,
@@ -37,13 +31,8 @@ const VERIFICATION_META: Record<
 };
 
 /** Displays place verification status as a plain inline icon + label without a box wrapper. */
-export function VerificationBadge({
-	status,
-	isPendingModeration = false,
-}: VerificationBadgeProps) {
-	const meta = isPendingModeration
-		? VERIFICATION_META.pending
-		: (VERIFICATION_META[status] ?? VERIFICATION_META.unverified);
+export function VerificationBadge({ status }: VerificationBadgeProps) {
+	const meta = VERIFICATION_META[status] ?? VERIFICATION_META.unverified;
 	const Icon = meta.icon;
 
 	return (

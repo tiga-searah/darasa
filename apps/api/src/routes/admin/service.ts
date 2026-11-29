@@ -21,7 +21,7 @@ export async function listAdminPlaces(
 	const page = query.page ?? 1;
 	const limit = query.limit ?? 20;
 	const offset = (page - 1) * limit;
-	const status = query.status ?? "pending";
+	const status = query.status ?? "all";
 
 	const conditions: SQL[] = [];
 	if (status !== "all") {

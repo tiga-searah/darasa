@@ -2,12 +2,7 @@ import { pgEnum } from "drizzle-orm/pg-core";
 
 export const userRole = pgEnum("user_role", ["user", "owner", "admin"]);
 
-export const placeStatus = pgEnum("place_status", [
-	"pending",
-	"published",
-	"rejected",
-	"archived",
-]);
+export const placeStatus = pgEnum("place_status", ["published", "archived"]);
 
 export const reviewStatus = pgEnum("review_status", [
 	"published",

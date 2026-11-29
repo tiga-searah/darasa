@@ -169,7 +169,6 @@ function mapOwnerPlaceFallback(
 		submittedByUserId: ownerId,
 		submittedByName: "Pemilik Usaha",
 		createdAt: toIso(ownerPlace.createdAt),
-		isPendingModeration: ownerPlace.status === "pending",
 	};
 
 	return toPlaceWithMetricsFromBase(base, {
@@ -386,7 +385,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					if (existing) {
 						placesMap.set(ap.id, {
 							...existing,
-							isPendingModeration: mapped.isPendingModeration,
 							submittedByUserId: mapped.submittedByUserId,
 							submittedByName: mapped.submittedByName,
 							legalityDocumentName: mapped.legalityDocumentName,
@@ -673,6 +671,15 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			const mapped = mapApiPlaceDetail(res.data);
 			upsertPlace(mapped);
 			void refreshContributions();
+			if (legalityDocumentMediaId) {
+				void api.claims
+					.mine()
+					.then((claimsRes) => {
+						const mappedClaims = claimsRes.data.map(mapApiClaim);
+						setState((prev) => ({ ...prev, claims: mappedClaims }));
+					})
+					.catch(() => {});
+			}
 			notify("Tempat kuliner baru berhasil dikirim!", "success");
 			return mapped;
 		},
@@ -1007,7 +1014,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 
 	const setPlaceVerification: DarasaContextValue["setPlaceVerification"] =
 		useCallback(
-			async (placeId, status, approvePending) => {
+			async (placeId, status) => {
 				const body =
 					status === "owner_verified"
 						? { ownerVerified: true, communityVerified: true }
@@ -1015,13 +1022,6 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 							? { communityVerified: true, ownerVerified: false }
 							: { ownerVerified: false, communityVerified: false };
 				await api.admin.setVerification(placeId, body);
-				const target = state.places.find((p) => p.id === placeId);
-				const shouldPublish = Boolean(
-					approvePending && target?.isPendingModeration,
-				);
-				if (shouldPublish) {
-					await api.admin.updatePlace(placeId, { status: "published" });
-				}
 
 				setState((prev) => ({
 					...prev,
@@ -1030,14 +1030,13 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 							? {
 									...p,
 									verificationStatus: status,
-									...(shouldPublish ? { isPendingModeration: false } : {}),
 								}
 							: p,
 					),
 				}));
 				notify("Status verifikasi tempat diperbarui.", "success");
 			},
-			[notify, state.places],
+			[notify],
 		);
 
 	const resolveAnomalyFlag: DarasaContextValue["resolveAnomalyFlag"] =

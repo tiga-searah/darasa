@@ -42,18 +42,18 @@ async function seedPlaces() {
 			hiddenGemScore: 0,
 		})
 		.returning();
-	const [pending] = await db
+	const [archived] = await db
 		.insert(schema.places)
 		.values({
-			slug: "warung-pending",
-			name: "Warung Pending",
+			slug: "warung-archived",
+			name: "Warung Archived",
 			categoryId: cat.id,
 			latitude: -6.91,
 			longitude: 109.73,
-			status: "pending",
+			status: "archived",
 		})
 		.returning();
-	return { cat, pubHigh, pubLow, pending };
+	return { cat, pubHigh, pubLow, archived };
 }
 
 describe("place discovery", () => {
@@ -107,12 +107,12 @@ describe("place discovery", () => {
 		);
 	});
 
-	test("GET /places/:slug hides pending places from visitors but allows admin and approved owner", async () => {
-		const { pending } = await seedPlaces();
+	test("GET /places/:slug hides archived places from visitors but allows admin and approved owner", async () => {
+		const { archived } = await seedPlaces();
 		const app = freshApp({ storage: memoryStorage() });
 
 		const anon = await app.handle(
-			new Request(`http://test/api/places/${pending.slug}`),
+			new Request(`http://test/api/places/${archived.slug}`),
 		);
 		expect(anon.status).toBe(404);
 
@@ -131,19 +131,19 @@ describe("place discovery", () => {
 		const ownerCookie = cookieOf(reg) ?? "";
 		const [ownerUser] = await db.select().from(schema.users);
 		await db.insert(schema.businessClaims).values({
-			placeId: pending.id,
+			placeId: archived.id,
 			claimantId: ownerUser.id,
 			status: "approved",
 			evidence: { note: "NIB", documentMediaIds: [], contactPhone: "+62812" },
 		});
 
 		const asOwner = await app.handle(
-			new Request(`http://test/api/places/${pending.id}`, {
+			new Request(`http://test/api/places/${archived.id}`, {
 				headers: { cookie: ownerCookie },
 			}),
 		);
 		expect(asOwner.status).toBe(200);
-		expect((await json(asOwner)).data.slug).toBe(pending.slug);
+		expect((await json(asOwner)).data.slug).toBe(archived.slug);
 	});
 
 	test("POST /places/:id/view increments daily place_stats", async () => {
@@ -724,12 +724,12 @@ describe("place discovery", () => {
 		const [pendingPlace] = await db
 			.insert(schema.places)
 			.values({
-				slug: "place-pending",
-				name: "Place Pending",
+				slug: "place-archived",
+				name: "Place Archived",
 				categoryId: cat.id,
 				latitude: -6.93,
 				longitude: 109.75,
-				status: "pending",
+				status: "archived",
 				createdAt: t4,
 				updatedAt: t4,
 			})

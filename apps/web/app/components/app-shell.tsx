@@ -98,9 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const openAnomalyCount = anomalies.filter(
 		(a) => a.resolution === "open",
 	).length;
-	const pendingPlaceCount = places.filter((p) => p.isPendingModeration).length;
-	const adminAttentionCount =
-		pendingClaimCount + openAnomalyCount + pendingPlaceCount;
+	const adminAttentionCount = pendingClaimCount + openAnomalyCount;
 
 	const discoveryLinks = useMemo<NavItem[]>(
 		() => [

@@ -133,7 +133,6 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 		assert.equal(mapped.exploreScore, 3.12);
 		assert.equal(mapped.hiddenGemScore, 1.45);
 		assert.equal(mapped.hiddenGemEligible, true);
-		assert.equal(mapped.isPendingModeration, false);
 
 		const ownerVerified = mapApiPlaceListItem({
 			...baseListItem,
@@ -152,7 +151,6 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 		});
 		assert.equal(unverifiedPending.verificationStatus, "unverified");
 		assert.deepEqual(unverifiedPending.photos, []);
-		assert.equal(unverifiedPending.isPendingModeration, true);
 		assert.equal(unverifiedPending.hiddenGemEligible, false);
 	});
 
@@ -361,7 +359,6 @@ describe("mapApiClaim, mapApiAdminPlace, mapApiAnomaly, mapApiContribution", () 
 		};
 
 		const mapped = mapApiAdminPlace(adminPlace);
-		assert.equal(mapped.isPendingModeration, true);
 		assert.equal(mapped.submittedByUserId, "u-9");
 		assert.equal(mapped.submittedByName, "Dewi");
 		assert.equal(mapped.district, "Subah");

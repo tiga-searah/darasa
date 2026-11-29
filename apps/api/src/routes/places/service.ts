@@ -844,7 +844,7 @@ export async function createPlace(
 				openingHours: (body.openingHours as OpeningHours) ?? null,
 				coverMediaId: photoIds[0] ?? null,
 				legalityDocumentMediaId: body.legalityDocumentMediaId ?? null,
-				status: "pending",
+				status: "published",
 				createdById: user.id,
 			})
 			.returning({ id: schema.places.id });
@@ -859,6 +859,17 @@ export async function createPlace(
 				})),
 			);
 		}
+		if (body.legalityDocumentMediaId) {
+			await tx.insert(schema.businessClaims).values({
+				placeId: place.id,
+				claimantId: user.id,
+				evidence: {
+					note: "Diajukan bersama dokumen legalitas saat pendaftaran tempat",
+					documentMediaIds: [body.legalityDocumentMediaId],
+					contactPhone: body.phone?.trim() || "-",
+				},
+			});
+		}
 		await awardXp(tx, {
 			userId: user.id,
 			placeId: place.id,
@@ -868,7 +879,7 @@ export async function createPlace(
 		return place;
 	});
 
-	return getPlaceDetail(storage, created.id, user, { allowUnpublished: true });
+	return getPlaceDetail(storage, created.id, user);
 }
 
 export async function addPlacePhotos(
@@ -1013,10 +1024,8 @@ export async function deletePlacePhoto(
 }
 
 const ALLOWED_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
-	pending: ["published", "rejected"],
 	published: ["archived"],
 	archived: ["published"],
-	rejected: [],
 };
 
 export async function adminUpdatePlace(

@@ -14,16 +14,13 @@ export function meta(_args: MetaArgs) {
 }
 
 export default function MorePage() {
-	const { currentUser, bookmarkedPlaceIds, claims, anomalies, places } =
-		useDarasa();
+	const { currentUser, bookmarkedPlaceIds, claims, anomalies } = useDarasa();
 
 	const pendingClaimCount = claims.filter((c) => c.status === "pending").length;
 	const openAnomalyCount = anomalies.filter(
 		(a) => a.resolution === "open",
 	).length;
-	const pendingPlaceCount = places.filter((p) => p.isPendingModeration).length;
-	const adminAttentionCount =
-		pendingClaimCount + openAnomalyCount + pendingPlaceCount;
+	const adminAttentionCount = pendingClaimCount + openAnomalyCount;
 
 	return (
 		<div className="mx-auto max-w-xl space-y-5 rounded-[16px] border border-border bg-card p-5 sm:p-6">

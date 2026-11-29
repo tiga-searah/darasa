@@ -250,7 +250,6 @@ export function mapApiPlaceListItem(
 		submittedByUserId: "",
 		submittedByName: "Komunitas Darasa",
 		createdAt: item.lastReviewAt ?? new Date(0).toISOString(),
-		isPendingModeration: item.status === "pending",
 	};
 
 	return buildPlaceWithMetrics(base, reviews, {
@@ -300,7 +299,6 @@ export function mapApiPlaceDetail(
 		submittedByUserId: "",
 		submittedByName: detail.createdByName ?? "Komunitas Darasa",
 		createdAt: detail.createdAt,
-		isPendingModeration: detail.status === "pending",
 		legalityDocumentName: detail.legalityDocumentMediaId ?? undefined,
 		legalityDocumentUrl: detail.legalityDocumentUrl ?? undefined,
 	};
@@ -366,7 +364,6 @@ export function mapApiAdminPlace(place: ApiAdminPlaceItem): CulinaryPlace {
 		submittedByUserId: place.createdBy?.id ?? place.createdById ?? "",
 		submittedByName: place.createdBy?.name ?? "Komunitas Darasa",
 		createdAt: toIso(place.createdAt),
-		isPendingModeration: place.status === "pending",
 		legalityDocumentName: place.legalityDocumentMediaId ?? undefined,
 		legalityDocumentUrl: place.legalityDocumentUrl ?? undefined,
 	};

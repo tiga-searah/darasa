@@ -23,7 +23,7 @@ async function registerAs(email: string, role: "user" | "admin" = "user") {
 	return cookieOf(res)!;
 }
 
-async function seedPlace(status: "published" | "pending" = "published") {
+async function seedPlace(status: "published" | "archived" = "published") {
 	const [cat] = await db
 		.insert(schema.categories)
 		.values({
@@ -73,7 +73,7 @@ describe("business claims", () => {
 
 	test("submit claim requires legality document (422 if missing), reject frees slot, re-submit and approve promotes owner", async () => {
 		const place = await seedPlace("published");
-		const pendingPlace = await seedPlace("pending");
+		const archivedPlace = await seedPlace("archived");
 		const userCookie = await registerAs("owner@b.test");
 		const adminCookie = await registerAs("admin@b.test", "admin");
 		const docId = await seedClaimDocument("owner@b.test");
@@ -96,8 +96,8 @@ describe("business claims", () => {
 		expect(missingDoc.status).toBe(422);
 
 		// 404 on non-published place
-		const onPending = await app.handle(
-			new Request(`http://test/api/places/${pendingPlace.id}/claims`, {
+		const onArchived = await app.handle(
+			new Request(`http://test/api/places/${archivedPlace.id}/claims`, {
 				method: "POST",
 				headers: { "content-type": "application/json", cookie: userCookie },
 				body: JSON.stringify({
@@ -109,7 +109,7 @@ describe("business claims", () => {
 				}),
 			}),
 		);
-		expect(onPending.status).toBe(404);
+		expect(onArchived.status).toBe(404);
 
 		// submit valid claim
 		const c1 = await app.handle(

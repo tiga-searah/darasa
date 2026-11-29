@@ -149,7 +149,6 @@ export interface DarasaContextValue {
 			| "submittedByUserId"
 			| "submittedByName"
 			| "createdAt"
-			| "isPendingModeration"
 		>,
 	) => Promise<CulinaryPlace>;
 	recordPlaceView: (placeId: string) => Promise<void>;
@@ -204,7 +203,6 @@ export interface DarasaContextValue {
 	setPlaceVerification: (
 		placeId: string,
 		status: VerificationStatus,
-		approvePending?: boolean,
 	) => Promise<void>;
 	resolveAnomalyFlag: (
 		flagId: string,

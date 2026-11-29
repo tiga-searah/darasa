@@ -61,7 +61,7 @@ export const places = pgTable(
 			() => media.id,
 			{ onDelete: "set null" },
 		),
-		status: placeStatus("status").notNull().default("pending"),
+		status: placeStatus("status").notNull().default("published"),
 		/** null for places seeded by the platform; FK keeps contributions attributed. */
 		createdById: uuid("created_by_id").references(() => users.id, {
 			onDelete: "set null",

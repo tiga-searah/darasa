@@ -381,14 +381,7 @@ export const AdminUpdatePlaceBody = t.Object({
 	priceRange: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
 	openingHours: t.Optional(t.Nullable(OpeningHoursInput)),
 	coverMediaId: t.Optional(t.Nullable(t.String({ format: "uuid" }))),
-	status: t.Optional(
-		t.Union([
-			t.Literal("pending"),
-			t.Literal("published"),
-			t.Literal("rejected"),
-			t.Literal("archived"),
-		]),
-	),
+	status: t.Optional(t.Union([t.Literal("published"), t.Literal("archived")])),
 });
 
 export type AdminUpdatePlaceBodyType = {
@@ -403,7 +396,7 @@ export type AdminUpdatePlaceBodyType = {
 	priceRange?: string | null;
 	openingHours?: CreatePlaceBodyType["openingHours"] | null;
 	coverMediaId?: string | null;
-	status?: "pending" | "published" | "rejected" | "archived";
+	status?: "published" | "archived";
 };
 
 export const SuggestPlaceUpdateBody = t.Object({

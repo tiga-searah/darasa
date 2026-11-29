@@ -38,10 +38,7 @@ export function PlaceSummaryInfo({
 			<div className="space-y-4">
 				<div className="flex flex-wrap items-center gap-2">
 					<Badge variant="secondary">{place.category}</Badge>
-					<VerificationBadge
-						status={place.verificationStatus}
-						isPendingModeration={place.isPendingModeration}
-					/>
+					<VerificationBadge status={place.verificationStatus} />
 				</div>
 
 				<h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-foreground leading-tight">

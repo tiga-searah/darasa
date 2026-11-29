@@ -190,10 +190,7 @@ export function PlaceCard({
 					</p>
 
 					<div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-muted-foreground">
-						<VerificationBadge
-							status={place.verificationStatus}
-							isPendingModeration={place.isPendingModeration}
-						/>
+						<VerificationBadge status={place.verificationStatus} />
 						<span className="inline-flex items-center gap-1">
 							<Clock
 								className="size-3.5 shrink-0 text-primary"
@@ -275,10 +272,7 @@ export function PlaceCard({
 				</p>
 
 				<div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1.5 text-xs">
-					<VerificationBadge
-						status={place.verificationStatus}
-						isPendingModeration={place.isPendingModeration}
-					/>
+					<VerificationBadge status={place.verificationStatus} />
 					<span className="font-medium text-foreground tabular-nums">
 						{place.priceRange}
 					</span>

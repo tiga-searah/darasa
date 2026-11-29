@@ -43,22 +43,12 @@ describe("admin moderation", () => {
 				categoryId: cat.id,
 				latitude: -6.91,
 				longitude: 109.73,
-				status: "pending",
+				status: "published",
 			})
 			.returning();
 
-		// pending -> archived is invalid (409)
-		const bad = await app.handle(
-			new Request(`http://test/api/places/${place.id}`, {
-				method: "PATCH",
-				headers: { "content-type": "application/json", cookie },
-				body: JSON.stringify({ status: "archived" }),
-			}),
-		);
-		expect(bad.status).toBe(409);
-
-		// pending -> published -> archived -> published
-		for (const next of ["published", "archived", "published"] as const) {
+		// published -> archived -> published
+		for (const next of ["archived", "published"] as const) {
 			const res = await app.handle(
 				new Request(`http://test/api/places/${place.id}`, {
 					method: "PATCH",
@@ -248,7 +238,7 @@ describe("admin moderation", () => {
 				categoryId: cat.id,
 				latitude: -6.91,
 				longitude: 109.73,
-				status: "pending",
+				status: "archived",
 			})
 			.returning();
 		await db.insert(schema.anomalyFlags).values({
@@ -265,7 +255,7 @@ describe("admin moderation", () => {
 		});
 
 		const placesRes = await app.handle(
-			new Request("http://test/api/admin/places?status=pending", {
+			new Request("http://test/api/admin/places?status=archived", {
 				headers: { cookie: admCookie },
 			}),
 		);
@@ -374,7 +364,7 @@ describe("admin moderation", () => {
 					categoryId: cat.id,
 					latitude: -6.91,
 					longitude: 109.73,
-					status: "pending",
+					status: "archived",
 					communityVerified: true,
 				},
 				{

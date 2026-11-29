@@ -1577,7 +1577,6 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		coverMediaId: string | null;
 		isOwnerVerified: boolean;
 		isCommunityVerified: boolean;
-		isPending: boolean;
 		viewsTotal: number;
 		reviewTargetCount: number;
 		createdAt: Date;
@@ -1595,11 +1594,10 @@ export async function seedDemoData(targetPlaceCount = 120) {
 		const categoryId = categoryByName.get(item.category) ?? categories[0].id;
 		const bounds = parsePriceBounds(item.priceRange);
 		const coverMediaId = mediaIdByUrl.get(DISH_IMAGE_URLS[item.dish]) ?? null;
-		const isPending = i >= 20 && i % 25 === 0;
-		const isOwnerVerified = !isPending && i % 5 === 0;
-		const isCommunityVerified = !isPending && !isOwnerVerified && i % 2 === 0;
-		const viewsTotal = isPending ? 6 : 35 + ((i * 41) % 1400);
-		const reviewTargetCount = isPending ? 0 : i % 8 === 7 ? 0 : 1 + (i % 5);
+		const isOwnerVerified = i % 5 === 0;
+		const isCommunityVerified = !isOwnerVerified && i % 2 === 0;
+		const viewsTotal = 35 + ((i * 41) % 1400);
+		const reviewTargetCount = i % 8 === 7 ? 0 : 1 + (i % 5);
 		const createdAt = new Date(now - i * 3 * 60 * 60 * 1000);
 
 		newPlacesValues.push({
@@ -1617,7 +1615,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 			phone: item.phone ?? null,
 			openingHours: item.openingHours,
 			coverMediaId,
-			status: isPending ? "pending" : "published",
+			status: "published",
 			createdById: i % 4 === 0 ? warga.id : reviewers[i % reviewers.length].id,
 			communityVerified: isCommunityVerified,
 			ownerVerified: isOwnerVerified,
@@ -1631,7 +1629,6 @@ export async function seedDemoData(targetPlaceCount = 120) {
 			coverMediaId,
 			isOwnerVerified,
 			isCommunityVerified,
-			isPending,
 			viewsTotal,
 			reviewTargetCount,
 			createdAt,
@@ -1698,7 +1695,7 @@ export async function seedDemoData(targetPlaceCount = 120) {
 				reviewedAt: meta.createdAt,
 				decisionNote: "Dokumen usaha valid.",
 			});
-		} else if (!meta.isPending && idx % 30 === 3) {
+		} else if (idx % 30 === 3) {
 			claimValues.push({
 				placeId: place.id,
 				claimantId: warga.id,

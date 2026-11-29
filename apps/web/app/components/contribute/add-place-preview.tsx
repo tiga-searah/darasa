@@ -138,7 +138,7 @@ export function AddPlaceLivePreview({ draft }: AddPlaceLivePreviewProps) {
 					</p>
 
 					<div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-						<VerificationBadge status="unverified" isPendingModeration />
+						<VerificationBadge status="unverified" />
 						<span
 							className={cn(
 								"font-medium tabular-nums",

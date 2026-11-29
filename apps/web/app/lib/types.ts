@@ -70,7 +70,6 @@ export interface CulinaryPlace {
 	submittedByUserId: string;
 	submittedByName: string;
 	createdAt: string;
-	isPendingModeration?: boolean;
 	isPrototypeSample?: boolean;
 	legalityDocumentName?: string;
 	legalityDocumentUrl?: string;

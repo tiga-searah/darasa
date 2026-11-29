@@ -405,13 +405,11 @@ export function PopularSpotlight({
 											</span>
 											<span aria-hidden="true">·</span>
 											<span>
-												{place.isPendingModeration
-													? "Menunggu Validasi"
-													: place.verificationStatus === "owner_verified"
-														? "Terverifikasi Pemilik"
-														: place.verificationStatus === "community_verified"
-															? "Terverifikasi Komunitas"
-															: "Belum Terverifikasi"}
+												{place.verificationStatus === "owner_verified"
+													? "Terverifikasi Pemilik"
+													: place.verificationStatus === "community_verified"
+														? "Terverifikasi Komunitas"
+														: "Belum Terverifikasi"}
 											</span>
 										</div>
 									</div>

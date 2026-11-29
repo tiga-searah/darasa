@@ -65,7 +65,9 @@ export default function AdminVerificationPage() {
 	}
 
 	const pendingClaims = claims.filter((c) => c.status === "pending").length;
-	const pendingPlaces = places.filter((p) => p.isPendingModeration).length;
+	const unverifiedPlaces = places.filter(
+		(p) => p.verificationStatus === "unverified",
+	).length;
 	const openAnomalies = anomalies.filter((a) => a.resolution === "open").length;
 
 	return (
@@ -114,10 +116,10 @@ export default function AdminVerificationPage() {
 					)}
 				>
 					<p className="text-xs font-medium text-muted-foreground">
-						Moderasi Tempat Baru
+						Status Verifikasi Tempat
 					</p>
 					<p className="mt-1 text-2xl font-bold tabular-nums">
-						{pendingPlaces} belum diperiksa
+						{unverifiedPlaces} belum terverifikasi
 					</p>
 				</button>
 
@@ -183,9 +185,9 @@ export default function AdminVerificationPage() {
 				<TabsContent value="places">
 					<AdminPlacesTab
 						places={places}
-						onSetPlaceVerification={async (placeId, status, approvePending) => {
+						onSetPlaceVerification={async (placeId, status) => {
 							try {
-								await setPlaceVerification(placeId, status, approvePending);
+								await setPlaceVerification(placeId, status);
 							} catch (err) {
 								notify(
 									err instanceof ApiClientError

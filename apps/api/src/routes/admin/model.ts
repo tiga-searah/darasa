@@ -4,9 +4,7 @@ export const AdminPlacesQuery = t.Object({
 	status: t.Optional(
 		t.Union([
 			t.Literal("all"),
-			t.Literal("pending"),
 			t.Literal("published"),
-			t.Literal("rejected"),
 			t.Literal("archived"),
 		]),
 	),
@@ -25,7 +23,7 @@ export const AdminPlacesQuery = t.Object({
 });
 
 export type AdminPlacesQueryType = {
-	status?: "all" | "pending" | "published" | "rejected" | "archived";
+	status?: "all" | "published" | "archived";
 	q?: string;
 	district?: string;
 	verified?: "none" | "community" | "owner" | "both";
@@ -98,9 +96,7 @@ export type ResolveAnomalyBodyType = {
 };
 
 const PlaceStatusSchema = t.Union([
-	t.Literal("pending"),
 	t.Literal("published"),
-	t.Literal("rejected"),
 	t.Literal("archived"),
 ]);
 

@@ -22,7 +22,7 @@ async function seedPlaces() {
 		.insert(schema.categories)
 		.values({ name: "Warung", slug: "warung", sortOrder: 1 })
 		.returning();
-	const [published1, published2, pending] = await db
+	const [published1, published2, archived] = await db
 		.insert(schema.places)
 		.values([
 			{
@@ -42,16 +42,16 @@ async function seedPlaces() {
 				status: "published",
 			},
 			{
-				slug: "warung-pending",
-				name: "Warung Pending",
+				slug: "warung-archived",
+				name: "Warung Archived",
 				categoryId: cat.id,
 				latitude: -6.93,
 				longitude: 109.75,
-				status: "pending",
+				status: "archived",
 			},
 		])
 		.returning();
-	return { published1, published2, pending };
+	return { published1, published2, archived };
 }
 
 describe("bookmarks", () => {
@@ -80,7 +80,7 @@ describe("bookmarks", () => {
 	});
 
 	test("returns 404 for unknown or unpublished place", async () => {
-		const { pending } = await seedPlaces();
+		const { archived } = await seedPlaces();
 		const cookie = await registerUser("bm404@b.test");
 		const app = freshApp({ storage: memoryStorage() });
 		const missingId = "00000000-0000-4000-8000-000000000000";
@@ -93,13 +93,13 @@ describe("bookmarks", () => {
 		);
 		expect(postMissing.status).toBe(404);
 
-		const postPending = await app.handle(
-			new Request(`http://test/api/places/${pending.id}/bookmark`, {
+		const postArchived = await app.handle(
+			new Request(`http://test/api/places/${archived.id}/bookmark`, {
 				method: "POST",
 				headers: { cookie },
 			}),
 		);
-		expect(postPending.status).toBe(404);
+		expect(postArchived.status).toBe(404);
 
 		const delMissing = await app.handle(
 			new Request(`http://test/api/places/${missingId}/bookmark`, {

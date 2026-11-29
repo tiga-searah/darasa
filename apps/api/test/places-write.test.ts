@@ -33,7 +33,7 @@ async function setupUserAndCat(storage = memoryStorage()) {
 describe("POST /places", () => {
 	beforeEach(resetDb);
 
-	test("creates a pending place with committed photos and sets coverMediaId", async () => {
+	test("creates a published place with committed photos and sets coverMediaId", async () => {
 		const storage = memoryStorage();
 		const { app, cookie, cat } = await setupUserAndCat(storage);
 
@@ -82,7 +82,14 @@ describe("POST /places", () => {
 		const dbPlace = await db.query.places.findFirst({
 			where: { id: body.data.id },
 		});
-		expect(dbPlace!.status).toBe("pending");
+		expect(dbPlace!.status).toBe("published");
+		expect(dbPlace!.ownerVerified).toBe(false);
+		expect(body.data.ownerId).toBeNull();
+
+		const listRes = await app.handle(new Request("http://test/api/places"));
+		expect(listRes.status).toBe(200);
+		const listBody = await json(listRes);
+		expect(listBody.data.some((p: { id: string }) => p.id === body.data.id)).toBe(true);
 	});
 
 	test("enforces 3 submissions per user per day with 429", async () => {
@@ -241,7 +248,7 @@ describe("POST /places", () => {
 		expect(res.status).toBe(403);
 	});
 
-	test("accepts optional legalityDocumentMediaId on POST /places and restricts visibility", async () => {
+	test("accepts optional legalityDocumentMediaId on POST /places, restricts visibility, and auto-creates claim", async () => {
 		const storage = memoryStorage();
 		const { app, cookie, cat } = await setupUserAndCat(storage);
 		const pdf = new Uint8Array([
@@ -288,12 +295,7 @@ describe("POST /places", () => {
 		expect(created.legalityDocumentMediaId).toBe(docId);
 		expect(created.legalityDocumentUrl).toBeTruthy();
 
-		// Publish place so public can read detail; legality document stays hidden from public
-		await db
-			.update(schema.places)
-			.set({ status: "published" })
-			.where(eq(schema.places.id, created.id));
-
+		// Place is immediately published; legality document stays hidden from public
 		const publicRes = await app.handle(
 			new Request(`http://test/api/places/${created.slug}`),
 		);
@@ -301,6 +303,50 @@ describe("POST /places", () => {
 		const pubData = (await json(publicRes)).data;
 		expect(pubData.legalityDocumentMediaId).toBeNull();
 		expect(pubData.legalityDocumentUrl).toBeNull();
+		expect(pubData.ownerId).toBeNull();
+
+		// Auto-created pending claim exists for this place
+		const claim = await db.query.businessClaims.findFirst({
+			where: { placeId: created.id },
+		});
+		expect(claim).toBeTruthy();
+		expect(claim!.status).toBe("pending");
+		expect(claim!.evidence.documentMediaIds).toEqual([docId]);
+
+		// Admin approves the claim -> place gets ownerVerified & user becomes owner
+		const admReg = await app.handle(
+			new Request("http://test/api/auth/register", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					name: "Admin",
+					email: "adm-claim@b.test",
+					password: "min8chars",
+				}),
+			}),
+		);
+		await db
+			.update(schema.users)
+			.set({ role: "admin" })
+			.where(eq(schema.users.email, "adm-claim@b.test"));
+		const admCookie = cookieOf(admReg)!;
+
+		const approveRes = await app.handle(
+			new Request(`http://test/api/admin/claims/${claim!.id}/approve`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: admCookie },
+				body: JSON.stringify({ note: "Verified" }),
+			}),
+		);
+		expect(approveRes.status).toBe(200);
+
+		const afterRes = await app.handle(
+			new Request(`http://test/api/places/${created.slug}`),
+		);
+		expect(afterRes.status).toBe(200);
+		const afterData = (await json(afterRes)).data;
+		expect(afterData.ownerVerified).toBe(true);
+		expect(afterData.ownerId).toBe(claim!.claimantId);
 	});
 });
 
@@ -553,18 +599,18 @@ describe("place photos", () => {
 		expect(delAdmin.status).toBe(204);
 	});
 
-	test("POST on pending place returns 404 for outsiders", async () => {
+	test("POST on archived place returns 404 for outsiders", async () => {
 		const storage = memoryStorage();
 		const { app, cookie, cat } = await setupUserAndCat(storage);
 		const [place] = await db
 			.insert(schema.places)
 			.values({
-				slug: "warung-pending",
-				name: "Warung Pending",
+				slug: "warung-archived",
+				name: "Warung Archived",
 				categoryId: cat.id,
 				latitude: -6.91,
 				longitude: 109.73,
-				status: "pending",
+				status: "archived",
 			})
 			.returning();
 

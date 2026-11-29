@@ -63,12 +63,7 @@ export const OwnerPlaceListItem = t.Object({
 	categoryName: t.String(),
 	address: t.Nullable(t.String()),
 	phone: t.Nullable(t.String()),
-	status: t.Union([
-		t.Literal("pending"),
-		t.Literal("published"),
-		t.Literal("rejected"),
-		t.Literal("archived"),
-	]),
+	status: t.Union([t.Literal("published"), t.Literal("archived")]),
 	ownerVerified: t.Boolean(),
 	coverUrl: t.Nullable(t.String()),
 	district: t.Nullable(t.String()),

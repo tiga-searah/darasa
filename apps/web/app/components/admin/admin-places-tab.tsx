@@ -36,7 +36,6 @@ interface AdminPlacesTabProps {
 	onSetPlaceVerification: (
 		placeId: string,
 		status: VerificationStatus,
-		approvePending?: boolean,
 	) => void;
 }
 
@@ -308,10 +307,7 @@ export function AdminPlacesTab({
 											</span>
 										</TableCell>
 										<TableCell>
-											<VerificationBadge
-												status={p.verificationStatus}
-												isPendingModeration={p.isPendingModeration}
-											/>
+											<VerificationBadge status={p.verificationStatus} />
 										</TableCell>
 										<TableCell>
 											<div className="flex flex-wrap justify-end gap-2">
@@ -322,7 +318,6 @@ export function AdminPlacesTab({
 															onSetPlaceVerification(
 																p.id,
 																"owner_verified",
-																true,
 															)
 														}
 													>
@@ -336,7 +331,6 @@ export function AdminPlacesTab({
 														onSetPlaceVerification(
 															p.id,
 															"community_verified",
-															true,
 														)
 													}
 												>
@@ -346,7 +340,7 @@ export function AdminPlacesTab({
 													variant="outline"
 													size="sm"
 													onClick={() =>
-														onSetPlaceVerification(p.id, "unverified", false)
+														onSetPlaceVerification(p.id, "unverified")
 													}
 												>
 													Reset
