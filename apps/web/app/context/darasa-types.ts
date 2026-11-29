@@ -6,6 +6,7 @@ import type {
 	BusinessClaim,
 	CulinaryPlace,
 	PlaceCategory,
+	PlaceEditSuggestion,
 	ReviewItem,
 	UserAccount,
 	VerificationStatus,
@@ -108,6 +109,7 @@ export interface DarasaContextValue {
 	anomalies: AnomalyFlag[];
 	bookmarkedPlaceIds: string[];
 	contributions: ContributionActivity[];
+	editSuggestions: PlaceEditSuggestion[];
 	toast: ToastNotification | null;
 	exploreFilters: ExploreFilters;
 	setExploreFilters: (
@@ -189,6 +191,26 @@ export interface DarasaContextValue {
 		>,
 	) => Promise<void>;
 	addPlacePhoto: (placeId: string, photoUrl: string) => Promise<void>;
+	deletePlacePhoto: (placeId: string, photoId: string) => Promise<void>;
+	adminUpdatePlace: (
+		placeId: string,
+		updates: Partial<
+			Pick<
+				CulinaryPlace,
+				| "name"
+				| "category"
+				| "district"
+				| "address"
+				| "lat"
+				| "lng"
+				| "openingHours"
+				| "priceRange"
+				| "phone"
+				| "description"
+			>
+		> & { status?: "published" | "archived" },
+	) => Promise<void>;
+	isPlaceCreator: (place: CulinaryPlace) => boolean;
 	suggestPlaceUpdate: (
 		placeId: string,
 		updates: Partial<
@@ -197,6 +219,11 @@ export interface DarasaContextValue {
 				"address" | "openingHours" | "priceRange" | "phone" | "description"
 			>
 		>,
+		note?: string,
+	) => Promise<{ applied: boolean }>;
+	reviewEditSuggestion: (
+		suggestionId: string,
+		decision: "approved" | "rejected",
 		note?: string,
 	) => Promise<void>;
 	replyToReview: (reviewId: string, message: string) => Promise<void>;

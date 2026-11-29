@@ -101,6 +101,14 @@ describe("Eden Treaty client", () => {
 		assert.equal(url.searchParams.get("page"), "2");
 		assert.equal(createEdenClient() !== null, true);
 	});
+
+	it("calls DELETE /api/places/:id/photos/:photoId on deletePhoto", async () => {
+		const calls = mockFetch(() => new Response(null, { status: 204 }));
+		await api.places.deletePhoto("plc-1", "ph-2");
+		assert.equal(calls.length, 1);
+		assert.ok(calls[0].url.endsWith("/api/places/plc-1/photos/ph-2"));
+		assert.equal(calls[0].init?.method?.toUpperCase(), "DELETE");
+	});
 });
 
 describe("media upload", () => {

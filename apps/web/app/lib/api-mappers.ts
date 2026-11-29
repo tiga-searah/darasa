@@ -264,9 +264,15 @@ export function mapApiPlaceDetail(
 	detail: ApiPlaceDetail,
 	reviews: ReviewItem[] = [],
 ): PlaceWithMetrics {
-	const sortedPhotos = [...detail.photos]
+	const sortedPhotoItems = [...detail.photos]
 		.sort((a, b) => a.sortOrder - b.sortOrder)
-		.map((p) => p.url);
+		.map((p) => ({
+			id: p.id,
+			mediaId: p.mediaId,
+			url: p.url,
+			sortOrder: p.sortOrder,
+		}));
+	const sortedPhotos = sortedPhotoItems.map((p) => p.url);
 	const photos =
 		detail.coverUrl && !sortedPhotos.includes(detail.coverUrl)
 			? [detail.coverUrl, ...sortedPhotos]
@@ -290,6 +296,8 @@ export function mapApiPlaceDetail(
 		phone: detail.phone ?? undefined,
 		description: detail.description ?? "",
 		photos,
+		photoItems: sortedPhotoItems,
+		status: detail.status === "archived" ? "archived" : "published",
 		views: detail.views,
 		verificationStatus: deriveVerificationStatus(
 			detail.communityVerified,
@@ -356,6 +364,7 @@ export function mapApiAdminPlace(place: ApiAdminPlaceItem): CulinaryPlace {
 		phone: place.phone ?? undefined,
 		description: place.description ?? "",
 		photos: [],
+		status: place.status,
 		views: place.views,
 		verificationStatus: deriveVerificationStatus(
 			place.communityVerified,

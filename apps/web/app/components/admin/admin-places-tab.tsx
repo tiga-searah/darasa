@@ -1,7 +1,15 @@
-import { FileCheck2, MapPin, RotateCcw, ShieldCheck, Star } from "lucide-react";
+import {
+	FileCheck2,
+	MapPin,
+	Pencil,
+	RotateCcw,
+	ShieldCheck,
+	Star,
+} from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ActiveFilterChip } from "~/components/active-filter-chip";
+import { AdminEditPlaceDialog } from "~/components/admin/admin-edit-place-dialog";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
 import { LegalityDocumentDialog } from "~/components/legality-document-dialog";
 import { PlacePagination } from "~/components/place-pagination";
@@ -28,20 +36,44 @@ import type { PlaceWithMetrics } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
 import { VERIFICATION_LABELS } from "~/data/explore-filters";
 import { DEFAULT_PLACES_PAGE_SIZE, paginateItems } from "~/lib/pagination";
-import type { BatangDistrict, VerificationStatus } from "~/lib/types";
+import type {
+	BatangDistrict,
+	PlaceCategory,
+	VerificationStatus,
+} from "~/lib/types";
 import { cn } from "~/lib/utils";
 
 interface AdminPlacesTabProps {
 	places: PlaceWithMetrics[];
-	onSetPlaceVerification: (
+	onSetPlaceVerification: (placeId: string, status: VerificationStatus) => void;
+	onAdminUpdatePlace: (
 		placeId: string,
-		status: VerificationStatus,
-	) => void;
+		updates: {
+			name: string;
+			category: PlaceCategory;
+			district: BatangDistrict;
+			address: string;
+			lat: number;
+			lng: number;
+			openingHours: string;
+			priceRange: string;
+			phone: string;
+			description: string;
+			status: "published" | "archived";
+		},
+	) => Promise<void>;
+	onAddPlacePhoto: (placeId: string, photoUrl: string) => Promise<void>;
+	onDeletePlacePhoto: (placeId: string, photoId: string) => Promise<void>;
+	onUpsertPlace: (place: PlaceWithMetrics) => void;
 }
 
 export function AdminPlacesTab({
 	places,
 	onSetPlaceVerification,
+	onAdminUpdatePlace,
+	onAddPlacePhoto,
+	onDeletePlacePhoto,
+	onUpsertPlace,
 }: AdminPlacesTabProps) {
 	const [keyword, setKeyword] = useState("");
 	const [districtFilter, setDistrictFilter] = useState<BatangDistrict | "all">(
@@ -54,6 +86,11 @@ export function AdminPlacesTab({
 	const [pageSize, setPageSize] = useState(DEFAULT_PLACES_PAGE_SIZE);
 	const [previewPlace, setPreviewPlace] = useState<PlaceWithMetrics | null>(
 		null,
+	);
+	const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
+	const editingPlace = useMemo(
+		() => places.find((p) => p.id === editingPlaceId) ?? null,
+		[places, editingPlaceId],
 	);
 
 	const districtId = useId();
@@ -311,14 +348,19 @@ export function AdminPlacesTab({
 										</TableCell>
 										<TableCell>
 											<div className="flex flex-wrap justify-end gap-2">
+												<Button
+													variant="outline"
+													size="sm"
+													onClick={() => setEditingPlaceId(p.id)}
+												>
+													<Pencil className="size-3.5" aria-hidden="true" />
+													Edit Info
+												</Button>
 												{p.legalityDocumentName ? (
 													<Button
 														size="sm"
 														onClick={() =>
-															onSetPlaceVerification(
-																p.id,
-																"owner_verified",
-															)
+															onSetPlaceVerification(p.id, "owner_verified")
 														}
 													>
 														Verifikasi Pemilik
@@ -328,10 +370,7 @@ export function AdminPlacesTab({
 													variant="secondary"
 													size="sm"
 													onClick={() =>
-														onSetPlaceVerification(
-															p.id,
-															"community_verified",
-														)
+														onSetPlaceVerification(p.id, "community_verified")
 													}
 												>
 													Verifikasi Komunitas
@@ -377,6 +416,18 @@ export function AdminPlacesTab({
 				title={previewPlace?.name ?? ""}
 				fileName={previewPlace?.legalityDocumentName}
 				fileUrl={previewPlace?.legalityDocumentUrl}
+			/>
+
+			<AdminEditPlaceDialog
+				place={editingPlace}
+				open={Boolean(editingPlace)}
+				onOpenChange={(open) => {
+					if (!open) setEditingPlaceId(null);
+				}}
+				onSave={onAdminUpdatePlace}
+				onAddPhoto={onAddPlacePhoto}
+				onDeletePhoto={onDeletePlacePhoto}
+				onUpsertPlace={onUpsertPlace}
 			/>
 		</div>
 	);

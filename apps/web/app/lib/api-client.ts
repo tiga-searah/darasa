@@ -172,6 +172,13 @@ export const api = {
 					.api.places({ id: placeId })
 					.photos.post({ photoMediaIds }),
 			),
+		deletePhoto: (placeId: string, photoId: string) =>
+			unwrap(
+				createEdenClient()
+					.api.places({ id: placeId })
+					.photos({ photoId })
+					.delete(),
+			),
 		suggestUpdate: (
 			placeId: string,
 			body: Parameters<

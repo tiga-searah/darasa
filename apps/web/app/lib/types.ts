@@ -50,6 +50,41 @@ export interface ReviewItem {
 	liked?: boolean;
 }
 
+export interface PlacePhotoDetail {
+	id: string;
+	mediaId: string;
+	url: string;
+	sortOrder: number;
+}
+
+export type EditSuggestionStatus = "pending" | "approved" | "rejected";
+
+export interface PlaceEditSuggestionFields {
+	address?: string;
+	openingHours?: string;
+	priceRange?: string;
+	phone?: string;
+	description?: string;
+}
+
+export interface PlaceEditSuggestion {
+	id: string;
+	placeId: string;
+	placeSlug: string;
+	placeName: string;
+	proposerId: string;
+	proposerName: string;
+	targetUserId?: string;
+	targetUserName: string;
+	proposedChanges: PlaceEditSuggestionFields;
+	previousValues: PlaceEditSuggestionFields;
+	note?: string;
+	status: EditSuggestionStatus;
+	reviewNote?: string;
+	createdAt: string;
+	reviewedAt?: string;
+}
+
 export interface CulinaryPlace {
 	id: string;
 	slug: string;
@@ -64,6 +99,8 @@ export interface CulinaryPlace {
 	phone?: string;
 	description: string;
 	photos: string[];
+	photoItems?: PlacePhotoDetail[];
+	status?: "published" | "archived";
 	views: number;
 	verificationStatus: VerificationStatus;
 	ownerId?: string;

@@ -37,6 +37,9 @@ import type {
 	AnomalyFlag,
 	BusinessClaim,
 	CulinaryPlace,
+	PlaceEditSuggestion,
+	PlaceEditSuggestionFields,
+	PlacePhotoDetail,
 	ReviewItem,
 	UserAccount,
 } from "~/lib/types";
@@ -66,6 +69,31 @@ export {
 const DarasaContext = createContext<DarasaContextValue | null>(null);
 
 const EXPLORE_FILTERS_STORAGE_KEY = "darasa_explore_filters_v1";
+const EDIT_SUGGESTIONS_STORAGE_KEY = "darasa_edit_suggestions_v1";
+
+function loadPersistedEditSuggestions(): PlaceEditSuggestion[] {
+	if (typeof window === "undefined") return [];
+	try {
+		const raw = window.localStorage.getItem(EDIT_SUGGESTIONS_STORAGE_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		return Array.isArray(parsed) ? (parsed as PlaceEditSuggestion[]) : [];
+	} catch {
+		return [];
+	}
+}
+
+function savePersistedEditSuggestions(items: PlaceEditSuggestion[]): void {
+	if (typeof window === "undefined") return;
+	try {
+		window.localStorage.setItem(
+			EDIT_SUGGESTIONS_STORAGE_KEY,
+			JSON.stringify(items),
+		);
+	} catch {
+		// Ignore storage quota errors.
+	}
+}
 
 const VISITOR_ACCOUNT: UserAccount = {
 	id: "usr-visitor",
@@ -181,6 +209,9 @@ function mapOwnerPlaceFallback(
 
 export function DarasaProvider({ children }: { children: ReactNode }) {
 	const [state, setState] = useState<StoreState>(INITIAL_STORE_STATE);
+	const [editSuggestions, setEditSuggestions] = useState<PlaceEditSuggestion[]>(
+		[],
+	);
 	const [hydrated, setHydrated] = useState(false);
 	const [toast, setToast] = useState<ToastNotification | null>(null);
 	const [exploreFilters, setExploreFiltersState] = useState<ExploreFilters>(
@@ -437,6 +468,14 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 									prevPlace.photos.length > nextPlace.photos.length
 										? prevPlace.photos
 										: nextPlace.photos,
+								photoItems: nextPlace.photoItems ?? prevPlace.photoItems,
+								ownerId: nextPlace.ownerId ?? prevPlace.ownerId,
+								submittedByUserId:
+									nextPlace.submittedByUserId || prevPlace.submittedByUserId,
+								submittedByName:
+									nextPlace.submittedByName !== "Komunitas Darasa"
+										? nextPlace.submittedByName
+										: prevPlace.submittedByName,
 							};
 						},
 					);
@@ -468,6 +507,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	}, [notify]);
 
 	useEffect(() => {
+		setEditSuggestions(loadPersistedEditSuggestions());
 		void hydrateFromApi();
 	}, [hydrateFromApi]);
 
@@ -668,7 +708,11 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				legalityDocumentMediaId,
 			});
 
-			const mapped = mapApiPlaceDetail(res.data);
+			const mapped: PlaceWithMetrics = {
+				...mapApiPlaceDetail(res.data),
+				submittedByUserId: state.currentUser.id,
+				submittedByName: state.currentUser.name,
+			};
 			upsertPlace(mapped);
 			void refreshContributions();
 			if (legalityDocumentMediaId) {
@@ -683,7 +727,14 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			notify("Tempat kuliner baru berhasil dikirim!", "success");
 			return mapped;
 		},
-		[notify, refreshContributions, resolveCategoryId, upsertPlace],
+		[
+			notify,
+			refreshContributions,
+			resolveCategoryId,
+			state.currentUser.id,
+			state.currentUser.name,
+			upsertPlace,
+		],
 	);
 
 	const recordPlaceView: DarasaContextValue["recordPlaceView"] = useCallback(
@@ -942,13 +993,23 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 				purpose: "place_photo",
 			});
 			const res = await api.places.addPhotos(placeId, [uploaded.id]);
+			const addedItems: PlacePhotoDetail[] = res.data.map((p) => ({
+				id: p.id,
+				mediaId: p.mediaId,
+				url: p.url,
+				sortOrder: p.sortOrder,
+			}));
 			const addedUrls =
-				res.data.length > 0 ? res.data.map((p) => p.url) : [uploaded.url];
+				addedItems.length > 0 ? addedItems.map((p) => p.url) : [uploaded.url];
 			setState((prev) => ({
 				...prev,
 				places: prev.places.map((p) =>
 					p.id === placeId
-						? { ...p, photos: Array.from(new Set([...p.photos, ...addedUrls])) }
+						? {
+								...p,
+								photos: Array.from(new Set([...p.photos, ...addedUrls])),
+								photoItems: [...(p.photoItems ?? []), ...addedItems],
+							}
 						: p,
 				),
 			}));
@@ -958,27 +1019,371 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 		[notify, refreshContributions],
 	);
 
+	const deletePlacePhoto: DarasaContextValue["deletePlacePhoto"] = useCallback(
+		async (placeId, photoId) => {
+			await api.places.deletePhoto(placeId, photoId);
+			const targetPlace = state.places.find((p) => p.id === placeId);
+			let refreshed = false;
+			if (targetPlace?.slug) {
+				try {
+					const detailRes = await api.places.detail(targetPlace.slug);
+					upsertPlace(mapApiPlaceDetail(detailRes.data, targetPlace.reviews));
+					refreshed = true;
+				} catch {
+					// Fallback to optimistic local removal if detail refresh fails.
+				}
+			}
+			if (!refreshed) {
+				setState((prev) => ({
+					...prev,
+					places: prev.places.map((p) => {
+						if (p.id !== placeId) return p;
+						const removed = p.photoItems?.find((item) => item.id === photoId);
+						const nextItems = (p.photoItems ?? []).filter(
+							(item) => item.id !== photoId,
+						);
+						const nextPhotos =
+							nextItems.length > 0
+								? nextItems.map((item) => item.url)
+								: removed
+									? p.photos.filter((url) => url !== removed.url)
+									: p.photos;
+						return {
+							...p,
+							photoItems: nextItems,
+							photos: nextPhotos,
+						};
+					}),
+				}));
+			}
+			notify("Foto tempat kuliner berhasil dihapus.", "success");
+		},
+		[notify, state.places, upsertPlace],
+	);
+
+	const adminUpdatePlace: DarasaContextValue["adminUpdatePlace"] = useCallback(
+		async (placeId, updates) => {
+			const categoryId = updates.category
+				? await resolveCategoryId(updates.category)
+				: undefined;
+			const res = await api.admin.updatePlace(placeId, {
+				...(updates.name !== undefined ? { name: updates.name } : {}),
+				...(categoryId !== undefined ? { categoryId } : {}),
+				...(updates.district !== undefined
+					? { district: updates.district }
+					: {}),
+				...(updates.address !== undefined ? { address: updates.address } : {}),
+				...(updates.lat !== undefined ? { latitude: updates.lat } : {}),
+				...(updates.lng !== undefined ? { longitude: updates.lng } : {}),
+				...(updates.openingHours !== undefined
+					? { openingHours: updates.openingHours }
+					: {}),
+				...(updates.priceRange !== undefined
+					? { priceRange: updates.priceRange }
+					: {}),
+				...(updates.phone !== undefined
+					? { phone: updates.phone === "" ? null : updates.phone }
+					: {}),
+				...(updates.description !== undefined
+					? { description: updates.description }
+					: {}),
+				...(updates.status !== undefined ? { status: updates.status } : {}),
+			});
+			setState((prev) => ({
+				...prev,
+				places: prev.places.map((p) =>
+					p.id === placeId ? mapApiPlaceDetail(res.data, p.reviews) : p,
+				),
+			}));
+			notify("Informasi tempat berhasil diperbarui oleh admin.", "success");
+		},
+		[notify, resolveCategoryId],
+	);
+
+	const isPlaceCreator = useCallback(
+		(place: CulinaryPlace) => {
+			if (state.currentUser.role === "visitor") return false;
+			if (
+				place.submittedByUserId &&
+				place.submittedByUserId === state.currentUser.id
+			) {
+				return true;
+			}
+			return state.contributions.some(
+				(c) => c.type === "place" && c.placeId === place.id,
+			);
+		},
+		[state.contributions, state.currentUser.id, state.currentUser.role],
+	);
+
 	const suggestPlaceUpdate: DarasaContextValue["suggestPlaceUpdate"] =
 		useCallback(
 			async (placeId, updates, note) => {
-				const res = await api.places.suggestUpdate(placeId, {
-					address: updates.address,
-					openingHours: updates.openingHours,
-					priceRange: updates.priceRange,
-					phone: updates.phone ?? null,
-					description: updates.description,
+				let targetPlace = state.places.find((p) => p.id === placeId);
+				if (targetPlace?.slug && !targetPlace.ownerId) {
+					try {
+						const detailRes = await api.places.detail(targetPlace.slug);
+						const detailed = mapApiPlaceDetail(
+							detailRes.data,
+							targetPlace.reviews,
+						);
+						targetPlace = {
+							...detailed,
+							submittedByUserId:
+								detailed.submittedByUserId || targetPlace.submittedByUserId,
+						};
+						upsertPlace(targetPlace);
+					} catch {
+						// Proceed with local state if detail lookup fails.
+					}
+				}
+
+				const isClaimed = Boolean(
+					targetPlace?.ownerId ||
+						targetPlace?.verificationStatus === "owner_verified",
+				);
+				if (isClaimed && state.currentUser.role !== "admin") {
+					throw new ApiClientError(
+						403,
+						"FORBIDDEN",
+						"Tempat ini sudah diklaim oleh pemilik usaha sehingga informasinya tidak dapat diubah melalui kontribusi.",
+					);
+				}
+
+				if (state.currentUser.role === "admin") {
+					await adminUpdatePlace(placeId, {
+						address: updates.address,
+						openingHours: updates.openingHours,
+						priceRange: updates.priceRange,
+						phone: updates.phone ?? "",
+						description: updates.description,
+					});
+					return { applied: true };
+				}
+
+				const creatorEditingOwnPlace = targetPlace
+					? isPlaceCreator(targetPlace)
+					: false;
+
+				if (creatorEditingOwnPlace) {
+					const res = await api.places.suggestUpdate(placeId, {
+						address: updates.address,
+						openingHours: updates.openingHours,
+						priceRange: updates.priceRange,
+						phone: updates.phone ?? null,
+						description: updates.description,
+						note: note?.trim() || undefined,
+					});
+					setState((prev) => ({
+						...prev,
+						places: prev.places.map((p) =>
+							p.id === placeId ? mapApiPlaceDetail(res.data, p.reviews) : p,
+						),
+					}));
+					void refreshContributions();
+					notify("Pembaruan informasi tempat berhasil disimpan.", "success");
+					return { applied: true };
+				}
+
+				if (!targetPlace) {
+					throw new ApiClientError(
+						404,
+						"NOT_FOUND",
+						"Tempat kuliner tidak ditemukan.",
+					);
+				}
+
+				const proposedChanges: PlaceEditSuggestionFields = {};
+				const previousValues: PlaceEditSuggestionFields = {};
+				if (
+					updates.address !== undefined &&
+					updates.address.trim() !== targetPlace.address.trim()
+				) {
+					proposedChanges.address = updates.address.trim();
+					previousValues.address = targetPlace.address;
+				}
+				if (
+					updates.openingHours !== undefined &&
+					updates.openingHours.trim() !== targetPlace.openingHours.trim()
+				) {
+					proposedChanges.openingHours = updates.openingHours.trim();
+					previousValues.openingHours = targetPlace.openingHours;
+				}
+				if (
+					updates.priceRange !== undefined &&
+					updates.priceRange.trim() !== targetPlace.priceRange.trim()
+				) {
+					proposedChanges.priceRange = updates.priceRange.trim();
+					previousValues.priceRange = targetPlace.priceRange;
+				}
+				if (updates.phone !== undefined) {
+					const nextPhone = updates.phone.trim();
+					const prevPhone = (targetPlace.phone ?? "").trim();
+					if (nextPhone !== prevPhone) {
+						proposedChanges.phone = nextPhone;
+						previousValues.phone = prevPhone;
+					}
+				}
+				if (
+					updates.description !== undefined &&
+					updates.description.trim() !== targetPlace.description.trim()
+				) {
+					proposedChanges.description = updates.description.trim();
+					previousValues.description = targetPlace.description;
+				}
+
+				const suggestion: PlaceEditSuggestion = {
+					id:
+						typeof crypto !== "undefined" && "randomUUID" in crypto
+							? crypto.randomUUID()
+							: `sug-${Date.now()}`,
+					placeId: targetPlace.id,
+					placeSlug: targetPlace.slug,
+					placeName: targetPlace.name,
+					proposerId: state.currentUser.id,
+					proposerName: state.currentUser.name,
+					targetUserName: "Admin Kurasi Darasa",
+					proposedChanges,
+					previousValues,
 					note: note?.trim() || undefined,
+					status: "pending",
+					createdAt: new Date().toISOString(),
+				};
+
+				setEditSuggestions((prev) => {
+					const next = [suggestion, ...prev];
+					savePersistedEditSuggestions(next);
+					return next;
 				});
-				setState((prev) => ({
-					...prev,
-					places: prev.places.map((p) =>
-						p.id === placeId ? mapApiPlaceDetail(res.data, p.reviews) : p,
-					),
-				}));
-				void refreshContributions();
-				notify("Pembaruan informasi tempat berhasil disimpan.", "success");
+				notify("Usulan edit dikirim ke Admin untuk disetujui.", "success");
+				return { applied: false };
 			},
-			[notify, refreshContributions],
+			[
+				adminUpdatePlace,
+				isPlaceCreator,
+				notify,
+				refreshContributions,
+				state.currentUser.id,
+				state.currentUser.name,
+				state.currentUser.role,
+				state.places,
+				upsertPlace,
+			],
+		);
+
+	const reviewEditSuggestion: DarasaContextValue["reviewEditSuggestion"] =
+		useCallback(
+			async (suggestionId, decision, note) => {
+				const targetSuggestion = editSuggestions.find(
+					(item) => item.id === suggestionId,
+				);
+				if (!targetSuggestion) {
+					throw new ApiClientError(
+						404,
+						"NOT_FOUND",
+						"Usulan perubahan tidak ditemukan.",
+					);
+				}
+				if (targetSuggestion.status !== "pending") {
+					throw new ApiClientError(
+						409,
+						"CONFLICT",
+						"Usulan perubahan sudah ditinjau sebelumnya.",
+					);
+				}
+
+				const targetPlace = state.places.find(
+					(p) => p.id === targetSuggestion.placeId,
+				);
+				if (state.currentUser.role !== "admin") {
+					throw new ApiClientError(
+						403,
+						"FORBIDDEN",
+						"Hanya admin yang dapat meninjau usulan edit ini.",
+					);
+				}
+
+				if (decision === "approved") {
+					const isClaimed = Boolean(
+						targetPlace?.ownerId ||
+							targetPlace?.verificationStatus === "owner_verified",
+					);
+					if (isClaimed && state.currentUser.role !== "admin") {
+						throw new ApiClientError(
+							409,
+							"CONFLICT",
+							"Tempat ini sudah diklaim pemilik sehingga usulan edit tidak dapat diterapkan.",
+						);
+					}
+
+					const changes = targetSuggestion.proposedChanges;
+					if (state.currentUser.role === "admin") {
+						await adminUpdatePlace(targetSuggestion.placeId, {
+							address: changes.address,
+							openingHours: changes.openingHours,
+							priceRange: changes.priceRange,
+							phone: changes.phone,
+							description: changes.description,
+						});
+					} else {
+						const res = await api.places.suggestUpdate(
+							targetSuggestion.placeId,
+							{
+								address: changes.address,
+								openingHours: changes.openingHours,
+								priceRange: changes.priceRange,
+								phone:
+									changes.phone !== undefined
+										? changes.phone || null
+										: undefined,
+								description: changes.description,
+								note:
+									targetSuggestion.note ||
+									`Disetujui dari usulan ${targetSuggestion.proposerName}`,
+							},
+						);
+						setState((prev) => ({
+							...prev,
+							places: prev.places.map((p) =>
+								p.id === targetSuggestion.placeId
+									? mapApiPlaceDetail(res.data, p.reviews)
+									: p,
+							),
+						}));
+					}
+				}
+
+				const reviewedAt = new Date().toISOString();
+				const cleanNote = note?.trim() || undefined;
+				setEditSuggestions((prev) => {
+					const next = prev.map((item) =>
+						item.id === suggestionId
+							? {
+									...item,
+									status: decision,
+									reviewNote: cleanNote,
+									reviewedAt,
+								}
+							: item,
+					);
+					savePersistedEditSuggestions(next);
+					return next;
+				});
+
+				notify(
+					decision === "approved"
+						? "Usulan edit disetujui dan diterapkan ke tempat."
+						: "Usulan edit ditolak.",
+					decision === "approved" ? "success" : "info",
+				);
+			},
+			[
+				adminUpdatePlace,
+				editSuggestions,
+				notify,
+				state.currentUser.role,
+				state.places,
+			],
 		);
 
 	const replyToReview: DarasaContextValue["replyToReview"] = useCallback(
@@ -1234,6 +1639,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			anomalies: state.anomalies,
 			bookmarkedPlaceIds: state.bookmarkedPlaceIds,
 			contributions: state.contributions,
+			editSuggestions,
 			toast,
 			exploreFilters,
 			setExploreFilters,
@@ -1258,7 +1664,11 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			reviewClaim,
 			updatePlaceProfile,
 			addPlacePhoto,
+			deletePlacePhoto,
+			adminUpdatePlace,
+			isPlaceCreator,
 			suggestPlaceUpdate,
+			reviewEditSuggestion,
 			replyToReview,
 			setPlaceVerification,
 			resolveAnomalyFlag,
@@ -1274,6 +1684,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			state.anomalies,
 			state.bookmarkedPlaceIds,
 			state.contributions,
+			editSuggestions,
 			toast,
 			exploreFilters,
 			setExploreFilters,
@@ -1298,7 +1709,11 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			reviewClaim,
 			updatePlaceProfile,
 			addPlacePhoto,
+			deletePlacePhoto,
+			adminUpdatePlace,
+			isPlaceCreator,
 			suggestPlaceUpdate,
+			reviewEditSuggestion,
 			replyToReview,
 			setPlaceVerification,
 			resolveAnomalyFlag,

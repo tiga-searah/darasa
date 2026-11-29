@@ -191,6 +191,7 @@ export default function PlaceDetailPage() {
 				<PlaceSummaryInfo
 					place={place}
 					isVisitor={currentUser.role === "visitor"}
+					isAdmin={currentUser.role === "admin"}
 					hasReviewed={hasReviewed}
 					onOpenReviewModal={() => {
 						if (!hasReviewed) setReviewModalOpen(true);
