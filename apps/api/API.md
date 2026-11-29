@@ -83,7 +83,7 @@ Notes that matter:
   `(place_id, claimant_id)` where `status = 'pending'` (a user has at most one
   pending claim per place). Several users may have a pending claim on the same
   place; the admin decides, and approving one auto-rejects the others.
-- `reviews` has `unique (place_id, user_id)` — one review per user per place;
+- `reviews` has partial unique `(place_id, user_id) WHERE status <> 'removed'` — at most one active review per user per place (removed reviews can be re-submitted);
   editing is `PATCH`. (PRD open question 5, resolved as edit-in-place.)
 - `owner_replies` has `unique (review_id)` — one owner reply, editable.
 - `anomaly_flags` is a review queue, never a verdict (FR-036).
@@ -634,7 +634,7 @@ admin. If the removed photo was the cover, cover becomes the next photo or null.
 ```
 
 - `rating` 1–5 required, `body` optional 1–2000 chars (validated by the API; the DB has no body-length CHECK).
-- `409 CONFLICT` if the user already reviewed this place → use `PATCH`.
+- `409 CONFLICT` if the user already has an active (non-removed) review for this place → use `PATCH`. Deleted (`removed`) reviews allow creating a new review.
 - Rate limit: 5 reviews/user/day via `review_rate_limits` (`429`).
 - In one transaction: insert review + photos, recompute place aggregates and
   scores, run z-score check, maybe insert `anomaly_flags`.

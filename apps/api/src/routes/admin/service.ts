@@ -230,11 +230,19 @@ export async function moderateReview(
 	body: ModerateReviewBodyType,
 ) {
 	return db.transaction(async (tx) => {
-		const [updated] = await tx
-			.update(schema.reviews)
-			.set({ status: body.status, updatedAt: new Date() })
-			.where(eq(schema.reviews.id, reviewId))
-			.returning();
+		let updated: typeof schema.reviews.$inferSelect | undefined;
+		try {
+			[updated] = await tx
+				.update(schema.reviews)
+				.set({ status: body.status, updatedAt: new Date() })
+				.where(eq(schema.reviews.id, reviewId))
+				.returning();
+		} catch (err) {
+			if (isUniqueViolation(err)) {
+				throw conflict("User already has an active review for this place");
+			}
+			throw err;
+		}
 		if (!updated) throw notFound("Review");
 
 		await recomputePlaceStats(tx, updated.placeId);

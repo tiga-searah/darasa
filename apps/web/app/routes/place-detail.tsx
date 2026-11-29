@@ -12,7 +12,7 @@ import { Separator } from "~/components/ui/separator";
 import { useDarasa } from "~/context/darasa-store";
 
 import { api } from "~/lib/api-client";
-import { mapApiPlaceDetail } from "~/lib/api-mappers";
+import { mapApiPlaceDetail, mapApiReview } from "~/lib/api-mappers";
 import { getErrorMessage } from "~/lib/error-messages";
 import type { Route } from "./+types/place-detail";
 
@@ -91,7 +91,14 @@ export default function PlaceDetailPage() {
 			try {
 				const { data: detail } = await api.places.detail(slug);
 				if (cancelled) return;
-				upsertPlace(mapApiPlaceDetail(detail));
+				const reviewsRes = await api.places
+					.reviews(detail.id, { limit: 50 })
+					.catch(() => null);
+				if (cancelled) return;
+				const serverReviews = reviewsRes
+					? reviewsRes.data.map(mapApiReview)
+					: [];
+				upsertPlace(mapApiPlaceDetail(detail, serverReviews));
 				// Keep fallback state if place detail fetch fails or 404s.
 			} finally {
 				if (!cancelled) setDetailLoading(false);
@@ -212,7 +219,24 @@ export default function PlaceDetailPage() {
 						canDeleteAnyReview={currentUser.role === "admin"}
 						onDeleteReview={async (reviewId) => {
 							try {
+								const hadReviewInStore = place.reviews.some(
+									(r) => r.id === reviewId,
+								);
 								await deleteReview(reviewId);
+								if (!hadReviewInStore) {
+									const [detailRes, reviewsRes] = await Promise.all([
+										api.places.detail(place.slug),
+										api.places
+											.reviews(place.id, { limit: 50 })
+											.catch(() => null),
+									]);
+									upsertPlace(
+										mapApiPlaceDetail(
+											detailRes.data,
+											reviewsRes ? reviewsRes.data.map(mapApiReview) : [],
+										),
+									);
+								}
 								setReviewsVersion((v) => v + 1);
 								setSubmitSuccess(null);
 							} catch (err) {

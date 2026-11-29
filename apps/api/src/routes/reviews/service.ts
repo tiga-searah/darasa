@@ -1,4 +1,14 @@
-import { and, asc, count, desc, eq, exists, gte, inArray } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	exists,
+	gte,
+	inArray,
+	ne,
+} from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
 import type { Storage } from "../../lib/ports";
@@ -227,9 +237,17 @@ export async function createReview(
 		throw new ApiError("RATE_LIMITED", 429, "Review rate limit exceeded");
 	}
 
-	const existing = await db.query.reviews.findFirst({
-		where: { placeId, userId: user.id },
-	});
+	const [existing] = await db
+		.select({ id: schema.reviews.id })
+		.from(schema.reviews)
+		.where(
+			and(
+				eq(schema.reviews.placeId, placeId),
+				eq(schema.reviews.userId, user.id),
+				ne(schema.reviews.status, "removed"),
+			),
+		)
+		.limit(1);
 	if (existing) {
 		throw conflict("You have already reviewed this place");
 	}

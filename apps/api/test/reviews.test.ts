@@ -561,4 +561,135 @@ describe("reviews", () => {
 		expect(b2.data).toHaveLength(1);
 		expect(b2.data[0].rating).toBe(2);
 	});
+
+	test("deleted review allows user to review again while enforcing max 1 active review", async () => {
+		const place = await seedPublishedPlace();
+		const cookie = await registerUser("re-rev@b.test", "ReReviewer");
+		const app = freshApp({ storage: memoryStorage() });
+
+		const firstRes = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ rating: 2, body: "Kurang cocok awalnya." }),
+			}),
+		);
+		expect(firstRes.status).toBe(201);
+		const firstId = (await json(firstRes)).data.id;
+
+		const delRes = await app.handle(
+			new Request(`http://test/api/reviews/${firstId}`, {
+				method: "DELETE",
+				headers: { cookie },
+			}),
+		);
+		expect(delRes.status).toBe(204);
+
+		// Re-reviewing after deletion succeeds with a new review
+		const secondRes = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ rating: 5, body: "Sekarang jauh lebih enak!" }),
+			}),
+		);
+		expect(secondRes.status).toBe(201);
+		const secondData = (await json(secondRes)).data;
+		expect(secondData.id).not.toBe(firstId);
+		expect(secondData.rating).toBe(5);
+
+		// Second active review is still blocked (409)
+		const dupRes = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie },
+				body: JSON.stringify({ rating: 4 }),
+			}),
+		);
+		expect(dupRes.status).toBe(409);
+
+		// Place aggregates & public list only include the active review
+		const p = await db.query.places.findFirst({ where: { id: place.id } });
+		expect(p?.reviewCount).toBe(1);
+		expect(p?.ratingAvg).toBe(5);
+
+		const listRes = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`),
+		);
+		expect(listRes.status).toBe(200);
+		const listBody = await json(listRes);
+		expect(listBody.data).toHaveLength(1);
+		expect(listBody.data[0].id).toBe(secondData.id);
+	});
+
+	test("hidden review still blocks new review, removed by admin allows re-review, and concurrent re-review returns 201 + 409", async () => {
+		const place = await seedPublishedPlace();
+		const userCookie = await registerUser("mod-u@b.test", "ModUser");
+		const adminCookie = await registerUser("mod-adm@b.test", "ModAdmin");
+		await db
+			.update(schema.users)
+			.set({ role: "admin" })
+			.where(eq(schema.users.email, "mod-adm@b.test"));
+		const app = freshApp({ storage: memoryStorage() });
+
+		const firstRes = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: userCookie },
+				body: JSON.stringify({ rating: 3, body: "Lumayan." }),
+			}),
+		);
+		expect(firstRes.status).toBe(201);
+		const firstId = (await json(firstRes)).data.id;
+
+		// Admin hides review -> user cannot post another review yet
+		const hideRes = await app.handle(
+			new Request(`http://test/api/admin/reviews/${firstId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie: adminCookie },
+				body: JSON.stringify({ status: "hidden" }),
+			}),
+		);
+		expect(hideRes.status).toBe(200);
+
+		const blockedWhileHidden = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: userCookie },
+				body: JSON.stringify({ rating: 5 }),
+			}),
+		);
+		expect(blockedWhileHidden.status).toBe(409);
+
+		// Admin removes review -> concurrent re-reviews yield one 201 and one 409
+		const removeRes = await app.handle(
+			new Request(`http://test/api/admin/reviews/${firstId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie: adminCookie },
+				body: JSON.stringify({ status: "removed" }),
+			}),
+		);
+		expect(removeRes.status).toBe(200);
+
+		const postAgain = () =>
+			app.handle(
+				new Request(`http://test/api/places/${place.id}/reviews`, {
+					method: "POST",
+					headers: { "content-type": "application/json", cookie: userCookie },
+					body: JSON.stringify({ rating: 4, body: "Coba lagi!" }),
+				}),
+			);
+		const [r1, r2] = await Promise.all([postAgain(), postAgain()]);
+		expect([r1.status, r2.status].sort()).toEqual([201, 409]);
+
+		// Restoring the old removed review while a new active review exists -> 409
+		const restoreRes = await app.handle(
+			new Request(`http://test/api/admin/reviews/${firstId}`, {
+				method: "PATCH",
+				headers: { "content-type": "application/json", cookie: adminCookie },
+				body: JSON.stringify({ status: "published" }),
+			}),
+		);
+		expect(restoreRes.status).toBe(409);
+	});
 });

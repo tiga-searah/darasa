@@ -987,6 +987,9 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	const deleteReview: DarasaContextValue["deleteReview"] = useCallback(
 		async (reviewId) => {
 			await api.reviews.delete(reviewId);
+			const targetPlace = state.places.find((p) =>
+				p.reviews.some((r) => r.id === reviewId),
+			);
 			setState((prev) => ({
 				...prev,
 				likedReviewIds: prev.likedReviewIds.filter((id) => id !== reviewId),
@@ -1012,9 +1015,23 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					};
 				}),
 			}));
+			if (targetPlace) {
+				try {
+					const [detailRes, reviewsRes] = await Promise.all([
+						api.places.detail(targetPlace.slug),
+						api.places.reviews(targetPlace.id, { limit: 50 }).catch(() => null),
+					]);
+					const serverReviews = reviewsRes
+						? reviewsRes.data.map(mapApiReview)
+						: targetPlace.reviews.filter((r) => r.id !== reviewId);
+					upsertPlace(mapApiPlaceDetail(detailRes.data, serverReviews));
+				} catch {
+					// Keep local optimistic update if detail refresh fails.
+				}
+			}
 			notify("Ulasan berhasil dihapus.", "info");
 		},
-		[notify],
+		[notify, state.places, upsertPlace],
 	);
 
 	const submitClaim: DarasaContextValue["submitClaim"] = useCallback(

@@ -32,8 +32,10 @@ export const reviews = pgTable(
 		...timestamps(),
 	},
 	(t) => [
-		// One review per user per place (PRD open question 5: resolve as edit-in-place).
-		uniqueIndex("reviews_place_user_uq").on(t.placeId, t.userId),
+		// One active (non-removed) review per user per place; removed reviews can be re-submitted.
+		uniqueIndex("reviews_place_user_uq")
+			.on(t.placeId, t.userId)
+			.where(sql`${t.status} <> 'removed'`),
 		index("reviews_place_created_idx").on(t.placeId, t.createdAt),
 		index("reviews_user_idx").on(t.userId),
 		check("reviews_rating_range", sql`${t.rating} between 1 and 5`),
