@@ -22,6 +22,8 @@ COPY apps/web apps/web
 
 WORKDIR /app/apps/web
 ENV NODE_ENV=production
+ARG VITE_API_URL
+ARG VITE_GOOGLE_MAPS_API_KEY
 
 RUN bun run build
 
