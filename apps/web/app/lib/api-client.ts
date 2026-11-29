@@ -106,6 +106,9 @@ export type ApiAdminPlaceItem = Treaty.Data<
 export type ApiAdminAnomalyItem = Treaty.Data<
 	typeof _edenTypeRef.api.admin.anomalies.get
 >["data"][number];
+export type ApiAdminSummary = Treaty.Data<
+	typeof _edenTypeRef.api.admin.summary.get
+>["data"];
 export type ApiContributionsData = Treaty.Data<
 	typeof _edenTypeRef.api.me.contributions.get
 >["data"];
@@ -158,9 +161,15 @@ export const api = {
 					ReturnType<typeof _edenTypeRef.api.places>["reviews"]["get"]
 				>[0]
 			>["query"],
+			options?: { signal?: AbortSignal },
 		) =>
 			unwrap(
-				createEdenClient().api.places({ id: placeId }).reviews.get({ query }),
+				createEdenClient()
+					.api.places({ id: placeId })
+					.reviews.get({
+						query,
+						...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+					}),
 			),
 		recordView: (placeId: string) =>
 			unwrap(createEdenClient().api.places({ id: placeId }).view.post()),
@@ -190,7 +199,14 @@ export const api = {
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.bookmarks.get>[0]
 			>["query"],
-		) => unwrap(createEdenClient().api.bookmarks.get({ query })),
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.bookmarks.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
 		add: (placeId: string) =>
 			unwrap(createEdenClient().api.places({ id: placeId }).bookmark.post()),
 		remove: (placeId: string) =>
@@ -257,21 +273,67 @@ export const api = {
 	},
 
 	admin: {
+		summary: () => unwrap(createEdenClient().api.admin.summary.get()),
 		places: (
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.admin.places.get>[0]
 			>["query"],
-		) => unwrap(createEdenClient().api.admin.places.get({ query })),
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.admin.places.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
 		claims: (
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.admin.claims.get>[0]
 			>["query"],
-		) => unwrap(createEdenClient().api.admin.claims.get({ query })),
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.admin.claims.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
 		anomalies: (
 			query?: NonNullable<
 				Parameters<typeof _edenTypeRef.api.admin.anomalies.get>[0]
 			>["query"],
-		) => unwrap(createEdenClient().api.admin.anomalies.get({ query })),
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.admin.anomalies.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
+		suggestions: (
+			query?: NonNullable<
+				Parameters<typeof _edenTypeRef.api.admin.suggestions.get>[0]
+			>["query"],
+			options?: { signal?: AbortSignal },
+		) =>
+			unwrap(
+				createEdenClient().api.admin.suggestions.get({
+					query,
+					...(options?.signal ? { fetch: { signal: options.signal } } : {}),
+				}),
+			),
+		approveSuggestion: (suggestionId: string, note?: string) =>
+			unwrap(
+				createEdenClient()
+					.api.admin.suggestions({ id: suggestionId })
+					.approve.post(note !== undefined ? { note } : {}),
+			),
+		rejectSuggestion: (suggestionId: string, note?: string) =>
+			unwrap(
+				createEdenClient()
+					.api.admin.suggestions({ id: suggestionId })
+					.reject.post(note !== undefined ? { note } : {}),
+			),
 		approveClaim: (claimId: string, note?: string) =>
 			unwrap(
 				createEdenClient()

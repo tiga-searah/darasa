@@ -555,3 +555,42 @@ export async function rejectSuggestion(
 		return updated;
 	});
 }
+
+export async function getAdminSummary() {
+	const [
+		[claimsRow],
+		[suggestionsRow],
+		[anomaliesRow],
+		[placesRow],
+	] = await Promise.all([
+		db
+			.select({ total: count() })
+			.from(schema.businessClaims)
+			.where(eq(schema.businessClaims.status, "pending")),
+		db
+			.select({ total: count() })
+			.from(schema.placeSuggestions)
+			.where(eq(schema.placeSuggestions.status, "pending")),
+		db
+			.select({ total: count() })
+			.from(schema.anomalyFlags)
+			.where(eq(schema.anomalyFlags.status, "open")),
+		db
+			.select({ total: count() })
+			.from(schema.places)
+			.where(
+				and(
+					eq(schema.places.status, "published"),
+					eq(schema.places.communityVerified, false),
+					eq(schema.places.ownerVerified, false),
+				),
+			),
+	]);
+
+	return {
+		pendingClaims: claimsRow?.total ?? 0,
+		pendingSuggestions: suggestionsRow?.total ?? 0,
+		openAnomalies: anomaliesRow?.total ?? 0,
+		unverifiedPlaces: placesRow?.total ?? 0,
+	};
+}

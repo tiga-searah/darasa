@@ -16,6 +16,7 @@ import {
 	AdminSuggestionsQuery,
 	AdminSuggestionsResponse,
 	SuggestionDecisionBody,
+	AdminSummaryResponse,
 } from "./model";
 import {
 	listAdminPlaces,
@@ -26,6 +27,7 @@ import {
 	approveSuggestion,
 	listAdminSuggestions,
 	rejectSuggestion,
+	getAdminSummary,
 } from "./service";
 
 const storageFrom = (ctx: unknown): Storage | undefined =>
@@ -33,6 +35,13 @@ const storageFrom = (ctx: unknown): Storage | undefined =>
 
 export const adminRoutes = new Elysia({ prefix: "/admin" })
 	.use(requireAdmin)
+	.get(
+		"/summary",
+		{
+			response: { 200: AdminSummaryResponse },
+		},
+		async () => ({ data: await getAdminSummary() }),
+	)
 	.get(
 		"/places",
 		{

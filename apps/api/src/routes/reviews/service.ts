@@ -143,6 +143,7 @@ export async function listPlaceReviews(
 		limit?: number;
 		sort?: "recent" | "highest" | "lowest";
 		withPhotos?: boolean;
+		rating?: number;
 	},
 	viewer?: SessionUser | null,
 ) {
@@ -159,6 +160,9 @@ export async function listPlaceReviews(
 		eq(schema.reviews.placeId, placeId),
 		eq(schema.reviews.status, "published"),
 	];
+	if (query.rating !== undefined) {
+		conditions.push(eq(schema.reviews.rating, query.rating));
+	}
 
 	if (query.withPhotos) {
 		conditions.push(

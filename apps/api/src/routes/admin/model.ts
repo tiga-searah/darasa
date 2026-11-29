@@ -364,3 +364,12 @@ export const AdminSuggestionDecisionResponse = t.Object({
 		updatedAt: t.Date(),
 	}),
 });
+
+export const AdminSummaryResponse = t.Object({
+	data: t.Object({
+		pendingClaims: t.Integer(),
+		pendingSuggestions: t.Integer(),
+		openAnomalies: t.Integer(),
+		unverifiedPlaces: t.Integer(),
+	}),
+});

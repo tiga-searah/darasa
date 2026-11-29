@@ -28,10 +28,11 @@ export default function AdminVerificationPage() {
 		claims,
 		places,
 		anomalies,
+		adminSummary,
 		reviewClaim,
 		setPlaceVerification,
 		resolveAnomalyFlag,
-
+		refreshAdminSummary,
 		notify,
 	} = useDarasa();
 
@@ -64,11 +65,15 @@ export default function AdminVerificationPage() {
 		);
 	}
 
-	const pendingClaims = claims.filter((c) => c.status === "pending").length;
-	const unverifiedPlaces = places.filter(
-		(p) => p.verificationStatus === "unverified",
-	).length;
-	const openAnomalies = anomalies.filter((a) => a.resolution === "open").length;
+	const pendingClaims =
+		adminSummary?.pendingClaims ??
+		claims.filter((c) => c.status === "pending").length;
+	const unverifiedPlaces =
+		adminSummary?.unverifiedPlaces ??
+		places.filter((p) => p.verificationStatus === "unverified").length;
+	const openAnomalies =
+		adminSummary?.openAnomalies ??
+		anomalies.filter((a) => a.resolution === "open").length;
 
 	return (
 		<div className="space-y-6 pb-8">
@@ -170,6 +175,7 @@ export default function AdminVerificationPage() {
 						onReviewClaim={async (claimId, decision, adminNote) => {
 							try {
 								await reviewClaim(claimId, decision, adminNote);
+								void refreshAdminSummary();
 							} catch (err) {
 								notify(
 									err instanceof ApiClientError
@@ -188,6 +194,7 @@ export default function AdminVerificationPage() {
 						onSetPlaceVerification={async (placeId, status) => {
 							try {
 								await setPlaceVerification(placeId, status);
+								void refreshAdminSummary();
 							} catch (err) {
 								notify(
 									err instanceof ApiClientError
@@ -206,6 +213,7 @@ export default function AdminVerificationPage() {
 						onResolveAnomaly={async (flagId, resolution) => {
 							try {
 								await resolveAnomalyFlag(flagId, resolution);
+								void refreshAdminSummary();
 							} catch (err) {
 								notify(
 									err instanceof ApiClientError

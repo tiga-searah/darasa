@@ -12,6 +12,7 @@ import {
 	type ApiCategory,
 	ApiClientError,
 	type ApiOwnerPlaceItem,
+	type ApiAdminSummary,
 	api,
 } from "~/lib/api-client";
 import {
@@ -80,6 +81,7 @@ interface StoreState {
 	places: PlaceWithMetrics[];
 	claims: BusinessClaim[];
 	anomalies: AnomalyFlag[];
+	adminSummary: ApiAdminSummary | null;
 	bookmarkedPlaceIds: string[];
 	likedReviewIds: string[];
 	reviewLikeCounts: Record<string, number>;
@@ -92,6 +94,7 @@ const INITIAL_STORE_STATE: StoreState = {
 	places: [],
 	claims: [],
 	anomalies: [],
+	adminSummary: null,
 	bookmarkedPlaceIds: [],
 	likedReviewIds: [],
 	reviewLikeCounts: {},
@@ -297,6 +300,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						places: Array.from(placesMap.values()),
 						claims: [],
 						anomalies: [],
+						adminSummary: null,
 						bookmarkedPlaceIds: [],
 						likedReviewIds: [],
 						reviewLikeCounts: {},
@@ -350,6 +354,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 								.anomalies({ status: "all", limit: 50 })
 								.then((r) => r.data)
 								.catch(() => []),
+							api.admin
+								.summary()
+								.then((r) => r.data)
+								.catch(() => null),
 						])
 					: Promise.resolve(null),
 			]);
@@ -377,8 +385,10 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			}));
 			let mappedAnomalies: AnomalyFlag[] = [];
 
+			let adminSummary: ApiAdminSummary | null = null;
 			if (adminData) {
-				const [adminPlaces, adminClaims, adminAnomalies] = adminData;
+				const [adminPlaces, adminClaims, adminAnomalies, summary] = adminData;
+				adminSummary = summary;
 				for (const ap of adminPlaces) {
 					const mapped = mapApiAdminPlace(ap);
 					const existing = placesMap.get(ap.id);
@@ -446,6 +456,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 						places: mergedPlaces,
 						claims: mappedClaims,
 						anomalies: mappedAnomalies,
+						adminSummary,
 						bookmarkedPlaceIds: Array.from(bookmarkedSet),
 						likedReviewIds: userChanged ? [] : prev.likedReviewIds,
 						reviewLikeCounts: userChanged ? {} : prev.reviewLikeCounts,
@@ -1132,27 +1143,34 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 	}, [state.places]);
 
 	const isReviewLiked = useCallback(
-		(reviewId: string) => {
+		(reviewId: string, fallbackLiked?: boolean) => {
+			if (reviewId in state.reviewLikeCounts) {
+				return state.likedReviewIds.includes(reviewId);
+			}
 			if (state.likedReviewIds.includes(reviewId)) return true;
 			const review = reviewByIdMap.get(reviewId);
-			return review?.liked === true && !(reviewId in state.reviewLikeCounts);
+			if (review) return review.liked === true;
+			return fallbackLiked === true;
 		},
 		[reviewByIdMap, state.likedReviewIds, state.reviewLikeCounts],
 	);
 
 	const getReviewLikeCount = useCallback(
-		(reviewId: string) => {
+		(reviewId: string, fallbackCount?: number) => {
 			if (reviewId in state.reviewLikeCounts) {
 				return state.reviewLikeCounts[reviewId];
 			}
 			const review = reviewByIdMap.get(reviewId);
-			return typeof review?.likeCount === "number" ? review.likeCount : 0;
+			if (review && typeof review.likeCount === "number") {
+				return review.likeCount;
+			}
+			return typeof fallbackCount === "number" ? fallbackCount : 0;
 		},
 		[reviewByIdMap, state.reviewLikeCounts],
 	);
 
 	const toggleReviewLike: DarasaContextValue["toggleReviewLike"] = useCallback(
-		async (reviewId) => {
+		async (reviewId, fallback) => {
 			if (state.currentUser.role === "visitor") {
 				notify("Silakan masuk terlebih dahulu untuk menyukai ulasan.", "info");
 				return;
@@ -1160,10 +1178,9 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			if (pendingReviewLikeIdsRef.current.has(reviewId)) return;
 			pendingReviewLikeIdsRef.current.add(reviewId);
 
-			const wasLiked = isReviewLiked(reviewId);
-			const prevCount = getReviewLikeCount(reviewId);
+			const wasLiked = isReviewLiked(reviewId, fallback?.liked);
+			const prevCount = getReviewLikeCount(reviewId, fallback?.likeCount);
 			const optimisticCount = Math.max(0, prevCount + (wasLiked ? -1 : 1));
-
 			setState((prev) => ({
 				...prev,
 				likedReviewIds: wasLiked
@@ -1220,6 +1237,16 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 		[getReviewLikeCount, isReviewLiked, notify, state.currentUser.role],
 	);
 
+	const refreshAdminSummary = useCallback(async () => {
+		if (state.currentUser.role !== "admin") return;
+		try {
+			const res = await api.admin.summary();
+			setState((prev) => ({ ...prev, adminSummary: res.data }));
+		} catch {
+			// Ignore background summary refresh errors.
+		}
+	}, [state.currentUser.role]);
+
 	const value = useMemo<DarasaContextValue>(
 		() => ({
 			hydrated,
@@ -1228,6 +1255,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			places: state.places,
 			claims: state.claims,
 			anomalies: state.anomalies,
+			adminSummary: state.adminSummary,
 			bookmarkedPlaceIds: state.bookmarkedPlaceIds,
 			contributions: state.contributions,
 			toast,
@@ -1259,6 +1287,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			setPlaceVerification,
 			resolveAnomalyFlag,
 			upsertPlace,
+			refreshAdminSummary,
 			refreshData,
 		}),
 		[
@@ -1268,6 +1297,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			state.places,
 			state.claims,
 			state.anomalies,
+			state.adminSummary,
 			state.bookmarkedPlaceIds,
 			state.contributions,
 			toast,
@@ -1299,6 +1329,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			setPlaceVerification,
 			resolveAnomalyFlag,
 			upsertPlace,
+			refreshAdminSummary,
 			refreshData,
 		],
 	);

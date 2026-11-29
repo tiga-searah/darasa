@@ -1,5 +1,5 @@
 import { ThumbsUp, Trash2 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
 import { ReviewCardItem } from "~/components/review-card-item";
 import { ReviewListSkeleton } from "~/components/review-list-skeleton";
@@ -12,24 +12,33 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "~/components/ui/dialog";
+import { api } from "~/lib/api-client";
+import { mapApiReview } from "~/lib/api-mappers";
 import type { ReviewItem } from "~/lib/types";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
 interface PlaceReviewListProps {
-	reviews: ReviewItem[];
+	placeId: string;
+	totalReviewCount: number;
+	refreshKey?: number;
 	ratingFilter: number | null;
 	onClearFilter: () => void;
-	isReviewLiked: (reviewId: string) => boolean;
-	getReviewLikeCount: (reviewId: string) => number;
-	onToggleReviewLike: (reviewId: string) => void;
+	isReviewLiked: (reviewId: string, fallbackLiked?: boolean) => boolean;
+	getReviewLikeCount: (reviewId: string, fallbackCount?: number) => number;
+	onToggleReviewLike: (
+		reviewId: string,
+		fallback?: { liked?: boolean; likeCount?: number },
+	) => void;
 	currentUserId?: string;
 	canDeleteAnyReview?: boolean;
 	onDeleteReview?: (reviewId: string) => void;
 }
 
 export function PlaceReviewList({
-	reviews,
+	placeId,
+	totalReviewCount,
+	refreshKey = 0,
 	ratingFilter,
 	onClearFilter,
 	isReviewLiked,
@@ -43,15 +52,40 @@ export function PlaceReviewList({
 	const [pendingDeleteReview, setPendingDeleteReview] =
 		useState<ReviewItem | null>(null);
 
-	const filteredReviews = useMemo(
-		() =>
-			ratingFilter === null
-				? reviews
-				: reviews.filter((r) => r.rating === ratingFilter),
-		[reviews, ratingFilter],
+	const emptyReviews = useMemo(() => [], []);
+
+	const fetchReviewsPage = useCallback(
+		async ({
+			page,
+			limit,
+			signal,
+		}: {
+			page: number;
+			limit: number;
+			signal: AbortSignal;
+		}) => {
+			const res = await api.places.reviews(
+				placeId,
+				{
+					page,
+					limit,
+					rating: ratingFilter ?? undefined,
+				},
+				{ signal },
+			);
+			const data = res.data.map(mapApiReview);
+			return {
+				data,
+				meta: {
+					...res.meta,
+					totalPages: res.meta.total === 0 ? 0 : res.meta.totalPages,
+				},
+			};
+		},
+		[placeId, ratingFilter],
 	);
 
-	const filterSignature = `${ratingFilter ?? "all"}`;
+	const filterSignature = `${placeId}|${ratingFilter ?? "all"}|${refreshKey}`;
 
 	const {
 		visibleItems: visibleReviews,
@@ -63,7 +97,10 @@ export function PlaceReviewList({
 		batchSize,
 		sentinelRef,
 		retry,
-	} = useInfiniteList(filteredReviews, { filterKey: filterSignature });
+	} = useInfiniteList(emptyReviews, {
+		filterKey: filterSignature,
+		fetchPage: fetchReviewsPage,
+	});
 
 	useIncrementalReveal(listRef, visibleReviews.length, filterSignature);
 
@@ -72,12 +109,12 @@ export function PlaceReviewList({
 			<h2 className="text-lg font-bold text-foreground">
 				Ulasan Komunitas (
 				{ratingFilter === null
-					? reviews.length
-					: `${filteredReviews.length} dari ${reviews.length}`}
+					? totalReviewCount
+					: `${totalItems} dari ${totalReviewCount}`}
 				)
 			</h2>
 
-			{reviews.length === 0 ? (
+			{totalReviewCount === 0 && !isInitialLoading && visibleReviews.length === 0 ? (
 				<div className="py-10 text-center space-y-2">
 					<h3 className="text-base font-semibold text-foreground">
 						Belum ada ulasan untuk tempat ini
@@ -87,7 +124,7 @@ export function PlaceReviewList({
 						harga di sini.
 					</p>
 				</div>
-			) : !isInitialLoading && filteredReviews.length === 0 ? (
+			) : !isInitialLoading && visibleReviews.length === 0 ? (
 				<div className="py-10 text-center space-y-3">
 					<h3 className="text-base font-semibold text-foreground">
 						Belum ada ulasan dengan rating {ratingFilter} bintang
@@ -106,14 +143,14 @@ export function PlaceReviewList({
 				</div>
 			) : isInitialLoading && visibleReviews.length === 0 ? (
 				<ReviewListSkeleton
-					count={Math.min(batchSize, filteredReviews.length)}
+					count={Math.min(batchSize, Math.max(1, totalReviewCount))}
 				/>
 			) : (
 				<>
 					<ul ref={listRef} className="divide-y divide-border">
 						{visibleReviews.map((rev) => {
-							const liked = isReviewLiked(rev.id);
-							const likeCount = getReviewLikeCount(rev.id);
+							const liked = isReviewLiked(rev.id, rev.liked);
+							const likeCount = getReviewLikeCount(rev.id, rev.likeCount);
 							return (
 								<ReviewCardItem
 									key={rev.id}
@@ -122,7 +159,12 @@ export function PlaceReviewList({
 										<div className="flex items-center justify-between gap-3 pt-0.5">
 											<button
 												type="button"
-												onClick={() => onToggleReviewLike(rev.id)}
+												onClick={() =>
+													onToggleReviewLike(rev.id, {
+														liked: rev.liked,
+														likeCount: rev.likeCount,
+													})
+												}
 												aria-pressed={liked}
 												aria-label={
 													liked

@@ -26,10 +26,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const {
 		currentUser,
 		logout,
-
 		claims,
 		anomalies,
 		places,
+		adminSummary,
 		bookmarkedPlaceIds,
 		setExploreFilters,
 		toast,
@@ -94,10 +94,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 		return () => ctx.revert();
 	}, [location.pathname]);
 
-	const pendingClaimCount = claims.filter((c) => c.status === "pending").length;
-	const openAnomalyCount = anomalies.filter(
-		(a) => a.resolution === "open",
-	).length;
+	const pendingClaimCount =
+		adminSummary?.pendingClaims ??
+		claims.filter((c) => c.status === "pending").length;
+	const openAnomalyCount =
+		adminSummary?.openAnomalies ??
+		anomalies.filter((a) => a.resolution === "open").length;
 	const adminAttentionCount = pendingClaimCount + openAnomalyCount;
 
 	const discoveryLinks = useMemo<NavItem[]>(

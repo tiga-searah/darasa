@@ -61,6 +61,7 @@ export default function PlaceDetailPage() {
 	const [reviewModalOpen, setReviewModalOpen] = useState(false);
 	const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 	const [detailLoading, setDetailLoading] = useState(false);
+	const [reviewsVersion, setReviewsVersion] = useState(0);
 
 	useEffect(() => {
 		if (place) {
@@ -90,18 +91,7 @@ export default function PlaceDetailPage() {
 			try {
 				const { data: detail } = await api.places.detail(slug);
 				if (cancelled) return;
-				let reviews: ReviewItem[] = [];
-				try {
-					const { data: apiReviews } = await api.places.reviews(detail.id, {
-						limit: 50,
-					});
-					reviews = apiReviews.map(mapApiReview);
-				} catch {
-					// Keep detail even if reviews fetch fails.
-				}
-				if (cancelled) return;
-				upsertPlace(mapApiPlaceDetail(detail, reviews));
-			} catch {
+				upsertPlace(mapApiPlaceDetail(detail));
 				// Keep fallback state if place detail fetch fails or 404s.
 			} finally {
 				if (!cancelled) setDetailLoading(false);
@@ -209,7 +199,9 @@ export default function PlaceDetailPage() {
 					/>
 					<PlaceReviewList
 						key={place.id}
-						reviews={place.reviews}
+						placeId={place.id}
+						totalReviewCount={place.reviewCount}
+						refreshKey={reviewsVersion}
 						ratingFilter={ratingFilter}
 						onClearFilter={() => setRatingFilter(null)}
 						isReviewLiked={isReviewLiked}
@@ -220,6 +212,7 @@ export default function PlaceDetailPage() {
 						onDeleteReview={async (reviewId) => {
 							try {
 								await deleteReview(reviewId);
+								setReviewsVersion((v) => v + 1);
 								setSubmitSuccess(null);
 							} catch (err) {
 								notify(
@@ -257,6 +250,7 @@ export default function PlaceDetailPage() {
 						rating,
 						comment,
 					});
+					setReviewsVersion((v) => v + 1);
 					setSubmitSuccess(
 						"Ulasan Anda berhasil disimpan dan skor Explore serta Hidden Gem telah diperbarui.",
 					);

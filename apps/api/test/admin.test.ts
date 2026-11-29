@@ -438,4 +438,57 @@ describe("admin moderation", () => {
 		expect(aaBody.data).toHaveLength(1);
 		expect(aaBody.data[0].place.id).toBe(p1.id);
 	});
+
+	test("GET /admin/summary returns pending/open/unverified counts", async () => {
+		const admCookie = await adminCookie();
+		const app = freshApp({ storage: memoryStorage() });
+		const [cat] = await db
+			.insert(schema.categories)
+			.values({ name: "Warung", slug: "warung-sum", sortOrder: 1 })
+			.returning();
+		const [u] = await db
+			.insert(schema.users)
+			.values({ name: "User", email: "sum-u@b.test" })
+			.returning();
+		const [p1] = await db
+			.insert(schema.places)
+			.values({
+				slug: "sum-p1",
+				name: "Sum P1",
+				categoryId: cat.id,
+				latitude: -6.91,
+				longitude: 109.73,
+				status: "published",
+			})
+			.returning();
+		await db.insert(schema.businessClaims).values({
+			placeId: p1.id,
+			claimantId: u.id,
+			evidence: { note: "NIB", documentMediaIds: [], contactPhone: "0812" },
+		});
+		await db.insert(schema.placeSuggestions).values({
+			placeId: p1.id,
+			userId: u.id,
+			patch: { address: "Jl. Baru" },
+		});
+		await db.insert(schema.anomalyFlags).values({
+			placeId: p1.id,
+			kind: "review_burst",
+			metrics: { zScore: 3, mean: 1, stdDev: 0.5, windowDays: 7, sampleSize: 5 },
+			reason: "Burst",
+		});
+
+		const res = await app.handle(
+			new Request("http://test/api/admin/summary", {
+				headers: { cookie: admCookie },
+			}),
+		);
+		expect(res.status).toBe(200);
+		expect((await json(res)).data).toEqual({
+			pendingClaims: 1,
+			pendingSuggestions: 1,
+			openAnomalies: 1,
+			unverifiedPlaces: 1,
+		});
+	});
 });

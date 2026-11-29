@@ -7,6 +7,7 @@ export const ReviewListQuery = t.Object({
 		t.Union([t.Literal("recent"), t.Literal("highest"), t.Literal("lowest")]),
 	),
 	withPhotos: t.Optional(t.BooleanString()),
+	rating: t.Optional(t.Integer({ minimum: 1, maximum: 5 })),
 });
 
 export const CreateReviewBody = t.Object(

@@ -14,12 +14,15 @@ export function meta(_args: MetaArgs) {
 }
 
 export default function MorePage() {
-	const { currentUser, bookmarkedPlaceIds, claims, anomalies } = useDarasa();
+	const { currentUser, bookmarkedPlaceIds, claims, anomalies, adminSummary } =
+		useDarasa();
 
-	const pendingClaimCount = claims.filter((c) => c.status === "pending").length;
-	const openAnomalyCount = anomalies.filter(
-		(a) => a.resolution === "open",
-	).length;
+	const pendingClaimCount =
+		adminSummary?.pendingClaims ??
+		claims.filter((c) => c.status === "pending").length;
+	const openAnomalyCount =
+		adminSummary?.openAnomalies ??
+		anomalies.filter((a) => a.resolution === "open").length;
 	const adminAttentionCount = pendingClaimCount + openAnomalyCount;
 
 	return (

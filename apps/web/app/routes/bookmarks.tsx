@@ -1,5 +1,5 @@
 import { RotateCcw, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
 import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
@@ -7,6 +7,8 @@ import { PlaceResultsList } from "~/components/place-results-list";
 import { Button } from "~/components/ui/button";
 import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { useDarasa } from "~/context/darasa-store";
+import { api } from "~/lib/api-client";
+import { mapApiPlaceListItem } from "~/lib/api-mappers";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import type { Route } from "./+types/bookmarks";
 
@@ -22,23 +24,42 @@ export function meta(_args: Route.MetaArgs) {
 }
 
 export default function BookmarksPage() {
-	const { places, bookmarkedPlaceIds, exploreFilters, setExploreFilters } =
-		useDarasa();
+	const { bookmarkedPlaceIds, exploreFilters, setExploreFilters } = useDarasa();
 	const [query, setQuery] = useState("");
 	const gridRef = useRef<HTMLDivElement>(null);
 	const { viewMode } = exploreFilters;
 
-	const bookmarkedPlaces = useMemo(() => {
-		const q = query.trim().toLowerCase();
-		return places.filter((place) => {
-			if (!bookmarkedPlaceIds.includes(place.id)) return false;
-			if (!q) return true;
-			const haystack =
-				`${place.name} ${place.category} ${place.district} ${place.address}`.toLowerCase();
-			return haystack.includes(q);
-		});
-	}, [places, bookmarkedPlaceIds, query]);
+	const emptyBookmarks = useMemo(() => [], []);
 
+	const fetchBookmarksPage = useCallback(
+		async ({
+			page,
+			limit,
+			signal,
+		}: {
+			page: number;
+			limit: number;
+			signal: AbortSignal;
+		}) => {
+			const res = await api.bookmarks.list(
+				{
+					q: query.trim() || undefined,
+					page,
+					limit,
+				},
+				{ signal },
+			);
+			const data = res.data.map((item) => mapApiPlaceListItem(item));
+			return {
+				data,
+				meta: {
+					...res.meta,
+					totalPages: res.meta.total === 0 ? 0 : res.meta.totalPages,
+				},
+			};
+		},
+		[query],
+	);
 	const {
 		visibleItems: visibleBookmarks,
 		visibleCount,
@@ -49,7 +70,10 @@ export default function BookmarksPage() {
 		batchSize,
 		sentinelRef,
 		retry,
-	} = useInfiniteList(bookmarkedPlaces, { filterKey: query.trim() });
+	} = useInfiniteList(emptyBookmarks, {
+		filterKey: `${query.trim()}|${bookmarkedPlaceIds.length}`,
+		fetchPage: fetchBookmarksPage,
+	});
 
 	useIncrementalReveal(
 		gridRef,
@@ -82,7 +106,7 @@ export default function BookmarksPage() {
 						<div className="flex items-center justify-between gap-3 sm:justify-end">
 							<span className="text-sm text-muted-foreground">
 								<strong className="font-semibold text-foreground tabular-nums">
-									{bookmarkedPlaces.length}
+									{totalItems}
 								</strong>{" "}
 								tersimpan
 							</span>
@@ -131,7 +155,7 @@ export default function BookmarksPage() {
 							<Link to="/explore">Jelajah Kuliner</Link>
 						</Button>
 					</div>
-				) : !isInitialLoading && bookmarkedPlaces.length === 0 ? (
+				) : !isInitialLoading && visibleBookmarks.length === 0 ? (
 					<div className="py-14 text-center space-y-4">
 						<h2 className="text-lg font-semibold text-foreground">
 							Tidak ada tempat tersimpan yang cocok dengan pencarian

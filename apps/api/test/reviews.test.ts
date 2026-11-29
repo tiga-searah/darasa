@@ -527,4 +527,42 @@ describe("reviews & anomaly flags", () => {
 		expect(itemAfter.likeCount).toBe(1);
 		expect(itemAfter.liked).toBe(false);
 	});
+
+	test("GET /places/:id/reviews filters by rating", async () => {
+		const c1 = await registerUser("rat1@b.test");
+		const c2 = await registerUser("rat2@b.test");
+		const place = await seedPublishedPlace();
+		const app = freshApp({ storage: memoryStorage() });
+
+		await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: c1 },
+				body: JSON.stringify({ rating: 5, body: "Mantap sekali rasanya!" }),
+			}),
+		);
+		await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews`, {
+				method: "POST",
+				headers: { "content-type": "application/json", cookie: c2 },
+				body: JSON.stringify({ rating: 2, body: "Kurang cocok di lidah." }),
+			}),
+		);
+
+		const res5 = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews?rating=5`),
+		);
+		expect(res5.status).toBe(200);
+		const b5 = await json(res5);
+		expect(b5.data).toHaveLength(1);
+		expect(b5.data[0].rating).toBe(5);
+
+		const res2 = await app.handle(
+			new Request(`http://test/api/places/${place.id}/reviews?rating=2`),
+		);
+		expect(res2.status).toBe(200);
+		const b2 = await json(res2);
+		expect(b2.data).toHaveLength(1);
+		expect(b2.data[0].rating).toBe(2);
+	});
 });

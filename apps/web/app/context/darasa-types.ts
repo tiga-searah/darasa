@@ -1,4 +1,5 @@
 import type { calculateExploreScore } from "~/lib/scoring";
+import type { ApiAdminSummary } from "~/lib/api-client";
 import type {
 	AnomalyFlag,
 	AnomalyResolution,
@@ -106,6 +107,7 @@ export interface DarasaContextValue {
 	places: PlaceWithMetrics[];
 	claims: BusinessClaim[];
 	anomalies: AnomalyFlag[];
+	adminSummary: ApiAdminSummary | null;
 	bookmarkedPlaceIds: string[];
 	contributions: ContributionActivity[];
 	toast: ToastNotification | null;
@@ -118,9 +120,12 @@ export interface DarasaContextValue {
 	resetExploreFilters: () => void;
 	isBookmarked: (placeId: string) => boolean;
 	toggleBookmark: (placeId: string) => Promise<void>;
-	isReviewLiked: (reviewId: string) => boolean;
-	toggleReviewLike: (reviewId: string) => Promise<void>;
-	getReviewLikeCount: (reviewId: string) => number;
+	isReviewLiked: (reviewId: string, fallbackLiked?: boolean) => boolean;
+	toggleReviewLike: (
+		reviewId: string,
+		fallback?: { liked?: boolean; likeCount?: number },
+	) => Promise<void>;
+	getReviewLikeCount: (reviewId: string, fallbackCount?: number) => number;
 	notify: (message: string, tone?: "success" | "info") => void;
 	dismissToast: () => void;
 	loginWithCredentials: (
@@ -209,5 +214,6 @@ export interface DarasaContextValue {
 		resolution: AnomalyResolution,
 	) => Promise<void>;
 	upsertPlace: (place: PlaceWithMetrics) => void;
+	refreshAdminSummary: () => Promise<void>;
 	refreshData: () => Promise<void>;
 }
