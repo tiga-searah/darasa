@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-darasa}
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - ../files/postgresql:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-darasa}"]
       interval: 5s
@@ -24,7 +24,7 @@ services:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
     volumes:
-      - rustfs_data:/data
+      - ../files/rustfs:/data
 
   migration:
     build:
@@ -83,7 +83,3 @@ services:
     depends_on:
       api:
         condition: service_started
-
-volumes:
-  postgres_data:
-  rustfs_data:
