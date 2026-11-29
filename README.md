@@ -1,21 +1,21 @@
 # Darasa
 
-A community-curated culinary discovery web platform for Batang Regency, Central Java, Indonesia. Built for the **Seven X Software Development Competition (Web Category)** under the theme **SDG 2: Zero Hunger (Digital solutions for hunger and food processing)**.
+A community-curated culinary discovery web platform for Batang Regency, Central Java, Indonesia. Built for the **Seven X Software Development Competition (Web Category)** under the theme **SDG 8: Decent Work and Economic Growth (Solusi digital untuk mendukung pertumbuhan ekonomi dan lapangan kerja)**.
 
-Darasa connects residents, industrial-estate workers (including around KITB), and visitors with nearby food providers, including small street stalls and home-based food processors that have no online presence.
+Darasa connects residents, industrial-estate workers (including around KITB), and visitors with local culinary micro-enterprises, including small street stalls and home-based food businesses that have no online presence.
 
 ---
 
-## Problem & SDG 2 Alignment
+## Problem & SDG 8 Alignment
 
-Many local micro-scale food vendors and home kitchens in regional areas do not maintain websites, social media accounts, or map listings. As a result, affordable daily meal options are hard to locate, and lesser-known food businesses lose visibility to places that already have high review volume.
+As economic activity in Batang Regency expands around the Batang Integrated Industrial Estate (KITB), demand from workers and newcomers for accessible local food increases. However, many micro-scale culinary businesses and family-run warung lack the time, capital, or digital literacy to build websites, run social media, or compete with well-funded venues in popularity-driven directories. As a result, viable local businesses remain invisible online and lose foot traffic.
 
-Darasa addresses this by separating listing availability from owner account ownership:
+Darasa supports **SDG 8 (Decent Work and Economic Growth)** by lowering digital barriers for local culinary SMEs and redistributing discovery fairly:
 
-- **Listed by the community, verified over time.** Any registered user can submit a food stall's location, price range, opening hours, photos, and reviews without waiting for the business owner to sign up first.
-- **Practical local food discovery.** Search supports filtering by Batang districts, food categories, price tiers, verification status, minimum rating, and interactive map coordinates.
-- **Fair visibility via Hidden Gem.** Alongside the primary ranking (_Explore Score_), _Hidden Gem_ surfaces places rated at least 4.0 with written reviews that still have low view exposure and review counts.
-- **Graduated verification and business claims.** Owners ready to manage their digital presence can claim an existing profile with supporting business documents (such as NIB, SKU, or SIUP). The platform distinguishes between unverified, community-verified, and owner-verified listings.
+- **Listed by the community, verified over time.** Any registered user can submit a food stall's location, price range, opening hours, photos, and reviews without waiting for the business owner to create an account or manage digital profiles first.
+- **Fair visibility via Hidden Gem.** Alongside the primary ranking (_Explore Score_), _Hidden Gem_ surfaces places rated at least 4.0 with written reviews that still have low view exposure and review counts, preventing small stalls from being buried under viral chains.
+- **Practical local discovery around KITB & Batang districts.** Search supports filtering by Batang districts, food categories, price tiers, verification status, minimum rating, and interactive map coordinates.
+- **Graduated verification and business claims.** When owners are ready to manage their digital presence, they can claim an existing profile with supporting business documents (such as NIB, SKU, or SIUP) to unlock profile management and review replies.
 
 ---
 

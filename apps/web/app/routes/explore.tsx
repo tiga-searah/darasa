@@ -1,4 +1,4 @@
-import { ArrowUpDown, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Funnel } from "lucide-react";
 import {
 	useCallback,
 	useEffect,
@@ -22,6 +22,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "~/components/ui/select";
+import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { type ExploreSortOption, useDarasa } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
 import { SORT_LABELS } from "~/data/explore-filters";
@@ -226,79 +227,103 @@ export default function ExplorePage() {
 							placeholder="Cari megono, ikan bakar, kopi, atau kawasan..."
 						/>
 
-						<div className="flex items-center gap-2 shrink-0">
-							<Button
-								type="button"
-								variant={
-									filtersOpen || activeAdvancedCount > 0 ? "default" : "outline"
-								}
-								aria-expanded={filtersOpen}
-								aria-controls={advancedPanelId}
-								onClick={() => setFiltersOpen((prev) => !prev)}
-								className="h-11 gap-2 rounded-[10px] px-3.5"
-							>
-								<SlidersHorizontal className="size-4" aria-hidden="true" />
-								<span>Filter</span>
-								{activeAdvancedCount > 0 ? (
-									<span
-										className={cn(
-											"inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
-											filtersOpen || activeAdvancedCount > 0
-												? "bg-primary-foreground/20 text-primary-foreground"
-												: "bg-primary-soft text-primary-hover",
-										)}
-									>
-										{activeAdvancedCount}
-									</span>
-								) : null}
-								<ChevronDown
-									className={cn(
-										"size-4 transition-transform duration-200",
-										filtersOpen ? "rotate-180" : "",
-									)}
-									aria-hidden="true"
-								/>
-							</Button>
-
-							<div>
-								<Label htmlFor={sortSelectId} className="sr-only">
-									Urutkan hasil kuliner
-								</Label>
-								<Select
-									value={exploreFilters.sortBy}
-									onValueChange={(val) =>
-										setExploreFilters({ sortBy: val as ExploreSortOption })
+						<div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start shrink-0">
+							<div className="flex items-center gap-2">
+								<Button
+									type="button"
+									variant={
+										filtersOpen || activeAdvancedCount > 0
+											? "default"
+											: "outline"
 									}
+									aria-expanded={filtersOpen}
+									aria-controls={advancedPanelId}
+									aria-label={
+										activeAdvancedCount > 0
+											? `Filter (${activeAdvancedCount} aktif)`
+											: "Filter kuliner"
+									}
+									onClick={() => setFiltersOpen((prev) => !prev)}
+									className="relative size-11 gap-2 rounded-[10px] p-0 sm:w-auto sm:px-3.5"
 								>
-									<SelectTrigger
-										id={sortSelectId}
-										hideChevron
-										aria-label={`Urutkan hasil: ${SORT_LABELS[exploreFilters.sortBy]}`}
-										title={`Urutkan: ${SORT_LABELS[exploreFilters.sortBy]}`}
-										className={cn(
-											"size-11 w-11 shrink-0 justify-center rounded-[10px] p-0",
-											exploreFilters.sortBy !== "explore"
-												? "border-primary bg-primary-soft text-primary-hover"
-												: "bg-background text-foreground hover:bg-muted",
-										)}
-									>
-										<ArrowUpDown className="size-4" aria-hidden="true" />
-										<span className="sr-only">
-											<SelectValue />
-										</span>
-									</SelectTrigger>
-									<SelectContent align="end" className="min-w-50">
-										{(
-											Object.entries(SORT_LABELS) as Array<
-												[ExploreSortOption, string]
+									<Funnel className="size-4" aria-hidden="true" />
+									<span className="hidden sm:inline">Filter</span>
+									{activeAdvancedCount > 0 ? (
+										<>
+											<span
+												aria-hidden="true"
+												className="absolute -top-1 -right-1 inline-flex min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground tabular-nums shadow-xs sm:hidden"
 											>
-										).map(([value, label]) => (
-											<SelectItem key={value} value={value}>
-												{label}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
+												{activeAdvancedCount}
+											</span>
+											<span
+												className={cn(
+													"hidden sm:inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
+													filtersOpen || activeAdvancedCount > 0
+														? "bg-primary-foreground/20 text-primary-foreground"
+														: "bg-primary-soft text-primary-hover",
+												)}
+											>
+												{activeAdvancedCount}
+											</span>
+										</>
+									) : null}
+									<ChevronDown
+										className={cn(
+											"hidden size-4 transition-transform duration-200 sm:block",
+											filtersOpen ? "rotate-180" : "",
+										)}
+										aria-hidden="true"
+									/>
+								</Button>
+
+								<div>
+									<Label htmlFor={sortSelectId} className="sr-only">
+										Urutkan hasil kuliner
+									</Label>
+									<Select
+										value={exploreFilters.sortBy}
+										onValueChange={(val) =>
+											setExploreFilters({ sortBy: val as ExploreSortOption })
+										}
+									>
+										<SelectTrigger
+											id={sortSelectId}
+											hideChevron
+											aria-label={`Urutkan hasil: ${SORT_LABELS[exploreFilters.sortBy]}`}
+											title={`Urutkan: ${SORT_LABELS[exploreFilters.sortBy]}`}
+											className={cn(
+												"size-11 w-11 shrink-0 justify-center rounded-[10px] p-0",
+												exploreFilters.sortBy !== "explore"
+													? "border-primary bg-primary-soft text-primary-hover"
+													: "bg-background text-foreground hover:bg-muted",
+											)}
+										>
+											<ArrowUpDown className="size-4" aria-hidden="true" />
+											<span className="sr-only">
+												<SelectValue />
+											</span>
+										</SelectTrigger>
+										<SelectContent align="end" className="min-w-50">
+											{(
+												Object.entries(SORT_LABELS) as Array<
+													[ExploreSortOption, string]
+												>
+											).map(([value, label]) => (
+												<SelectItem key={value} value={value}>
+													{label}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</div>
+							</div>
+
+							<div className="sm:hidden">
+								<ViewModeToggle
+									value={exploreFilters.viewMode}
+									onChange={(viewMode) => setExploreFilters({ viewMode })}
+								/>
 							</div>
 						</div>
 					</form>

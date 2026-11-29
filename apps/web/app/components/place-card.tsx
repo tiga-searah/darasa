@@ -115,8 +115,8 @@ export function PlaceCard({
 
 	if (layout === "list") {
 		return (
-			<article className="group relative flex flex-col gap-4 rounded-lg px-2 py-4 transition-colors duration-150 hover:bg-muted/55 sm:flex-row sm:items-start">
-				<div className="relative aspect-16/10 w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:w-48">
+			<article className="group relative flex flex-row items-start gap-3 rounded-lg px-1.5 py-3 transition-colors duration-150 hover:bg-muted/55 has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring has-[h2_a:focus-visible]:ring-offset-2 has-[h2_a:focus-visible]:ring-offset-card sm:gap-4 sm:px-2 sm:py-4">
+				<div className="relative aspect-16/10 w-34 shrink-0 overflow-hidden rounded-lg bg-muted sm:w-48">
 					<img
 						src={place.photos[0] ?? "/images/megono-batang.svg"}
 						alt={`Ilustrasi sajian ${place.name} di ${place.district}`}
@@ -126,11 +126,14 @@ export function PlaceCard({
 						fetchPriority={prioritizeImage ? "high" : "auto"}
 						className="h-full w-full object-cover"
 					/>
+					<div className="absolute right-1.5 bottom-1.5 sm:hidden">
+						<PlaceScoreBadge mode={mode} score={scoreValue} />
+					</div>
 				</div>
 
-				<div className="flex min-w-0 flex-1 flex-col gap-2">
-					<div className="flex items-start justify-between gap-2">
-						<h2 className="min-w-0 flex-1 text-base sm:text-[18px] font-semibold leading-snug text-foreground">
+				<div className="flex min-w-0 flex-1 flex-col gap-1 sm:gap-2">
+					<div className="flex items-start justify-between gap-1.5 sm:gap-2">
+						<h2 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground sm:line-clamp-none sm:text-[18px]">
 							<Link
 								to={`/places/${place.slug}`}
 								className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
@@ -139,19 +142,21 @@ export function PlaceCard({
 							</Link>
 						</h2>
 						<div className="flex shrink-0 items-center gap-2">
-							<PlaceScoreBadge
-								mode={mode}
-								score={scoreValue}
-								surface="inline"
-							/>
+							<span className="hidden sm:inline-flex">
+								<PlaceScoreBadge
+									mode={mode}
+									score={scoreValue}
+									surface="inline"
+								/>
+							</span>
 							{bookmarkButton}
 						</div>
 					</div>
 
-					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground sm:gap-x-2.5 sm:gap-y-1 sm:text-sm">
 						<span className="inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
 							<Star
-								className="size-4 fill-accent-yellow text-accent-yellow"
+								className="size-3.5 fill-accent-yellow text-accent-yellow sm:size-4"
 								aria-hidden="true"
 							/>
 							{place.reviewCount > 0 ? place.averageRating.toFixed(1) : "Baru"}
@@ -162,36 +167,42 @@ export function PlaceCard({
 						<span aria-hidden="true" className="text-border">
 							·
 						</span>
-						<span>{place.category}</span>
+						<span className="truncate">{place.category}</span>
 						<span aria-hidden="true" className="text-border">
 							·
 						</span>
 						<span className="inline-flex items-center gap-1 text-muted-foreground">
-							<MapPin className="size-3.5 text-primary" aria-hidden="true" />
+							<MapPin
+								className="size-3 text-primary sm:size-3.5"
+								aria-hidden="true"
+							/>
 							{place.district}
 						</span>
-						<span aria-hidden="true" className="text-border">
+						<span aria-hidden="true" className="hidden text-border sm:inline">
 							·
 						</span>
-						<span className="text-xs font-medium text-foreground tabular-nums">
+						<span className="hidden text-xs font-medium text-foreground tabular-nums sm:inline">
 							{place.priceRange}
 						</span>
-						<span aria-hidden="true" className="text-border">
+						<span aria-hidden="true" className="hidden text-border sm:inline">
 							·
 						</span>
-						<span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+						<span className="hidden items-center gap-1 text-xs text-muted-foreground tabular-nums sm:inline-flex">
 							<Eye className="size-3.5 text-primary" aria-hidden="true" />
 							{place.views.toLocaleString("id-ID")}
 						</span>
 					</div>
 
-					<p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+					<p className="hidden line-clamp-2 text-sm leading-relaxed text-muted-foreground sm:block">
 						{place.description}
 					</p>
 
-					<div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-xs text-muted-foreground sm:gap-3">
 						<VerificationBadge status={place.verificationStatus} />
-						<span className="inline-flex items-center gap-1">
+						<span className="font-medium text-foreground tabular-nums sm:hidden">
+							{place.priceRange}
+						</span>
+						<span className="hidden items-center gap-1 sm:inline-flex">
 							<Clock
 								className="size-3.5 shrink-0 text-primary"
 								aria-hidden="true"
@@ -205,7 +216,7 @@ export function PlaceCard({
 	}
 
 	return (
-		<article className="group relative flex h-full flex-col rounded-[14px] p-2.5 -m-2.5 transition-colors duration-150 hover:bg-muted/55">
+		<article className="group relative flex h-full flex-col rounded-[14px] p-2.5 -m-2.5 transition-colors duration-150 hover:bg-muted/55 has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring has-[h2_a:focus-visible]:ring-offset-2 has-[h2_a:focus-visible]:ring-offset-card">
 			<div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
 				<img
 					src={place.photos[0] ?? "/images/megono-batang.svg"}

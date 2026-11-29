@@ -51,9 +51,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<Links />
 			</head>
 			<body>
-				<a href="#main-content" className="skip-link">
-					Lewati ke konten utama
-				</a>
+				<div className="skip-links">
+					<a href="#main-content" className="skip-link">
+						Lewati ke konten utama
+					</a>
+					<a href="#global-search-input" className="skip-link">
+						Lewati ke pencarian global
+					</a>
+				</div>
 				<DarasaProvider>{children}</DarasaProvider>
 				<ScrollRestoration />
 				<Scripts />

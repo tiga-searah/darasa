@@ -104,7 +104,11 @@ export function ExploreActiveChips({
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-3">
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-sm text-muted-foreground">
+				<span
+					aria-live="polite"
+					aria-atomic="true"
+					className="text-sm text-muted-foreground"
+				>
 					<strong className="font-semibold text-foreground tabular-nums">
 						{totalResults}
 					</strong>{" "}
@@ -129,7 +133,7 @@ export function ExploreActiveChips({
 				) : null}
 			</div>
 
-			<div className="ml-auto flex shrink-0 items-center gap-2">
+			<div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex">
 				<ViewModeToggle value={filters.viewMode} onChange={onViewModeChange} />
 			</div>
 		</div>

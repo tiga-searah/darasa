@@ -30,7 +30,7 @@
 	--popover-light: #ffffff;
 	--popover-dark: #1e2420;
 
-	--primary-light: #16865b;
+	--primary-light: #12754f;
 	--primary-dark: #34c287;
 
 	--primary-foreground-light: #ffffff;
@@ -93,7 +93,7 @@
 	--input-light: #89948e;
 	--input-dark: #627268;
 
-	--ring-light: #16865b;
+	--ring-light: #12754f;
 	--ring-dark: #34c287;
 
 	--text-secondary-light: #5a625d;
@@ -585,9 +585,13 @@
 }
 
 /* Skip link utility */
+.skip-links {
+	display: contents;
+}
+
 .skip-link {
 	position: fixed;
-	inset-block-start: -48px;
+	inset-block-start: -120px;
 	inset-inline-start: 16px;
 	z-index: 100;
 	background-color: var(--foreground);
@@ -597,11 +601,16 @@
 	font-size: 14px;
 	font-weight: 600;
 	text-decoration: none;
-	transition: inset-block-start 160ms ease;
+	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+	opacity: 0;
+	transition:
+		inset-block-start 160ms ease,
+		opacity 160ms ease;
 }
 
 .skip-link:focus {
 	inset-block-start: 16px;
+	opacity: 1;
 }
 
 .tabular-nums {
@@ -624,10 +633,13 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.darasa-card-interactive,
-	.darasa-card-interactive:hover,
-	.skip-link {
+	.darasa-card-interactive:hover {
 		transition: none;
 		transform: none;
+	}
+
+	.skip-link {
+		transition: none;
 	}
 }
 

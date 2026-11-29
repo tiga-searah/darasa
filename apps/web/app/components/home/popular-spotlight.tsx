@@ -2,6 +2,7 @@ import gsap from "gsap";
 import { Bookmark, Eye, Gem, MapPin, Star } from "lucide-react";
 import {
 	type KeyboardEvent,
+	type PointerEvent,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -36,6 +37,17 @@ export function PopularSpotlight({
 	const spotlightTweenRef = useRef<gsap.core.Tween | null>(null);
 	const programmaticTargetSlotRef = useRef<number | null>(null);
 	const [spotlightAutoTick, setSpotlightAutoTick] = useState(0);
+	const [pointerInside, setPointerInside] = useState(false);
+	const [focusInside, setFocusInside] = useState(false);
+	const [isDragging, setIsDragging] = useState(false);
+	const dragStateRef = useRef<{
+		active: boolean;
+		pointerId: number;
+		startX: number;
+		startScrollLeft: number;
+		didDrag: boolean;
+	} | null>(null);
+	const suppressClickRef = useRef(false);
 
 	useEffect(() => {
 		spotlightIndexRef.current = spotlightIndex;
@@ -233,7 +245,9 @@ export function PopularSpotlight({
 
 	useEffect(() => {
 		const total = places.length;
-		if (!hydrated || total <= 1) return;
+		if (!hydrated || total <= 1 || pointerInside || focusInside) {
+			return;
+		}
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 		const _resetOnManual = spotlightAutoTick;
 		if (_resetOnManual < 0) return;
@@ -244,7 +258,14 @@ export function PopularSpotlight({
 		}, 7000);
 
 		return () => window.clearInterval(timer);
-	}, [hydrated, places.length, scrollSpotlightTo, spotlightAutoTick]);
+	}, [
+		focusInside,
+		hydrated,
+		places.length,
+		pointerInside,
+		scrollSpotlightTo,
+		spotlightAutoTick,
+	]);
 
 	const handleSpotlightKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		if (places.length <= 1) return;
@@ -256,13 +277,111 @@ export function PopularSpotlight({
 		} else if (event.key === "ArrowRight") {
 			event.preventDefault();
 			scrollSpotlightManual(safeSpotlightIndex + 1);
+		} else if (event.key === "Home") {
+			event.preventDefault();
+			scrollSpotlightManual(0);
+		} else if (event.key === "End") {
+			event.preventDefault();
+			scrollSpotlightManual(places.length - 1);
 		}
+	};
+
+	const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+		if (
+			event.pointerType !== "mouse" ||
+			event.button !== 0 ||
+			places.length <= 1
+		) {
+			return;
+		}
+		const target = event.target as HTMLElement | null;
+		if (target?.closest("button")) return;
+
+		const track = spotlightTrackRef.current;
+		if (!track || track.clientWidth <= 0) return;
+
+		clearSpotlightWrapTimer();
+		dragStateRef.current = {
+			active: true,
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startScrollLeft: track.scrollLeft,
+			didDrag: false,
+		};
+	};
+
+	const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+		const drag = dragStateRef.current;
+		const track = spotlightTrackRef.current;
+		if (!drag?.active || !track) return;
+
+		const dx = event.clientX - drag.startX;
+		if (!drag.didDrag && Math.abs(dx) > 8) {
+			drag.didDrag = true;
+			suppressClickRef.current = true;
+			setIsDragging(true);
+			track.style.scrollSnapType = "none";
+			track.style.scrollBehavior = "auto";
+			try {
+				track.setPointerCapture(drag.pointerId);
+			} catch {
+				// Ignore
+			}
+		}
+
+		if (drag.didDrag) {
+			track.scrollLeft = drag.startScrollLeft - dx;
+			syncBgTrackScroll();
+		}
+	};
+
+	const endPointerDrag = (event: PointerEvent<HTMLDivElement>) => {
+		const drag = dragStateRef.current;
+		const track = spotlightTrackRef.current;
+		if (!drag || !track) return;
+
+		if (drag.didDrag) {
+			try {
+				if (track.hasPointerCapture(drag.pointerId)) {
+					track.releasePointerCapture(drag.pointerId);
+				}
+			} catch {
+				// Ignore
+			}
+			const dx = event.clientX - drag.startX;
+			const threshold = Math.min(80, Math.max(40, track.clientWidth * 0.12));
+			setIsDragging(false);
+
+			if (dx < -threshold) {
+				scrollSpotlightManual(safeSpotlightIndex + 1);
+			} else if (dx > threshold) {
+				scrollSpotlightManual(
+					safeSpotlightIndex === 0 ? places.length - 1 : safeSpotlightIndex - 1,
+				);
+			} else {
+				scrollSpotlightManual(safeSpotlightIndex);
+			}
+
+			window.setTimeout(() => {
+				suppressClickRef.current = false;
+			}, 0);
+		}
+		dragStateRef.current = null;
 	};
 
 	return (
 		<section
 			aria-labelledby="home-popular-heading"
+			aria-roledescription="carousel"
 			onKeyDown={handleSpotlightKeyDown}
+			onMouseEnter={() => setPointerInside(true)}
+			onMouseLeave={() => setPointerInside(false)}
+			onFocusCapture={() => setFocusInside(true)}
+			onBlurCapture={(e) => {
+				if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+					setFocusInside(false);
+				}
+			}}
 			className="relative -mt-24 space-y-3 pt-26 pb-6 xl:-mt-24 xl:pt-26"
 		>
 			<div
@@ -301,26 +420,47 @@ export function PopularSpotlight({
 				</h1>
 			</div>
 
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: Carousel track supports pointer drag-to-swipe alongside arrow buttons and dots */}
 			<div
 				ref={spotlightTrackRef}
 				onScroll={handleSpotlightScroll}
-				className="darasa-shelf-scroll relative z-10 flex overflow-x-auto snap-x snap-mandatory"
+				onPointerDown={handlePointerDown}
+				onPointerMove={handlePointerMove}
+				onPointerUp={endPointerDrag}
+				onPointerCancel={endPointerDrag}
+				onDragStart={(e) => e.preventDefault()}
+				onClickCapture={(e) => {
+					if (suppressClickRef.current) {
+						e.preventDefault();
+						e.stopPropagation();
+						suppressClickRef.current = false;
+					}
+				}}
+				className={cn(
+					"darasa-shelf-scroll relative z-10 flex overflow-x-auto snap-x snap-mandatory",
+					places.length > 1 &&
+						(isDragging ? "cursor-grabbing select-none" : "cursor-grab"),
+				)}
 			>
 				{spotlightSlides.map((place, idx) => {
 					const isClone = places.length > 1 && idx === places.length;
+					const isInactiveSlide = isClone || idx !== safeSpotlightIndex;
 					const displayRank = isClone ? 1 : idx + 1;
 					const saved = isBookmarked(place.id);
 
 					return (
 						<article
 							key={isClone ? `${place.id}-clone` : place.id}
-							aria-hidden={isClone || undefined}
-							inert={isClone || undefined}
+							aria-roledescription="slide"
+							aria-label={`${displayRank} dari ${places.length}: ${place.name}`}
+							aria-hidden={isInactiveSlide || undefined}
+							inert={isInactiveSlide || undefined}
 							className="w-full shrink-0 snap-center"
 						>
 							<div className="grid grid-cols-1 gap-5 py-2 md:grid-cols-12 md:items-center md:gap-7">
 								<Link
 									to={`/places/${place.slug}`}
+									draggable={false}
 									className="group relative hidden overflow-hidden rounded-lg bg-muted md:col-span-5 md:block lg:col-span-4"
 								>
 									<div className="aspect-16/10 w-full overflow-hidden">
@@ -329,6 +469,7 @@ export function PopularSpotlight({
 											alt={`Sajian ${place.name} di ${place.district}`}
 											width={800}
 											height={500}
+											draggable={false}
 											fetchPriority={idx === 0 ? "high" : "auto"}
 											className="h-full w-full object-cover"
 										/>

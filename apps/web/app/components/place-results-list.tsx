@@ -19,13 +19,13 @@ function PlaceCardSkeleton({ layout }: { layout: "grid" | "list" }) {
 		return (
 			<div
 				aria-hidden="true"
-				className="flex flex-col gap-4 px-2 py-4 sm:flex-row sm:items-start"
+				className="flex flex-row items-start gap-3 px-1.5 py-3 sm:gap-4 sm:px-2 sm:py-4"
 			>
-				<div className="aspect-16/10 w-full shrink-0 animate-pulse rounded-lg bg-muted sm:w-48" />
-				<div className="flex min-w-0 flex-1 flex-col gap-2.5">
-					<div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
-					<div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-					<div className="h-4 w-full animate-pulse rounded bg-muted" />
+				<div className="aspect-16/10 w-34 shrink-0 animate-pulse rounded-lg bg-muted sm:w-48" />
+				<div className="flex min-w-0 flex-1 flex-col gap-2">
+					<div className="h-4.5 w-3/4 animate-pulse rounded bg-muted sm:h-5 sm:w-2/3" />
+					<div className="h-3.5 w-1/2 animate-pulse rounded bg-muted sm:h-4" />
+					<div className="hidden h-4 w-full animate-pulse rounded bg-muted sm:block" />
 					<div className="h-3.5 w-1/3 animate-pulse rounded bg-muted" />
 				</div>
 			</div>

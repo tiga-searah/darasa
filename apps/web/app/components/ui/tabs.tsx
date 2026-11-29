@@ -54,7 +54,10 @@ export function TabsContent({
 	return (
 		<TabsPrimitive.Content
 			data-slot="tabs-content"
-			className={cn("outline-none", className)}
+			className={cn(
+				"rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+				className,
+			)}
 			{...props}
 		/>
 	);

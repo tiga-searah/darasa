@@ -10,15 +10,24 @@ import {
 	ShieldAlert,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { DesktopSidebar } from "~/components/shell/desktop-sidebar";
 import { GlobalSearch } from "~/components/shell/global-search";
+import { KeyboardShortcutsDialog } from "~/components/shell/keyboard-shortcuts-dialog";
 import { MobileBottomNav } from "~/components/shell/mobile-bottom-nav";
 import { MobileMoreSheet } from "~/components/shell/mobile-more-sheet";
 import { ProfilePopover } from "~/components/shell/profile-popover";
+import { ScrollToTopButton } from "~/components/shell/scroll-to-top-button";
 import { ToastBanner } from "~/components/shell/toast-banner";
 import { useDarasa } from "~/context/darasa-store";
 import type { NavItem } from "~/data/nav-config";
+import {
+	getSingleKeyShortcutsEnabled,
+	hasOpenModalLayer,
+	isTextEntryElement,
+	resolveNavigationChordTarget,
+	setSingleKeyShortcutsEnabled,
+} from "~/lib/keyboard-shortcuts";
 import { subscribeColorSchemeSync } from "~/lib/theme";
 import { cn } from "~/lib/utils";
 
@@ -35,8 +44,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 		dismissToast,
 	} = useDarasa();
 	const location = useLocation();
+	const navigate = useNavigate();
 	const [collapsed, setCollapsed] = useState(false);
 	const [moreOpen, setMoreOpen] = useState(false);
+	const [shortcutsOpen, setShortcutsOpen] = useState(false);
+	const [singleKeyEnabled, setSingleKeyEnabled] = useState(true);
+	const chordActiveRef = useRef(false);
+	const chordTimerRef = useRef<number | null>(null);
 
 	const headerRef = useRef<HTMLElement>(null);
 	const mainContentRef = useRef<HTMLDivElement>(null);
@@ -74,6 +88,81 @@ export function AppShell({ children }: { children: ReactNode }) {
 	}, []);
 
 	useEffect(() => subscribeColorSchemeSync(), []);
+
+	useEffect(() => {
+		setSingleKeyEnabled(getSingleKeyShortcutsEnabled());
+	}, []);
+
+	useEffect(() => {
+		const clearChord = () => {
+			chordActiveRef.current = false;
+			if (chordTimerRef.current !== null) {
+				window.clearTimeout(chordTimerRef.current);
+				chordTimerRef.current = null;
+			}
+		};
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.isComposing) return;
+
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+				event.preventDefault();
+				clearChord();
+				window.dispatchEvent(new CustomEvent("darasa:focus-global-search"));
+				return;
+			}
+
+			if (!singleKeyEnabled) return;
+			if (event.ctrlKey || event.metaKey || event.altKey) return;
+			if (isTextEntryElement(event.target)) return;
+			if (hasOpenModalLayer() && event.key !== "?") return;
+
+			if (chordActiveRef.current) {
+				const targetRoute = resolveNavigationChordTarget(event.key);
+				clearChord();
+				if (targetRoute) {
+					event.preventDefault();
+					navigate(targetRoute);
+					return;
+				}
+			}
+
+			if (event.key === "/") {
+				event.preventDefault();
+				window.dispatchEvent(new CustomEvent("darasa:focus-global-search"));
+				return;
+			}
+
+			if (event.key === "?" || (event.shiftKey && event.key === "/")) {
+				event.preventDefault();
+				setShortcutsOpen((prev) => !prev);
+				return;
+			}
+
+			if (event.key === "[") {
+				event.preventDefault();
+				setCollapsed((prev) => !prev);
+				return;
+			}
+
+			if (event.key.toLowerCase() === "g" && !event.shiftKey) {
+				chordActiveRef.current = true;
+				if (chordTimerRef.current !== null) {
+					window.clearTimeout(chordTimerRef.current);
+				}
+				chordTimerRef.current = window.setTimeout(() => {
+					chordActiveRef.current = false;
+					chordTimerRef.current = null;
+				}, 900);
+			}
+		};
+
+		window.addEventListener("keydown", handleKeyDown);
+		return () => {
+			window.removeEventListener("keydown", handleKeyDown);
+			clearChord();
+		};
+	}, [navigate, singleKeyEnabled]);
 
 	useEffect(() => {
 		const _path = location.pathname;
@@ -177,6 +266,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			<DesktopSidebar
 				collapsed={collapsed}
 				onToggleCollapse={() => setCollapsed((prev) => !prev)}
+				onOpenShortcuts={() => setShortcutsOpen(true)}
 				items={navItems}
 			/>
 
@@ -229,7 +319,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				<main
 					id="main-content"
 					tabIndex={-1}
-					className="-mt-16 flex-1 overflow-x-clip bg-card pt-16"
+					className="-mt-16 flex-1 scroll-mt-20 overflow-x-clip bg-card pt-16 focus:outline-none"
 				>
 					<div
 						ref={mainContentRef}
@@ -252,6 +342,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 					bookmarkCount={bookmarkedPlaceIds.length}
 					adminAttentionCount={adminAttentionCount}
 				/>
+
+				<KeyboardShortcutsDialog
+					open={shortcutsOpen}
+					onOpenChange={setShortcutsOpen}
+					singleKeyEnabled={singleKeyEnabled}
+					onToggleSingleKeyEnabled={(next) => {
+						setSingleKeyEnabled(next);
+						setSingleKeyShortcutsEnabled(next);
+					}}
+				/>
+
+				<ScrollToTopButton />
 
 				<ToastBanner toast={toast} onDismiss={dismissToast} />
 			</div>

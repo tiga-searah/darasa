@@ -45,7 +45,7 @@ export function ClearableSearchInput({
 					type="button"
 					onClick={() => onChange("")}
 					aria-label={clearLabel}
-					className="absolute right-2.5 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+					className="absolute right-1.5 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 				>
 					<X className="size-4" aria-hidden="true" />
 				</button>

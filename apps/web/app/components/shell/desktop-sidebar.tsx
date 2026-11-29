@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Keyboard } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { ThemeToggle } from "~/components/theme-toggle";
@@ -21,12 +21,14 @@ import { GitHubMark } from "./github-mark";
 interface DesktopSidebarProps {
 	collapsed: boolean;
 	onToggleCollapse: () => void;
+	onOpenShortcuts: () => void;
 	items: NavItem[];
 }
 
 export function DesktopSidebar({
 	collapsed,
 	onToggleCollapse,
+	onOpenShortcuts,
 	items,
 }: DesktopSidebarProps) {
 	const location = useLocation();
@@ -273,7 +275,33 @@ export function DesktopSidebar({
 					<SidebarGroup>{renderNavItems(items)}</SidebarGroup>
 				</nav>
 
-				<SidebarGroup className="mt-auto pt-2">
+				<SidebarGroup className="mt-auto space-y-1 pt-2">
+					<button
+						type="button"
+						onClick={onOpenShortcuts}
+						aria-label="Buka panduan pintasan keyboard (?)"
+						title="Pintasan Keyboard (?)"
+						className={cn(
+							"group flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-[10px] pl-4.5 pr-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/80 hover:text-secondary-foreground",
+						)}
+					>
+						<Keyboard
+							className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-secondary-foreground"
+							aria-hidden="true"
+						/>
+						<span
+							aria-hidden={collapsed}
+							className={cn(
+								"flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 motion-reduce:transition-none",
+								collapsed ? "max-w-0 opacity-0" : "max-w-42.5 opacity-100",
+							)}
+						>
+							<span className="truncate">Pintasan</span>
+							<kbd className="inline-flex items-center justify-center rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+								?
+							</kbd>
+						</span>
+					</button>
 					<ThemeToggle collapsed={collapsed} />
 				</SidebarGroup>
 			</SidebarContent>

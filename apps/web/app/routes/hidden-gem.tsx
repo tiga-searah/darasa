@@ -198,7 +198,11 @@ export default function HiddenGemPage() {
 				</div>
 
 				<div className="flex flex-wrap items-center gap-2">
-					<span className="text-sm text-muted-foreground">
+					<span
+						aria-live="polite"
+						aria-atomic="true"
+						className="text-sm text-muted-foreground"
+					>
 						<strong className="font-semibold text-foreground tabular-nums">
 							{totalItems}
 						</strong>{" "}

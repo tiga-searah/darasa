@@ -30,7 +30,7 @@ export function ToastBanner({ toast, onDismiss }: ToastBannerProps) {
 					type="button"
 					onClick={onDismiss}
 					aria-label="Tutup notifikasi"
-					className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-background hover:text-foreground"
+					className="inline-flex size-9 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				>
 					<X className="size-4" aria-hidden="true" />
 				</button>

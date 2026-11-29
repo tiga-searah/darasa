@@ -51,7 +51,7 @@ export function LatestUpdatesSection({
 				{entries.map((entry) => (
 					<article
 						key={entry.id}
-						className="group relative flex items-start gap-3 rounded-[10px] border border-border bg-card p-3 transition-colors hover:border-input hover:bg-muted/40"
+						className="group relative flex items-start gap-3 rounded-[10px] border border-border bg-card p-3 transition-colors hover:border-input hover:bg-muted/40 has-[h3_a:focus-visible]:border-ring has-[h3_a:focus-visible]:ring-2 has-[h3_a:focus-visible]:ring-ring has-[h3_a:focus-visible]:ring-offset-2 has-[h3_a:focus-visible]:ring-offset-card"
 					>
 						<div className="w-22 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
 							<img
