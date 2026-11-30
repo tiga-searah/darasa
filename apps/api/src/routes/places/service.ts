@@ -59,7 +59,7 @@ function haversineSql(lat: number, lng: number) {
 	return sql<number>`(6371 * acos(least(1.0, greatest(-1.0, cos(radians(${lat})) * cos(radians(${schema.places.latitude})) * cos(radians(${schema.places.longitude}) - radians(${lng})) + sin(radians(${lat})) * sin(radians(${schema.places.latitude}))))))`;
 }
 
-function verifiedCondition(
+export function verifiedCondition(
 	verified: VerifiedFilter | undefined,
 ): SQL | undefined {
 	switch (verified) {
@@ -84,7 +84,7 @@ function verifiedCondition(
 	}
 }
 
-function priceTierCondition(tier: PriceTier): SQL | undefined {
+export function priceTierCondition(tier: PriceTier): SQL | undefined {
 	const bounds: Record<PriceTier, { minGt?: number; maxLte?: number }> = {
 		under_25k: { maxLte: 25000 },
 		"25k_50k": { minGt: 25000, maxLte: 50000 },
@@ -105,7 +105,7 @@ function priceTierCondition(tier: PriceTier): SQL | undefined {
 	return and(...parts);
 }
 
-function appendSharedPlaceFilters(
+export function appendSharedPlaceFilters(
 	conditions: SQL[],
 	query: {
 		q?: string;
@@ -147,7 +147,53 @@ function appendSharedPlaceFilters(
 	if (vCond) conditions.push(vCond);
 }
 
-function getPlaceSortOrder(sort: PlaceSortKey, distExpr: SQL<number | null>) {
+/** Appends shared discovery filters (text, category, district, rating, price, hidden gem, bookmarks). */
+export function appendExplorePlaceFilters(
+	conditions: SQL[],
+	query: {
+		q?: string;
+		category?: string;
+		district?: string;
+		verified?: VerifiedFilter;
+		minRating?: number;
+		priceTier?: PriceTier;
+		onlyHiddenGem?: boolean;
+		onlyBookmarked?: boolean;
+	},
+	viewer: SessionUser | null = null,
+): void {
+	appendSharedPlaceFilters(conditions, query);
+
+	if (query.minRating !== undefined) {
+		conditions.push(gte(schema.places.ratingAvg, query.minRating));
+	}
+	if (query.priceTier) {
+		const ptCond = priceTierCondition(query.priceTier);
+		if (ptCond) conditions.push(ptCond);
+	}
+	if (query.onlyHiddenGem) {
+		conditions.push(
+			gte(schema.places.ratingAvg, 4.0),
+			sql`${schema.places.reviewCount} > 0`,
+		);
+	}
+	if (query.onlyBookmarked && viewer) {
+		conditions.push(
+			inArray(
+				schema.places.id,
+				db
+					.select({ placeId: schema.bookmarks.placeId })
+					.from(schema.bookmarks)
+					.where(eq(schema.bookmarks.userId, viewer.id)),
+			),
+		);
+	}
+}
+
+export function getPlaceSortOrder(
+	sort: PlaceSortKey,
+	distExpr: SQL<number | null>,
+) {
 	switch (sort) {
 		case "newest":
 			return [desc(schema.places.createdAt), asc(schema.places.id)];
@@ -359,33 +405,7 @@ export async function listPlaces(
 	}
 
 	const conditions: SQL[] = [eq(schema.places.status, "published")];
-
-	appendSharedPlaceFilters(conditions, query);
-
-	if (query.minRating !== undefined) {
-		conditions.push(gte(schema.places.ratingAvg, query.minRating));
-	}
-	if (query.priceTier) {
-		const ptCond = priceTierCondition(query.priceTier);
-		if (ptCond) conditions.push(ptCond);
-	}
-	if (query.onlyHiddenGem) {
-		conditions.push(
-			gte(schema.places.ratingAvg, 4.0),
-			sql`${schema.places.reviewCount} > 0`,
-		);
-	}
-	if (query.onlyBookmarked && viewer) {
-		conditions.push(
-			inArray(
-				schema.places.id,
-				db
-					.select({ placeId: schema.bookmarks.placeId })
-					.from(schema.bookmarks)
-					.where(eq(schema.bookmarks.userId, viewer.id)),
-			),
-		);
-	}
+	appendExplorePlaceFilters(conditions, query, viewer);
 
 	const hasCoords = query.lat !== undefined && query.lng !== undefined;
 	const distExpr = hasCoords

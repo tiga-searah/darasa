@@ -45,6 +45,7 @@ export interface ReviewItem {
 	placeId: string;
 	userId: string;
 	authorName: string;
+	authorAvatarUrl?: string | null;
 	rating: number;
 	comment: string;
 	photoUrl?: string;

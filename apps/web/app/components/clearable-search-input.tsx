@@ -24,7 +24,7 @@ export function ClearableSearchInput({
 	const inputId = useId();
 
 	return (
-		<div className={cn("relative flex-1", className)}>
+		<div className={cn("relative min-w-0 flex-1", className)}>
 			<Label htmlFor={inputId} className="sr-only">
 				{label}
 			</Label>

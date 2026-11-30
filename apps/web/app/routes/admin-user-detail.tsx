@@ -331,17 +331,9 @@ export default function AdminUserDetailPage() {
 			</header>
 
 			<div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-				<div className="lg:col-span-7">
-					<AdminEditUserForm
-						user={user}
-						onSave={adminUpdateUser}
-						onUpdated={(updated) => setUser(updated)}
-					/>
-				</div>
-
 				<aside
 					aria-labelledby="user-account-heading"
-					className="lg:col-span-5 rounded-lg border border-border bg-card p-5 space-y-5 self-start"
+					className="lg:col-span-5 lg:col-start-8 lg:row-start-1 rounded-lg border border-border bg-card p-5 space-y-5 self-start"
 				>
 					<div className="space-y-4">
 						<div className="flex flex-wrap items-center justify-between gap-2">
@@ -426,6 +418,14 @@ export default function AdminUserDetailPage() {
 						</div>
 					</dl>
 				</aside>
+
+				<div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
+					<AdminEditUserForm
+						user={user}
+						onSave={adminUpdateUser}
+						onUpdated={(updated) => setUser(updated)}
+					/>
+				</div>
 			</div>
 
 			<section aria-labelledby="user-stats-heading" className="space-y-3">

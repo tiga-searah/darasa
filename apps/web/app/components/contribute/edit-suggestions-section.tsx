@@ -165,6 +165,7 @@ export function EditSuggestionsSection({
 												type="button"
 												variant="outline"
 												size="sm"
+												className="flex-1 sm:flex-initial"
 												disabled={isBusy}
 												onClick={() => handleDecision(item.id, "rejected")}
 											>
@@ -174,6 +175,7 @@ export function EditSuggestionsSection({
 											<Button
 												type="button"
 												size="sm"
+												className="flex-1 sm:flex-initial"
 												disabled={isBusy}
 												onClick={() => handleDecision(item.id, "approved")}
 											>

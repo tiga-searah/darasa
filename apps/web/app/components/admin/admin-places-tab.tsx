@@ -1,15 +1,16 @@
 import {
+	ArrowUpDown,
+	ChevronDown,
 	FileCheck2,
-	MapPin,
+	Funnel,
 	Pencil,
-	RotateCcw,
-	ShieldCheck,
 	Star,
 } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ActiveFilterChip } from "~/components/active-filter-chip";
 import { ClearableSearchInput } from "~/components/clearable-search-input";
+import { ExploreActiveChips } from "~/components/explore/explore-active-chips";
+import { ExploreFilterPanel } from "~/components/explore/explore-filter-panel";
 import { LegalityDocumentDialog } from "~/components/legality-document-dialog";
 import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
 import { Button } from "~/components/ui/button";
@@ -31,24 +32,71 @@ import {
 	TableRow,
 } from "~/components/ui/table";
 import { VerificationBadge } from "~/components/verification-badge";
-import type { PlaceWithMetrics } from "~/context/darasa-store";
-import { BATANG_DISTRICTS } from "~/data/batang-places";
-import { VERIFICATION_LABELS } from "~/data/explore-filters";
-import type { BatangDistrict, VerificationStatus } from "~/lib/types";
+import {
+	DEFAULT_EXPLORE_FILTERS,
+	type ExploreFilters,
+	type ExploreSortOption,
+	type PlaceWithMetrics,
+} from "~/context/darasa-store";
+import {
+	buildExplorePlaceQuery,
+	countActiveExploreFilters,
+	getExploreFilterSignature,
+	SORT_LABELS,
+} from "~/data/explore-filters";
+import { api } from "~/lib/api-client";
+import { mapApiAdminPlaceWithMetrics } from "~/lib/api-mappers";
+import type { VerificationStatus } from "~/lib/types";
 import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 
 interface AdminPlacesTabProps {
 	places: PlaceWithMetrics[];
-	onSetPlaceVerification: (placeId: string, status: VerificationStatus) => void;
+	bookmarkedCount?: number;
+	onSetPlaceVerification: (
+		placeId: string,
+		status: VerificationStatus,
+	) => Promise<boolean | void> | boolean | void;
 }
 
-const VERIFICATION_PRIORITY: Record<VerificationStatus, number> = {
-	unverified: 0,
-	community_verified: 1,
-	owner_verified: 2,
-};
+function LegalityDocumentChipButton({
+	fileName,
+	onClick,
+}: {
+	fileName: string;
+	onClick: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-primary/30 bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-hover hover:brightness-95"
+		>
+			<FileCheck2 className="size-3 shrink-0" aria-hidden="true" />
+			<span className="truncate">Surat Legalitas: {fileName}</span>
+		</button>
+	);
+}
+
+function PlaceRatingReadout({
+	averageRating,
+	reviewCount,
+}: {
+	averageRating: number;
+	reviewCount: number;
+}) {
+	return (
+		<span className="inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
+			<Star
+				className="size-3.5 fill-accent-yellow text-accent-yellow"
+				aria-hidden="true"
+			/>
+			{reviewCount > 0 ? averageRating.toFixed(1) : "Baru"}
+			<span className="font-normal text-muted-foreground">({reviewCount})</span>
+		</span>
+	);
+}
 
 function PlaceActionButtons({
 	place,
@@ -85,7 +133,7 @@ function PlaceActionButtons({
 					Verifikasi Komunitas
 				</Button>
 			) : null}
-			{place.verificationStatus !== "unverified" ? (
+			{place.verificationStatus === "community_verified" ? (
 				<Button
 					variant="outline"
 					size="sm"
@@ -100,53 +148,68 @@ function PlaceActionButtons({
 
 export function AdminPlacesTab({
 	places,
+	bookmarkedCount = 0,
 	onSetPlaceVerification,
 }: AdminPlacesTabProps) {
-	const [keyword, setKeyword] = useState("");
-	const debouncedKeyword = useDebouncedValue(keyword, 250);
-	const [districtFilter, setDistrictFilter] = useState<BatangDistrict | "all">(
-		"all",
+	const [filters, setFilters] = useState<ExploreFilters>(
+		DEFAULT_EXPLORE_FILTERS,
 	);
-	const [verificationFilter, setVerificationFilter] = useState<
-		VerificationStatus | "all"
-	>("all");
+	const [filtersOpen, setFiltersOpen] = useState(false);
 	const [previewPlace, setPreviewPlace] = useState<PlaceWithMetrics | null>(
 		null,
 	);
+	const [statusOverrides, setStatusOverrides] = useState<
+		Record<string, VerificationStatus>
+	>({});
 
-	const districtId = useId();
-	const verifyId = useId();
+	const advancedPanelId = useId();
+	const sortSelectId = useId();
+	const debouncedKeyword = useDebouncedValue(filters.keyword, 300);
 
-	const filteredPlaces = useMemo(() => {
-		const q = debouncedKeyword.trim().toLowerCase();
-		return places
-			.filter((p) => {
-				if (q) {
-					const haystack =
-						`${p.name} ${p.category} ${p.district} ${p.address}`.toLowerCase();
-					if (!haystack.includes(q)) return false;
-				}
-				if (districtFilter !== "all" && p.district !== districtFilter) {
-					return false;
-				}
-				if (
-					verificationFilter !== "all" &&
-					p.verificationStatus !== verificationFilter
-				) {
-					return false;
-				}
-				return true;
-			})
-			.sort(
-				(a, b) =>
-					(VERIFICATION_PRIORITY[a.verificationStatus] ?? 0) -
-					(VERIFICATION_PRIORITY[b.verificationStatus] ?? 0),
+	const updateFilters = useCallback((partial: Partial<ExploreFilters>) => {
+		setFilters((prev) => ({ ...prev, ...partial }));
+	}, []);
+
+	const handleReset = useCallback(() => {
+		setFilters(DEFAULT_EXPLORE_FILTERS);
+	}, []);
+
+	const filterSignature = getExploreFilterSignature(filters, debouncedKeyword);
+
+	const fetchAdminPlacesPage = useCallback(
+		async ({
+			page,
+			limit,
+			signal,
+		}: {
+			page: number;
+			limit: number;
+			signal: AbortSignal;
+		}) => {
+			const res = await api.admin.places(
+				{
+					status: "all",
+					...buildExplorePlaceQuery(filters, debouncedKeyword, { page, limit }),
+				},
+				{ signal },
 			);
-	}, [places, debouncedKeyword, districtFilter, verificationFilter]);
+			if (page === 1) {
+				setStatusOverrides({});
+			}
+			return {
+				data: res.data.map(mapApiAdminPlaceWithMetrics),
+				meta: {
+					...res.meta,
+					totalPages: res.meta.total === 0 ? 0 : res.meta.totalPages,
+				},
+			};
+		},
+		[debouncedKeyword, filters],
+	);
 
-	const filterSignature = `${debouncedKeyword.trim()}|${districtFilter}|${verificationFilter}`;
+	const emptyPlaces = useMemo<PlaceWithMetrics[]>(() => [], []);
 	const {
-		visibleItems: visiblePlaces,
+		visibleItems: fetchedPlaces,
 		visibleCount,
 		totalItems,
 		isInitialLoading,
@@ -154,149 +217,166 @@ export function AdminPlacesTab({
 		error,
 		sentinelRef,
 		retry,
-	} = useInfiniteList(filteredPlaces, {
+	} = useInfiniteList(emptyPlaces, {
 		filterKey: filterSignature,
-		batchSize: 12,
-		initialDelayMs: 0,
+		batchSize: 18,
+		fetchPage: fetchAdminPlacesPage,
 	});
 
-	const hasActiveFilters =
-		keyword.trim().length > 0 ||
-		districtFilter !== "all" ||
-		verificationFilter !== "all";
+	const livePlacesById = useMemo(
+		() => new Map(places.map((p) => [p.id, p])),
+		[places],
+	);
 
-	const handleReset = () => {
-		setKeyword("");
-		setDistrictFilter("all");
-		setVerificationFilter("all");
-	};
+	const handleSetVerification = useCallback(
+		async (placeId: string, status: VerificationStatus) => {
+			const ok = await onSetPlaceVerification(placeId, status);
+			if (ok !== false) {
+				setStatusOverrides((prev) => ({ ...prev, [placeId]: status }));
+			}
+		},
+		[onSetPlaceVerification],
+	);
+
+	const visiblePlaces = useMemo(
+		() =>
+			fetchedPlaces.map((item) => {
+				const override = statusOverrides[item.id];
+				const live = livePlacesById.get(item.id);
+				const nextStatus =
+					override ?? live?.verificationStatus ?? item.verificationStatus;
+				return nextStatus !== item.verificationStatus
+					? { ...item, verificationStatus: nextStatus }
+					: item;
+			}),
+		[fetchedPlaces, livePlacesById, statusOverrides],
+	);
+
+	const activeAdvancedCount = countActiveExploreFilters(filters);
+
+	const hasActiveFilters =
+		filters.keyword.trim().length > 0 || activeAdvancedCount > 0;
 
 	return (
 		<div className="space-y-5 pt-2">
-			<div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
-				<ClearableSearchInput
-					value={keyword}
-					onChange={setKeyword}
-					label="Cari tempat kuliner untuk moderasi"
-					placeholder="Cari nama tempat, kategori, atau kawasan..."
-				/>
+			<section
+				aria-label="Pencarian, filter, dan pengurutan tempat admin"
+				className="space-y-4 border-b border-border pb-4"
+			>
+				<div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+					<ClearableSearchInput
+						value={filters.keyword}
+						onChange={(keyword) => updateFilters({ keyword })}
+						label="Cari tempat kuliner untuk moderasi"
+						placeholder="Cari nama tempat, menu, atau kawasan..."
+					/>
 
-				<div className="grid grid-cols-1 gap-2.5 sm:flex sm:items-center">
-					<div className="sm:w-50">
-						<Label htmlFor={districtId} className="sr-only">
-							Filter kawasan
-						</Label>
-						<Select
-							value={districtFilter}
-							onValueChange={(val) =>
-								setDistrictFilter(val as BatangDistrict | "all")
+					<div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+						<Button
+							type="button"
+							variant={
+								filtersOpen || activeAdvancedCount > 0 ? "default" : "outline"
 							}
+							aria-expanded={filtersOpen}
+							aria-controls={advancedPanelId}
+							aria-label={
+								activeAdvancedCount > 0
+									? `Filter (${activeAdvancedCount} aktif)`
+									: "Filter kuliner"
+							}
+							onClick={() => setFiltersOpen((prev) => !prev)}
+							className="relative h-11 w-full gap-2 rounded-[10px] px-3.5 sm:w-auto"
 						>
-							<SelectTrigger id={districtId} className="bg-background">
-								<div className="flex min-w-0 flex-1 items-center gap-2">
-									<MapPin
-										className={cn(
-											"size-4 shrink-0",
-											districtFilter !== "all"
-												? "text-primary"
-												: "text-muted-foreground",
-										)}
-										aria-hidden="true"
-									/>
-									<SelectValue />
-								</div>
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="all">Semua Kawasan</SelectItem>
-								{BATANG_DISTRICTS.map((d) => (
-									<SelectItem key={d} value={d}>
-										{d}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
+							<Funnel className="size-4 shrink-0" aria-hidden="true" />
+							<span>Filter</span>
+							{activeAdvancedCount > 0 ? (
+								<span
+									className={cn(
+										"inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
+										filtersOpen || activeAdvancedCount > 0
+											? "bg-primary-foreground/20 text-primary-foreground"
+											: "bg-primary-soft text-primary-hover",
+									)}
+								>
+									{activeAdvancedCount}
+								</span>
+							) : null}
+							<ChevronDown
+								className={cn(
+									"size-4 shrink-0 transition-transform duration-200",
+									filtersOpen ? "rotate-180" : "",
+								)}
+								aria-hidden="true"
+							/>
+						</Button>
 
-					<div className="sm:w-55">
-						<Label htmlFor={verifyId} className="sr-only">
-							Filter status verifikasi
-						</Label>
-						<Select
-							value={verificationFilter}
-							onValueChange={(val) =>
-								setVerificationFilter(val as VerificationStatus | "all")
-							}
-						>
-							<SelectTrigger id={verifyId} className="bg-background">
-								<div className="flex min-w-0 flex-1 items-center gap-2">
-									<ShieldCheck
-										className={cn(
-											"size-4 shrink-0",
-											verificationFilter !== "all"
-												? "text-primary"
-												: "text-muted-foreground",
-										)}
-										aria-hidden="true"
-									/>
-									<SelectValue />
-								</div>
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="all">Semua Status</SelectItem>
-								<SelectItem value="owner_verified">
-									Terverifikasi Pemilik
-								</SelectItem>
-								<SelectItem value="community_verified">
-									Terverifikasi Komunitas
-								</SelectItem>
-								<SelectItem value="unverified">Belum Terverifikasi</SelectItem>
-							</SelectContent>
-						</Select>
+						<div>
+							<Label htmlFor={sortSelectId} className="sr-only">
+								Urutkan hasil tempat kuliner
+							</Label>
+							<Select
+								value={filters.sortBy}
+								onValueChange={(val) =>
+									updateFilters({ sortBy: val as ExploreSortOption })
+								}
+							>
+								<SelectTrigger
+									id={sortSelectId}
+									hideChevron
+									aria-label={`Urutkan hasil: ${SORT_LABELS[filters.sortBy]}`}
+									title={`Urutkan: ${SORT_LABELS[filters.sortBy]}`}
+									className={cn(
+										"h-11 w-full justify-center gap-2 rounded-[10px] px-3 sm:w-11 sm:p-0",
+										filters.sortBy !== "explore"
+											? "border-primary bg-primary-soft text-primary-hover"
+											: "bg-background text-foreground hover:bg-muted",
+									)}
+								>
+									<ArrowUpDown className="size-4 shrink-0" aria-hidden="true" />
+									<span className="truncate text-sm font-medium sm:sr-only">
+										<SelectValue />
+									</span>
+								</SelectTrigger>
+								<SelectContent align="end" className="min-w-50">
+									{(
+										Object.entries(SORT_LABELS) as Array<
+											[ExploreSortOption, string]
+										>
+									).map(([value, label]) => (
+										<SelectItem key={value} value={value}>
+											{label}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
 					</div>
 				</div>
-			</div>
 
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-sm text-muted-foreground">
-					<strong className="font-semibold text-foreground tabular-nums">
-						{filteredPlaces.length}
-					</strong>{" "}
-					tempat ditemukan
-				</span>
+				<ExploreFilterPanel
+					id={advancedPanelId}
+					open={filtersOpen}
+					filters={filters}
+					bookmarkedCount={bookmarkedCount}
+					hasActiveFilters={hasActiveFilters}
+					onUpdateFilters={updateFilters}
+					onDistrictChange={(district) => updateFilters({ district })}
+					onReset={handleReset}
+					onClose={() => setFiltersOpen(false)}
+				/>
+			</section>
 
-				{keyword.trim() ? (
-					<ActiveFilterChip
-						label={`“${keyword.trim()}”`}
-						ariaLabel={`Hapus kata kunci ${keyword}`}
-						onClear={() => setKeyword("")}
-					/>
-				) : null}
+			<ExploreActiveChips
+				totalResults={totalItems}
+				filters={filters}
+				hasActiveFilters={hasActiveFilters}
+				onUpdateFilters={updateFilters}
+				onClearDistrict={() => updateFilters({ district: "all" })}
+				onReset={handleReset}
+				showViewModeToggle={false}
+			/>
 
-				{districtFilter !== "all" ? (
-					<ActiveFilterChip
-						label={districtFilter}
-						ariaLabel={`Hapus filter kawasan ${districtFilter}`}
-						onClear={() => setDistrictFilter("all")}
-					/>
-				) : null}
-
-				{verificationFilter !== "all" ? (
-					<ActiveFilterChip
-						label={VERIFICATION_LABELS[verificationFilter]}
-						ariaLabel={`Hapus filter verifikasi ${VERIFICATION_LABELS[verificationFilter]}`}
-						onClear={() => setVerificationFilter("all")}
-					/>
-				) : null}
-
-				{hasActiveFilters ? (
-					<Button variant="ghost" size="sm" onClick={handleReset}>
-						<RotateCcw className="size-3.5" aria-hidden="true" />
-						Reset
-					</Button>
-				) : null}
-			</div>
-
-			{filteredPlaces.length === 0 ? (
+			{!isInitialLoading && totalItems === 0 ? (
 				<div className="border-t border-border py-14 text-center space-y-4">
 					<h2 className="text-lg font-semibold text-foreground">
 						Tidak ada tempat kuliner yang cocok dengan filter
@@ -323,14 +403,14 @@ export function AdminPlacesTab({
 							{visiblePlaces.map((p) => (
 								<li key={p.id} className="space-y-3 py-4">
 									<div className="flex items-start justify-between gap-3">
-										<div className="min-w-0 space-y-1">
+										<div className="min-w-0 flex-1 space-y-1">
 											<Link
 												to={`/places/${p.slug}`}
 												className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
 											>
 												{p.name}
 											</Link>
-											<p className="text-xs text-muted-foreground">
+											<p className="truncate text-xs text-muted-foreground">
 												{p.category} · {p.district}
 											</p>
 										</div>
@@ -338,31 +418,21 @@ export function AdminPlacesTab({
 									</div>
 
 									<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-										<span className="inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
-											<Star
-												className="size-3.5 fill-accent-yellow text-accent-yellow"
-												aria-hidden="true"
-											/>
-											{p.reviewCount > 0 ? p.averageRating.toFixed(1) : "Baru"}
-											<span className="font-normal text-muted-foreground">
-												({p.reviewCount})
-											</span>
-										</span>
+										<PlaceRatingReadout
+											averageRating={p.averageRating}
+											reviewCount={p.reviewCount}
+										/>
 										{p.legalityDocumentName ? (
-											<button
-												type="button"
+											<LegalityDocumentChipButton
+												fileName={p.legalityDocumentName}
 												onClick={() => setPreviewPlace(p)}
-												className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-hover hover:brightness-95"
-											>
-												<FileCheck2 className="size-3" aria-hidden="true" />
-												Surat Legalitas: {p.legalityDocumentName}
-											</button>
+											/>
 										) : null}
 									</div>
 
 									<PlaceActionButtons
 										place={p}
-										onSetPlaceVerification={onSetPlaceVerification}
+										onSetPlaceVerification={handleSetVerification}
 									/>
 								</li>
 							))}
@@ -399,17 +469,10 @@ export function AdminPlacesTab({
 												</p>
 												{p.legalityDocumentName ? (
 													<div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-														<button
-															type="button"
+														<LegalityDocumentChipButton
+															fileName={p.legalityDocumentName}
 															onClick={() => setPreviewPlace(p)}
-															className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-hover hover:brightness-95"
-														>
-															<FileCheck2
-																className="size-3"
-																aria-hidden="true"
-															/>
-															Surat Legalitas: {p.legalityDocumentName}
-														</button>
+														/>
 													</div>
 												) : null}
 											</TableCell>
@@ -417,18 +480,10 @@ export function AdminPlacesTab({
 												{p.district}
 											</TableCell>
 											<TableCell className="tabular-nums">
-												<span className="inline-flex items-center gap-1 font-semibold text-foreground">
-													<Star
-														className="size-3.5 fill-accent-yellow text-accent-yellow"
-														aria-hidden="true"
-													/>
-													{p.reviewCount > 0
-														? p.averageRating.toFixed(1)
-														: "Baru"}
-													<span className="font-normal text-muted-foreground">
-														({p.reviewCount})
-													</span>
-												</span>
+												<PlaceRatingReadout
+													averageRating={p.averageRating}
+													reviewCount={p.reviewCount}
+												/>
 											</TableCell>
 											<TableCell>
 												<VerificationBadge status={p.verificationStatus} />
@@ -436,7 +491,7 @@ export function AdminPlacesTab({
 											<TableCell>
 												<PlaceActionButtons
 													place={p}
-													onSetPlaceVerification={onSetPlaceVerification}
+													onSetPlaceVerification={handleSetVerification}
 													className="justify-end"
 												/>
 											</TableCell>

@@ -48,7 +48,8 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
 			query: AdminPlacesQuery,
 			response: { 200: AdminPlacesResponse },
 		},
-		async (ctx) => listAdminPlaces(storageFrom(ctx), ctx.query),
+		async (ctx) =>
+			listAdminPlaces(storageFrom(ctx), ctx.query, ctx.sessionUser),
 	)
 	.patch(
 		"/places/:id/verification",

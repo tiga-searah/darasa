@@ -200,6 +200,7 @@ export function mapApiReview(review: ApiReviewItem): ReviewItem {
 		placeId: review.placeId,
 		userId: review.user.id,
 		authorName: review.user.name,
+		authorAvatarUrl: review.user.avatarUrl ?? null,
 		rating: review.rating,
 		comment: review.body ?? "",
 		photoUrl: review.photos[0]?.url,
@@ -368,6 +369,17 @@ export function mapApiAdminPlace(place: ApiAdminPlaceItem): CulinaryPlace {
 		legalityDocumentName: place.legalityDocumentMediaId ?? undefined,
 		legalityDocumentUrl: place.legalityDocumentUrl ?? undefined,
 	};
+}
+
+export function mapApiAdminPlaceWithMetrics(
+	place: ApiAdminPlaceItem,
+): PlaceWithMetrics {
+	return buildPlaceWithMetrics(mapApiAdminPlace(place), [], {
+		ratingAvg: place.ratingAvg,
+		reviewCount: place.reviewCount,
+		exploreScore: place.exploreScore,
+		hiddenGemScore: place.hiddenGemScore,
+	});
 }
 
 const CONTRIBUTION_ACTION_MAP: Record<

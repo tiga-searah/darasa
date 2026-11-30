@@ -1,19 +1,32 @@
 import { t } from "elysia";
+import {
+	PlaceSort,
+	PlaceVerified,
+	type PlaceVerifiedType,
+	PriceTierSchema,
+} from "../places/model";
+
+export const AdminPlacesVerified = t.Union([
+	PlaceVerified,
+	t.Literal("none"),
+	t.Literal("both"),
+]);
+
+export type AdminPlacesVerifiedType = PlaceVerifiedType | "none" | "both";
 
 export const AdminPlacesQuery = t.Object({
 	status: t.Optional(
 		t.Union([t.Literal("all"), t.Literal("published"), t.Literal("archived")]),
 	),
 	q: t.Optional(t.String({ maxLength: 80 })),
-	district: t.Optional(t.String({ maxLength: 80 })),
-	verified: t.Optional(
-		t.Union([
-			t.Literal("none"),
-			t.Literal("community"),
-			t.Literal("owner"),
-			t.Literal("both"),
-		]),
-	),
+	category: t.Optional(t.String()),
+	district: t.Optional(t.String({ maxLength: 100 })),
+	minRating: t.Optional(t.Numeric({ minimum: 0, maximum: 5 })),
+	priceTier: t.Optional(PriceTierSchema),
+	onlyHiddenGem: t.Optional(t.BooleanString()),
+	onlyBookmarked: t.Optional(t.BooleanString()),
+	sort: t.Optional(PlaceSort),
+	verified: t.Optional(AdminPlacesVerified),
 	page: t.Optional(t.Integer({ minimum: 1 })),
 	limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
 });
@@ -21,8 +34,22 @@ export const AdminPlacesQuery = t.Object({
 export type AdminPlacesQueryType = {
 	status?: "all" | "published" | "archived";
 	q?: string;
+	category?: string;
 	district?: string;
-	verified?: "none" | "community" | "owner" | "both";
+	minRating?: number;
+	priceTier?: "under_25k" | "25k_50k" | "50k_100k" | "over_100k";
+	onlyHiddenGem?: boolean;
+	onlyBookmarked?: boolean;
+	sort?:
+		| "explore"
+		| "newest"
+		| "rating"
+		| "nearby"
+		| "reviews"
+		| "views"
+		| "az"
+		| "za";
+	verified?: AdminPlacesVerifiedType;
 	page?: number;
 	limit?: number;
 };

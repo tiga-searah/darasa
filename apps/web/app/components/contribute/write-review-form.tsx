@@ -234,7 +234,12 @@ export function WriteReviewForm({
 				</div>
 
 				<div className="flex justify-end pt-2">
-					<Button type="submit" size="lg" disabled={!selectedPlace}>
+					<Button
+						type="submit"
+						size="lg"
+						className="w-full sm:w-auto"
+						disabled={!selectedPlace}
+					>
 						<MessageSquarePlus className="size-4" aria-hidden="true" />
 						Terbitkan Ulasan
 					</Button>

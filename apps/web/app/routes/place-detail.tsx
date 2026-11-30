@@ -144,6 +144,29 @@ export default function PlaceDetailPage() {
 	const saved = isBookmarked(place.id);
 	const hasReviewed = place.reviews.some((r) => r.userId === currentUser.id);
 
+	const handleDeleteReview = async (reviewId: string) => {
+		try {
+			const hadReviewInStore = place.reviews.some((r) => r.id === reviewId);
+			await deleteReview(reviewId);
+			if (!hadReviewInStore) {
+				const [detailRes, reviewsRes] = await Promise.all([
+					api.places.detail(place.slug),
+					api.places.reviews(place.id, { limit: 50 }).catch(() => null),
+				]);
+				upsertPlace(
+					mapApiPlaceDetail(
+						detailRes.data,
+						reviewsRes ? reviewsRes.data.map(mapApiReview) : [],
+					),
+				);
+			}
+			setReviewsVersion((v) => v + 1);
+			setSubmitSuccess(null);
+		} catch (err) {
+			notify(getErrorMessage(err, "Gagal menghapus ulasan."), "info");
+		}
+	};
+
 	return (
 		<div className="space-y-8">
 			<div className="flex items-center justify-between gap-3">
@@ -199,7 +222,20 @@ export default function PlaceDetailPage() {
 			<Separator />
 
 			<div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-				<section className="lg:col-span-7 space-y-6">
+				<aside className="lg:col-span-5 lg:col-start-8 lg:row-start-1 space-y-4">
+					<h2 className="text-lg font-bold text-foreground">
+						Lokasi di Batang
+					</h2>
+					<BatangMapPreview
+						name={place.name}
+						district={place.district}
+						address={place.address}
+						lat={place.lat}
+						lng={place.lng}
+					/>
+				</aside>
+
+				<section className="lg:col-span-7 lg:col-start-1 lg:row-start-1 space-y-6">
 					<PlaceRatingSummary
 						place={place}
 						ratingFilter={ratingFilter}
@@ -216,48 +252,11 @@ export default function PlaceDetailPage() {
 						getReviewLikeCount={getReviewLikeCount}
 						onToggleReviewLike={toggleReviewLike}
 						currentUserId={currentUser.id}
+						currentUserAvatarUrl={currentUser.avatarUrl}
 						canDeleteAnyReview={currentUser.role === "admin"}
-						onDeleteReview={async (reviewId) => {
-							try {
-								const hadReviewInStore = place.reviews.some(
-									(r) => r.id === reviewId,
-								);
-								await deleteReview(reviewId);
-								if (!hadReviewInStore) {
-									const [detailRes, reviewsRes] = await Promise.all([
-										api.places.detail(place.slug),
-										api.places
-											.reviews(place.id, { limit: 50 })
-											.catch(() => null),
-									]);
-									upsertPlace(
-										mapApiPlaceDetail(
-											detailRes.data,
-											reviewsRes ? reviewsRes.data.map(mapApiReview) : [],
-										),
-									);
-								}
-								setReviewsVersion((v) => v + 1);
-								setSubmitSuccess(null);
-							} catch (err) {
-								notify(getErrorMessage(err, "Gagal menghapus ulasan."), "info");
-							}
-						}}
+						onDeleteReview={handleDeleteReview}
 					/>
 				</section>
-
-				<aside className="lg:col-span-5 space-y-4">
-					<h2 className="text-lg font-bold text-foreground">
-						Lokasi di Batang
-					</h2>
-					<BatangMapPreview
-						name={place.name}
-						district={place.district}
-						address={place.address}
-						lat={place.lat}
-						lng={place.lng}
-					/>
-				</aside>
 			</div>
 
 			<WriteReviewDialog

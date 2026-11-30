@@ -31,6 +31,7 @@ interface PlaceReviewListProps {
 		fallback?: { liked?: boolean; likeCount?: number },
 	) => void;
 	currentUserId?: string;
+	currentUserAvatarUrl?: string | null;
 	canDeleteAnyReview?: boolean;
 	onDeleteReview?: (reviewId: string) => void;
 }
@@ -45,6 +46,7 @@ export function PlaceReviewList({
 	getReviewLikeCount,
 	onToggleReviewLike,
 	currentUserId,
+	currentUserAvatarUrl,
 	canDeleteAnyReview = false,
 	onDeleteReview,
 }: PlaceReviewListProps) {
@@ -153,10 +155,16 @@ export function PlaceReviewList({
 						{visibleReviews.map((rev) => {
 							const liked = isReviewLiked(rev.id, rev.liked);
 							const likeCount = getReviewLikeCount(rev.id, rev.likeCount);
+							const resolvedReview =
+								currentUserId &&
+								rev.userId === currentUserId &&
+								currentUserAvatarUrl !== undefined
+									? { ...rev, authorAvatarUrl: currentUserAvatarUrl }
+									: rev;
 							return (
 								<ReviewCardItem
 									key={rev.id}
-									review={rev}
+									review={resolvedReview}
 									beforeReply={
 										<div className="flex items-center justify-between gap-3 pt-0.5">
 											<button

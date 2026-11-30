@@ -21,12 +21,17 @@ export function ReviewCardItem({
 	return (
 		<li className="py-5 space-y-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<div className="flex items-center gap-2.5">
-					<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground">
-						{review.authorName.slice(0, 1).toUpperCase()}
-					</span>
-					<div>
-						<p className="text-sm font-semibold text-foreground">
+				<div className="flex items-center gap-2.5 min-w-0">
+					<Image
+						src={review.authorAvatarUrl || "/images/avatar-profile.svg"}
+						alt=""
+						width={32}
+						height={32}
+						fallbackSrc="/images/avatar-profile.svg"
+						className="size-8 shrink-0 rounded-full border border-border bg-muted object-cover"
+					/>
+					<div className="min-w-0">
+						<p className="truncate text-sm font-semibold text-foreground">
 							{review.authorName}
 						</p>
 						<p className="text-xs text-muted-foreground">

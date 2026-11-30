@@ -5,6 +5,7 @@ import type {
 	ExploreSortOption,
 	PlaceWithMetrics,
 } from "~/context/darasa-store";
+import { toCategorySlug } from "~/lib/api-mappers";
 import type { VerificationStatus } from "~/lib/types";
 
 export const SORT_LABELS: Record<ExploreSortOption, string> = {
@@ -150,4 +151,48 @@ export function filterAndSortExplorePlaces(
 					return b.exploreScore - a.exploreScore;
 			}
 		});
+}
+
+/** Counts non-default advanced filter selections (excluding keyword and sort). */
+export function countActiveExploreFilters(filters: ExploreFilters): number {
+	return (
+		(filters.category !== "all" ? 1 : 0) +
+		(filters.district !== "all" ? 1 : 0) +
+		(filters.verification !== "all" ? 1 : 0) +
+		(filters.minRating !== "all" ? 1 : 0) +
+		(filters.priceTier !== "all" ? 1 : 0) +
+		(filters.onlyHiddenGem ? 1 : 0) +
+		(filters.onlyBookmarked ? 1 : 0)
+	);
+}
+
+/** Stable cache/pagination signature for an Explore-style filter state. */
+export function getExploreFilterSignature(
+	filters: ExploreFilters,
+	debouncedKeyword: string,
+): string {
+	return `${debouncedKeyword.trim()}|${filters.category}|${filters.district}|${filters.verification}|${filters.minRating}|${filters.priceTier}|${filters.onlyHiddenGem}|${filters.onlyBookmarked}|${filters.sortBy}`;
+}
+
+/** Serializes Explore-style filter state into API query parameters. */
+export function buildExplorePlaceQuery(
+	filters: ExploreFilters,
+	debouncedKeyword: string,
+	pagination: { page: number; limit: number },
+) {
+	return {
+		q: debouncedKeyword.trim() || undefined,
+		category:
+			filters.category !== "all" ? toCategorySlug(filters.category) : undefined,
+		district: filters.district !== "all" ? filters.district : undefined,
+		verified: filters.verification !== "all" ? filters.verification : undefined,
+		minRating:
+			filters.minRating !== "all" ? Number(filters.minRating) : undefined,
+		priceTier: filters.priceTier !== "all" ? filters.priceTier : undefined,
+		onlyHiddenGem: filters.onlyHiddenGem ? ("true" as const) : undefined,
+		onlyBookmarked: filters.onlyBookmarked ? ("true" as const) : undefined,
+		sort: filters.sortBy,
+		page: pagination.page,
+		limit: pagination.limit,
+	};
 }

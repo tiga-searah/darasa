@@ -379,4 +379,124 @@ describe("admin moderation", () => {
 		);
 		expect(loginRes.status).toBe(200);
 	});
+
+	test("GET /admin/places supports explore filters and sorting", async () => {
+		const admCookie = await adminCookie();
+		const app = freshApp({ storage: memoryStorage() });
+		const [catFood, catDrink] = await db
+			.insert(schema.categories)
+			.values([
+				{ name: "Makanan berat", slug: "makanan-berat", sortOrder: 1 },
+				{ name: "Minuman", slug: "minuman", sortOrder: 2 },
+			])
+			.returning();
+		const [pAlpha, pBeta, pGamma] = await db
+			.insert(schema.places)
+			.values([
+				{
+					slug: "alfa-soto",
+					name: "Alfa Soto",
+					categoryId: catFood.id,
+					district: "Batang Kota",
+					priceMin: 15000,
+					priceMax: 25000,
+					latitude: -6.91,
+					longitude: 109.73,
+					status: "published",
+					ratingAvg: 4.5,
+					reviewCount: 4,
+					viewsTotal: 50,
+					exploreScore: 8.5,
+					communityVerified: true,
+				},
+				{
+					slug: "beta-kopi",
+					name: "Beta Kopi",
+					categoryId: catDrink.id,
+					district: "Bandar",
+					priceMin: 30000,
+					priceMax: 45000,
+					latitude: -6.92,
+					longitude: 109.74,
+					status: "published",
+					ratingAvg: 3.2,
+					reviewCount: 2,
+					viewsTotal: 120,
+					exploreScore: 6.0,
+					ownerVerified: true,
+					communityVerified: true,
+				},
+				{
+					slug: "gamma-warung",
+					name: "Gamma Warung",
+					categoryId: catFood.id,
+					district: "Batang Kota",
+					priceMin: 10000,
+					priceMax: 20000,
+					latitude: -6.93,
+					longitude: 109.75,
+					status: "published",
+					ratingAvg: 4.8,
+					reviewCount: 10,
+					viewsTotal: 20,
+					exploreScore: 9.2,
+				},
+			])
+			.returning();
+
+		const catRes = await app.handle(
+			new Request(
+				"http://test/api/admin/places?status=all&category=makanan-berat&minRating=4.5&priceTier=under_25k&onlyHiddenGem=true&sort=rating",
+				{ headers: { cookie: admCookie } },
+			),
+		);
+		expect(catRes.status).toBe(200);
+		const catBody = await json(catRes);
+		expect(catBody.data.map((p: { id: string }) => p.id)).toEqual([
+			pGamma.id,
+			pAlpha.id,
+		]);
+
+		const verifiedRes = await app.handle(
+			new Request(
+				"http://test/api/admin/places?status=all&verified=owner_verified",
+				{ headers: { cookie: admCookie } },
+			),
+		);
+		expect(verifiedRes.status).toBe(200);
+		expect(
+			(await json(verifiedRes)).data.map((p: { id: string }) => p.id),
+		).toEqual([pBeta.id]);
+
+		const unverifiedRes = await app.handle(
+			new Request(
+				"http://test/api/admin/places?status=all&verified=unverified",
+				{ headers: { cookie: admCookie } },
+			),
+		);
+		expect(unverifiedRes.status).toBe(200);
+		expect(
+			(await json(unverifiedRes)).data.map((p: { id: string }) => p.id),
+		).toEqual([pGamma.id]);
+
+		const sortZaRes = await app.handle(
+			new Request("http://test/api/admin/places?status=all&sort=za", {
+				headers: { cookie: admCookie },
+			}),
+		);
+		expect(sortZaRes.status).toBe(200);
+		expect(
+			(await json(sortZaRes)).data.map((p: { id: string }) => p.id),
+		).toEqual([pGamma.id, pAlpha.id, pBeta.id]);
+
+		const sortExploreRes = await app.handle(
+			new Request("http://test/api/admin/places?status=all&sort=explore", {
+				headers: { cookie: admCookie },
+			}),
+		);
+		expect(sortExploreRes.status).toBe(200);
+		expect(
+			(await json(sortExploreRes)).data.map((p: { id: string }) => p.id),
+		).toEqual([pGamma.id, pAlpha.id, pBeta.id]);
+	});
 });

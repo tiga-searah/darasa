@@ -395,8 +395,12 @@ export default function SettingsPage() {
 							</div>
 						</div>
 
-						<div className="flex flex-wrap items-center gap-3 pt-1">
-							<Button type="submit" disabled={isSavingProfile}>
+						<div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+							<Button
+								type="submit"
+								className="w-full sm:w-auto"
+								disabled={isSavingProfile}
+							>
 								<Save className="size-4" aria-hidden="true" />
 								{isSavingProfile ? "Menyimpan..." : "Simpan Profil"}
 							</Button>
@@ -404,6 +408,7 @@ export default function SettingsPage() {
 								<Button
 									type="button"
 									variant="ghost"
+									className="w-full sm:w-auto"
 									onClick={handleResetProfile}
 									disabled={isSavingProfile}
 								>
@@ -525,6 +530,7 @@ export default function SettingsPage() {
 							<Button
 								type="submit"
 								variant="secondary"
+								className="w-full sm:w-auto"
 								disabled={isSavingPassword}
 							>
 								<KeyRound className="size-4" aria-hidden="true" />

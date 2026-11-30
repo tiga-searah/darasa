@@ -169,11 +169,11 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 						{visibleClaims.map((claim) => (
 							<li key={claim.id} className="py-5 space-y-3.5">
 								<div className="flex flex-wrap items-start justify-between gap-3">
-									<div className="space-y-1">
+									<div className="min-w-0 flex-1 space-y-1">
 										<h2 className="text-lg font-semibold text-foreground">
 											{claim.placeName}
 										</h2>
-										<p className="text-xs text-muted-foreground">
+										<p className="break-words text-xs text-muted-foreground">
 											Pengaju:{" "}
 											<strong className="text-foreground">
 												{claim.claimantName}
@@ -188,12 +188,17 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 								</div>
 
 								<div className="space-y-2 border-l-2 border-border pl-3.5 py-0.5 text-sm text-foreground">
-									<p>Bukti: {claim.evidenceSummary}</p>
+									<p className="break-words">Bukti: {claim.evidenceSummary}</p>
 									{claim.evidenceFileName ? (
 										<div className="flex flex-wrap items-center gap-2 text-xs">
-											<span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft px-2.5 py-1 font-medium text-primary-hover">
-												<FileCheck2 className="size-3.5" aria-hidden="true" />
-												Surat Legalitas: {claim.evidenceFileName}
+											<span className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft px-2.5 py-1 font-medium text-primary-hover">
+												<FileCheck2
+													className="size-3.5 shrink-0"
+													aria-hidden="true"
+												/>
+												<span className="truncate">
+													Surat Legalitas: {claim.evidenceFileName}
+												</span>
 											</span>
 											<Button
 												type="button"
@@ -231,6 +236,7 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 										/>
 										<div className="flex gap-2">
 											<Button
+												className="flex-1 sm:flex-initial"
 												onClick={() =>
 													onReviewClaim(
 														claim.id,
@@ -244,6 +250,7 @@ export function AdminClaimsTab({ claims, onReviewClaim }: AdminClaimsTabProps) {
 											</Button>
 											<Button
 												variant="destructive"
+												className="flex-1 sm:flex-initial"
 												onClick={() =>
 													onReviewClaim(
 														claim.id,

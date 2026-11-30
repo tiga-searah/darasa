@@ -119,11 +119,13 @@ export function PlacePicker({
 						{onRequestAddNewPlace ? (
 							<Button
 								type="button"
-								className="min-h-11"
+								className="min-h-11 max-w-full"
 								onClick={() => onRequestAddNewPlace(query.trim())}
 							>
-								<MapPinPlus className="size-4" aria-hidden="true" />
-								Tambahkan "{query.trim()}"
+								<MapPinPlus className="size-4 shrink-0" aria-hidden="true" />
+								<span className="truncate">
+									Tambahkan &ldquo;{query.trim()}&rdquo;
+								</span>
 							</Button>
 						) : null}
 					</div>

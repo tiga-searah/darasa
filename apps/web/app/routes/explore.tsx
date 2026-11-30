@@ -25,9 +25,14 @@ import {
 import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { type ExploreSortOption, useDarasa } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
-import { SORT_LABELS } from "~/data/explore-filters";
+import {
+	buildExplorePlaceQuery,
+	countActiveExploreFilters,
+	getExploreFilterSignature,
+	SORT_LABELS,
+} from "~/data/explore-filters";
 import { api } from "~/lib/api-client";
-import { mapApiPlaceListItem, toCategorySlug } from "~/lib/api-mappers";
+import { mapApiPlaceListItem } from "~/lib/api-mappers";
 import type { BatangDistrict } from "~/lib/types";
 import { useDebouncedValue } from "~/lib/use-debounced-value";
 import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
@@ -60,7 +65,10 @@ export default function ExplorePage() {
 	const sortSelectId = useId();
 	const debouncedKeyword = useDebouncedValue(exploreFilters.keyword, 300);
 
-	const filterSignature = `${debouncedKeyword.trim()}|${exploreFilters.category}|${exploreFilters.district}|${exploreFilters.verification}|${exploreFilters.minRating}|${exploreFilters.priceTier}|${exploreFilters.onlyHiddenGem}|${exploreFilters.onlyBookmarked}|${exploreFilters.sortBy}`;
+	const filterSignature = getExploreFilterSignature(
+		exploreFilters,
+		debouncedKeyword,
+	);
 
 	const fetchExplorePage = useCallback(
 		async ({
@@ -73,34 +81,10 @@ export default function ExplorePage() {
 			signal: AbortSignal;
 		}) => {
 			const res = await api.places.list(
-				{
-					q: debouncedKeyword.trim() || undefined,
-					category:
-						exploreFilters.category !== "all"
-							? toCategorySlug(exploreFilters.category)
-							: undefined,
-					district:
-						exploreFilters.district !== "all"
-							? exploreFilters.district
-							: undefined,
-					verified:
-						exploreFilters.verification !== "all"
-							? exploreFilters.verification
-							: undefined,
-					minRating:
-						exploreFilters.minRating !== "all"
-							? Number(exploreFilters.minRating)
-							: undefined,
-					priceTier:
-						exploreFilters.priceTier !== "all"
-							? exploreFilters.priceTier
-							: undefined,
-					onlyHiddenGem: exploreFilters.onlyHiddenGem ? "true" : undefined,
-					onlyBookmarked: exploreFilters.onlyBookmarked ? "true" : undefined,
-					sort: exploreFilters.sortBy,
+				buildExplorePlaceQuery(exploreFilters, debouncedKeyword, {
 					page,
 					limit,
-				},
+				}),
 				{ signal },
 			);
 			const data = res.data.map((item) => mapApiPlaceListItem(item));
@@ -112,17 +96,7 @@ export default function ExplorePage() {
 				},
 			};
 		},
-		[
-			debouncedKeyword,
-			exploreFilters.category,
-			exploreFilters.district,
-			exploreFilters.verification,
-			exploreFilters.minRating,
-			exploreFilters.priceTier,
-			exploreFilters.onlyHiddenGem,
-			exploreFilters.onlyBookmarked,
-			exploreFilters.sortBy,
-		],
+		[debouncedKeyword, exploreFilters],
 	);
 
 	const emptyPlaces = useMemo(() => [], []);
@@ -158,14 +132,7 @@ export default function ExplorePage() {
 		`${filterSignature}|${exploreFilters.viewMode}`,
 	);
 
-	const activeAdvancedCount =
-		(exploreFilters.category !== "all" ? 1 : 0) +
-		(exploreFilters.district !== "all" ? 1 : 0) +
-		(exploreFilters.verification !== "all" ? 1 : 0) +
-		(exploreFilters.minRating !== "all" ? 1 : 0) +
-		(exploreFilters.priceTier !== "all" ? 1 : 0) +
-		(exploreFilters.onlyHiddenGem ? 1 : 0) +
-		(exploreFilters.onlyBookmarked ? 1 : 0);
+	const activeAdvancedCount = countActiveExploreFilters(exploreFilters);
 
 	const hasActiveFilters =
 		exploreFilters.keyword.trim().length > 0 || activeAdvancedCount > 0;

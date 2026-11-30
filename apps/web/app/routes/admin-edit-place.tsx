@@ -404,7 +404,7 @@ export default function AdminEditPlacePage() {
 						</p>
 					</div>
 
-					<Button asChild variant="outline">
+					<Button asChild variant="outline" className="w-full sm:w-auto">
 						<Link to={`/places/${place.slug}`}>
 							<ExternalLink className="size-4" aria-hidden="true" />
 							Lihat Halaman Tempat
@@ -416,9 +416,9 @@ export default function AdminEditPlacePage() {
 			<form
 				onSubmit={handleSubmit}
 				noValidate
-				className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
+				className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-8"
 			>
-				<div className="lg:col-span-7 space-y-8">
+				<div className="lg:col-span-7 lg:col-start-1 lg:row-start-1 space-y-8">
 					<section
 						aria-labelledby="admin-edit-place-form-heading"
 						className="space-y-5"
@@ -650,7 +650,7 @@ export default function AdminEditPlacePage() {
 												disabled={photoBusyId === item.id}
 												onClick={() => handleRemovePhoto(item.id)}
 												aria-label={`Hapus foto ${idx + 1}`}
-												className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-full border border-border bg-card/95 text-red-text shadow-xs hover:bg-red-soft disabled:opacity-50"
+												className="absolute right-1.5 top-1.5 inline-flex size-8 items-center justify-center rounded-full border border-border bg-card/95 text-red-text shadow-xs hover:bg-red-soft disabled:opacity-50"
 											>
 												<Trash2 className="size-3.5" aria-hidden="true" />
 											</button>
@@ -663,46 +663,10 @@ export default function AdminEditPlacePage() {
 								</p>
 							)}
 						</div>
-
-						{noticeMsg ? (
-							<div
-								role="status"
-								className="flex items-start gap-2.5 rounded-md border border-primary/30 bg-primary-soft px-3.5 py-3 text-xs font-semibold text-primary-hover"
-							>
-								<CheckCircle2
-									className="mt-0.5 size-4 shrink-0"
-									aria-hidden="true"
-								/>
-								<span>{noticeMsg}</span>
-							</div>
-						) : null}
-
-						{errorMsg ? (
-							<div
-								role="alert"
-								className="flex items-start gap-2.5 rounded-md border border-secondary-red/40 bg-red-soft px-3.5 py-3 text-xs font-medium text-red-text"
-							>
-								<AlertCircle
-									className="mt-0.5 size-4 shrink-0"
-									aria-hidden="true"
-								/>
-								<span>{errorMsg}</span>
-							</div>
-						) : null}
-
-						<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-							<Button asChild variant="ghost">
-								<Link to="/admin?tab=places">Batal</Link>
-							</Button>
-							<Button type="submit" size="lg" disabled={isSaving}>
-								<Save className="size-4" aria-hidden="true" />
-								{isSaving ? "Menyimpan..." : "Simpan Perubahan"}
-							</Button>
-						</div>
 					</section>
 				</div>
 
-				<div className="lg:col-span-5 space-y-8">
+				<div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 space-y-8">
 					<AddPlaceLocationSection
 						draft={{ district, lat, lng }}
 						errors={locationErrors}
@@ -735,6 +699,49 @@ export default function AdminEditPlacePage() {
 							status,
 						}}
 					/>
+				</div>
+
+				<div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:self-start space-y-4">
+					{noticeMsg ? (
+						<div
+							role="status"
+							className="flex items-start gap-2.5 rounded-md border border-primary/30 bg-primary-soft px-3.5 py-3 text-xs font-semibold text-primary-hover"
+						>
+							<CheckCircle2
+								className="mt-0.5 size-4 shrink-0"
+								aria-hidden="true"
+							/>
+							<span>{noticeMsg}</span>
+						</div>
+					) : null}
+
+					{errorMsg ? (
+						<div
+							role="alert"
+							className="flex items-start gap-2.5 rounded-md border border-secondary-red/40 bg-red-soft px-3.5 py-3 text-xs font-medium text-red-text"
+						>
+							<AlertCircle
+								className="mt-0.5 size-4 shrink-0"
+								aria-hidden="true"
+							/>
+							<span>{errorMsg}</span>
+						</div>
+					) : null}
+
+					<div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+						<Button asChild variant="ghost" className="w-full sm:w-auto">
+							<Link to="/admin?tab=places">Batal</Link>
+						</Button>
+						<Button
+							type="submit"
+							size="lg"
+							className="w-full sm:w-auto"
+							disabled={isSaving}
+						>
+							<Save className="size-4" aria-hidden="true" />
+							{isSaving ? "Menyimpan..." : "Simpan Perubahan"}
+						</Button>
+					</div>
 				</div>
 			</form>
 		</div>

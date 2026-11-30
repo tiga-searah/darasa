@@ -104,6 +104,39 @@ const INITIAL_STORE_STATE: StoreState = {
 	contributions: [],
 };
 
+function applyUpdatedAccountState(
+	prev: StoreState,
+	updatedApiUser: ApiUser,
+): StoreState {
+	const updatedAccount = mapApiUserToAccount(
+		updatedApiUser,
+		prev.currentUser.claimedPlaceId,
+	);
+	return {
+		...prev,
+		currentUser: updatedAccount,
+		accounts: prev.accounts.map((acc) =>
+			acc.id === updatedAccount.id ? updatedAccount : acc,
+		),
+		places: prev.places.map((p) =>
+			p.reviews.some((r) => r.userId === updatedAccount.id)
+				? {
+						...p,
+						reviews: p.reviews.map((r) =>
+							r.userId === updatedAccount.id
+								? {
+										...r,
+										authorName: updatedAccount.name,
+										authorAvatarUrl: updatedAccount.avatarUrl ?? null,
+									}
+								: r,
+						),
+					}
+				: p,
+		),
+	};
+}
+
 function toggleIdInList(list: string[], id: string): string[] {
 	return list.includes(id) ? list.filter((item) => item !== id) : [id, ...list];
 }
@@ -698,19 +731,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					throw err;
 				}
 
-				setState((prev) => {
-					const updatedAccount = mapApiUserToAccount(
-						updatedApiUser,
-						prev.currentUser.claimedPlaceId,
-					);
-					return {
-						...prev,
-						currentUser: updatedAccount,
-						accounts: prev.accounts.map((acc) =>
-							acc.id === updatedAccount.id ? updatedAccount : acc,
-						),
-					};
-				});
+				setState((prev) => applyUpdatedAccountState(prev, updatedApiUser));
 
 				notify("Profil akun berhasil diperbarui.", "success");
 			},
@@ -761,19 +782,7 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 					throw err;
 				}
 
-				setState((prev) => {
-					const updatedAccount = mapApiUserToAccount(
-						updatedApiUser,
-						prev.currentUser.claimedPlaceId,
-					);
-					return {
-						...prev,
-						currentUser: updatedAccount,
-						accounts: prev.accounts.map((acc) =>
-							acc.id === updatedAccount.id ? updatedAccount : acc,
-						),
-					};
-				});
+				setState((prev) => applyUpdatedAccountState(prev, updatedApiUser));
 
 				notify("Kata sandi akun berhasil diperbarui.", "success");
 			},

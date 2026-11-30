@@ -235,6 +235,7 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 			placeId: "p-1",
 			userId: "u-2",
 			authorName: "Budi",
+			authorAvatarUrl: null,
 			rating: 5,
 			comment: "Mantap!",
 			photoUrl: "https://cdn.example/rev.jpg",
@@ -248,6 +249,29 @@ describe("mapApiPlaceListItem & mapApiPlaceDetail", () => {
 			likeCount: 7,
 			liked: true,
 		});
+
+		const reviewWithAvatar = mapApiReview({
+			id: "rev-2",
+			placeId: "p-1",
+			rating: 4,
+			body: "Enak!",
+			createdAt: new Date("2026-11-10T08:00:00Z"),
+			updatedAt: new Date("2026-11-10T08:00:00Z"),
+			user: {
+				id: "u-3",
+				name: "Ani",
+				avatarUrl: "https://cdn.example/ani.jpg",
+			},
+			photos: [],
+			ownerReply: null,
+			mine: true,
+			likeCount: 0,
+			liked: false,
+		});
+		assert.equal(
+			reviewWithAvatar.authorAvatarUrl,
+			"https://cdn.example/ani.jpg",
+		);
 
 		const mapped = mapApiPlaceDetail(detail, [review]);
 		assert.deepEqual(mapped.photos, [

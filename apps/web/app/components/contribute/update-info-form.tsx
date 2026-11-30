@@ -851,9 +851,14 @@ export function UpdateInfoForm({
 					) : null}
 				</div>
 
-				<div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+				<div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
 					{hasAnyChange ? (
-						<Button type="button" variant="outline" onClick={handleReset}>
+						<Button
+							type="button"
+							variant="outline"
+							className="w-full sm:w-auto"
+							onClick={handleReset}
+						>
 							<RotateCcw className="size-4" aria-hidden="true" />
 							Reset
 						</Button>
@@ -861,6 +866,7 @@ export function UpdateInfoForm({
 					<Button
 						type="submit"
 						size="lg"
+						className="w-full sm:w-auto"
 						disabled={
 							!selectedPlace ||
 							isSubmitting ||

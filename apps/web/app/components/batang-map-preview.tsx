@@ -41,7 +41,12 @@ export function BatangMapPreview({
 						Koordinat: {lat.toFixed(6)}, {lng.toFixed(6)}
 					</p>
 				</div>
-				<Button asChild variant="secondary" size="sm">
+				<Button
+					asChild
+					variant="secondary"
+					size="sm"
+					className="w-full sm:w-auto"
+				>
 					<a href={mapsUrl} target="_blank" rel="noopener noreferrer">
 						Buka di Google Maps
 						<ExternalLink className="size-3.5" aria-hidden="true" />

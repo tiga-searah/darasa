@@ -1,10 +1,21 @@
-import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	ilike,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { db } from "../../database";
 import { schema } from "../../database/schema";
 import type { OpeningHours } from "../../database/schema/places";
 import type { Storage } from "../../lib/ports";
 import { parsePriceBounds } from "../../lib/price";
 import { recomputePlaceStats } from "../../lib/ranking";
+import type { SessionUser } from "../../lib/session";
 import { awardXp } from "../../lib/xp";
 import {
 	ApiError,
@@ -15,6 +26,10 @@ import {
 	paginationMeta,
 } from "../../utils";
 import { resolveMediaUrlMap } from "../media/service";
+import {
+	appendExplorePlaceFilters,
+	getPlaceSortOrder,
+} from "../places/service";
 import type {
 	AdminPlacesQueryType,
 	AdminSuggestionsQueryType,
@@ -28,6 +43,7 @@ import type {
 export async function listAdminPlaces(
 	storage: Storage | undefined,
 	query: AdminPlacesQueryType,
+	viewer: SessionUser | null = null,
 ) {
 	const page = query.page ?? 1;
 	const limit = query.limit ?? 20;
@@ -38,48 +54,43 @@ export async function listAdminPlaces(
 	if (status !== "all") {
 		conditions.push(eq(schema.places.status, status));
 	}
-	if (query.q?.trim()) {
-		const q = `%${query.q.trim()}%`;
-		conditions.push(
-			or(
-				ilike(schema.places.name, q),
-				ilike(schema.places.address, q),
-				ilike(schema.places.district, q),
-			)!,
+	if (query.verified === "both" || query.verified === "none") {
+		const expected = query.verified === "both";
+		const verifiedPair = and(
+			eq(schema.places.communityVerified, expected),
+			eq(schema.places.ownerVerified, expected),
 		);
+		if (verifiedPair) conditions.push(verifiedPair);
 	}
-	if (query.district?.trim()) {
-		const normalizedDistrict = query.district.trim();
-		if (normalizedDistrict.toLowerCase() === "kandeman") {
-			const kandemanCond = or(
-				ilike(schema.places.district, "Kandeman"),
-				ilike(schema.places.district, "Sigandu & Klidang"),
-			);
-			if (kandemanCond) conditions.push(kandemanCond);
-		} else {
-			conditions.push(eq(schema.places.district, normalizedDistrict));
-		}
-	}
-	if (query.verified === "community") {
-		conditions.push(eq(schema.places.communityVerified, true));
-	} else if (query.verified === "owner") {
-		conditions.push(eq(schema.places.ownerVerified, true));
-	} else if (query.verified === "both") {
-		conditions.push(
-			and(
-				eq(schema.places.communityVerified, true),
-				eq(schema.places.ownerVerified, true),
-			)!,
-		);
-	} else if (query.verified === "none") {
-		conditions.push(
-			and(
-				eq(schema.places.communityVerified, false),
-				eq(schema.places.ownerVerified, false),
-			)!,
-		);
-	}
+
+	appendExplorePlaceFilters(
+		conditions,
+		{
+			q: query.q,
+			category: query.category,
+			district: query.district,
+			verified:
+				query.verified && query.verified !== "both" && query.verified !== "none"
+					? query.verified
+					: undefined,
+			minRating: query.minRating,
+			priceTier: query.priceTier,
+			onlyHiddenGem: query.onlyHiddenGem,
+			onlyBookmarked: query.onlyBookmarked,
+		},
+		viewer,
+	);
+
 	const where = conditions.length > 0 ? and(...conditions) : undefined;
+	const secondarySort =
+		query.sort && query.sort !== "nearby"
+			? getPlaceSortOrder(query.sort, sql<number | null>`NULL`)
+			: [desc(schema.places.createdAt)];
+	const orderBy = [
+		asc(schema.places.ownerVerified),
+		asc(schema.places.communityVerified),
+		...secondarySort,
+	];
 
 	const [rows, totalRows] = await Promise.all([
 		db
@@ -128,14 +139,17 @@ export async function listAdminPlaces(
 			)
 			.leftJoin(schema.users, eq(schema.places.createdById, schema.users.id))
 			.where(where)
-			.orderBy(
-				asc(schema.places.ownerVerified),
-				asc(schema.places.communityVerified),
-				desc(schema.places.createdAt),
-			)
+			.orderBy(...orderBy)
 			.limit(limit)
 			.offset(offset),
-		db.select({ total: count() }).from(schema.places).where(where),
+		db
+			.select({ total: count() })
+			.from(schema.places)
+			.innerJoin(
+				schema.categories,
+				eq(schema.places.categoryId, schema.categories.id),
+			)
+			.where(where),
 	]);
 
 	const docUrlMap = await resolveMediaUrlMap(

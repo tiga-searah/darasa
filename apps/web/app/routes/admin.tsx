@@ -27,6 +27,7 @@ export default function AdminVerificationPage() {
 		currentUser,
 		claims,
 		places,
+		bookmarkedPlaceIds,
 		adminSummary,
 		editSuggestions,
 		reviewClaim,
@@ -194,18 +195,24 @@ export default function AdminVerificationPage() {
 					handleTabChange(val as "claims" | "places" | "suggestions")
 				}
 			>
-				<TabsList aria-label="Kategori peninjauan admin">
-					<TabsTrigger value="claims">
-						<ShieldCheck className="size-4" aria-hidden="true" />
-						Klaim Profil Usaha ({pendingClaims} menunggu)
+				<TabsList
+					aria-label="Kategori peninjauan admin"
+					className="w-full justify-start"
+				>
+					<TabsTrigger value="claims" className="flex-1 sm:flex-initial">
+						<ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+						<span>Klaim Profil Usaha ({pendingClaims} menunggu)</span>
 					</TabsTrigger>
-					<TabsTrigger value="places">
-						<BadgeCheck className="size-4" aria-hidden="true" />
-						Verifikasi &amp; Edit Tempat ({places.length})
+					<TabsTrigger value="places" className="flex-1 sm:flex-initial">
+						<BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
+						<span>
+							Verifikasi &amp; Edit Tempat ({unverifiedPlaces} belum
+							terverifikasi)
+						</span>
 					</TabsTrigger>
-					<TabsTrigger value="suggestions">
-						<GitPullRequest className="size-4" aria-hidden="true" />
-						Usulan Edit ({pendingSuggestions} menunggu)
+					<TabsTrigger value="suggestions" className="flex-1 sm:flex-initial">
+						<GitPullRequest className="size-4 shrink-0" aria-hidden="true" />
+						<span>Usulan Edit ({pendingSuggestions} menunggu)</span>
 					</TabsTrigger>
 				</TabsList>
 
@@ -229,15 +236,18 @@ export default function AdminVerificationPage() {
 				<TabsContent value="places">
 					<AdminPlacesTab
 						places={places}
+						bookmarkedCount={bookmarkedPlaceIds.length}
 						onSetPlaceVerification={async (placeId, status) => {
 							try {
 								await setPlaceVerification(placeId, status);
 								void refreshAdminSummary();
+								return true;
 							} catch (err) {
 								notify(
 									getErrorMessage(err, "Gagal memperbarui verifikasi tempat."),
 									"info",
 								);
+								return false;
 							}
 						}}
 					/>

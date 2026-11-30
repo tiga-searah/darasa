@@ -216,9 +216,9 @@ export function AddPlaceForm({
 		<form
 			onSubmit={handleSubmit}
 			noValidate
-			className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
+			className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-8"
 		>
-			<div className="lg:col-span-7 space-y-8">
+			<div className="lg:col-span-7 lg:col-start-1 lg:row-start-1 space-y-8">
 				<section className="space-y-5">
 					<div className="space-y-0.5">
 						<h2 className="text-base font-bold text-foreground">
@@ -515,35 +515,10 @@ export function AddPlaceForm({
 							})
 						}
 					/>
-
-					{hasErrors ? (
-						<p role="alert" className="text-xs font-medium text-red-text">
-							Periksa kembali data wajib bertanda bintang (*) yang belum valid.
-						</p>
-					) : null}
-					{submitError ? (
-						<p role="alert" className="text-xs font-medium text-red-text">
-							{submitError}
-						</p>
-					) : null}
-
-					<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-						<Button asChild variant="ghost">
-							<Link to="/contribute">Batal</Link>
-						</Button>
-						<Button
-							type="submit"
-							size="lg"
-							disabled={isSubmitting || isCompressingPhoto}
-						>
-							<MapPinPlus className="size-4" aria-hidden="true" />
-							{isSubmitting ? "Mengirim..." : "Kirim"}
-						</Button>
-					</div>
 				</section>
 			</div>
 
-			<div className="lg:col-span-5 space-y-8">
+			<div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 space-y-8">
 				<AddPlaceLocationSection
 					draft={draft}
 					errors={errors}
@@ -555,6 +530,34 @@ export function AddPlaceForm({
 				/>
 
 				<AddPlaceLivePreview draft={draft} />
+			</div>
+
+			<div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:self-start space-y-4">
+				{hasErrors ? (
+					<p role="alert" className="text-xs font-medium text-red-text">
+						Periksa kembali data wajib bertanda bintang (*) yang belum valid.
+					</p>
+				) : null}
+				{submitError ? (
+					<p role="alert" className="text-xs font-medium text-red-text">
+						{submitError}
+					</p>
+				) : null}
+
+				<div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+					<Button asChild variant="ghost" className="w-full sm:w-auto">
+						<Link to="/contribute">Batal</Link>
+					</Button>
+					<Button
+						type="submit"
+						size="lg"
+						className="w-full sm:w-auto"
+						disabled={isSubmitting || isCompressingPhoto}
+					>
+						<MapPinPlus className="size-4" aria-hidden="true" />
+						{isSubmitting ? "Mengirim..." : "Kirim"}
+					</Button>
+				</div>
 			</div>
 		</form>
 	);

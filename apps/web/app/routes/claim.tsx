@@ -352,7 +352,12 @@ export default function ClaimBusinessPage() {
 					onError={setFileError}
 				/>
 
-				<Button type="submit" size="lg" disabled={isSubmitting}>
+				<Button
+					type="submit"
+					size="lg"
+					className="w-full sm:w-auto"
+					disabled={isSubmitting}
+				>
 					<Award className="size-4" aria-hidden="true" />
 					{isSubmitting ? "Mengirim..." : "Ajukan Klaim Profil Usaha"}
 				</Button>
@@ -431,7 +436,7 @@ export default function ClaimBusinessPage() {
 												WA {claim.whatsappNumber}
 											</p>
 											{claim.evidenceFileName ? (
-												<p className="text-xs text-muted-foreground">
+												<p className="text-xs text-muted-foreground break-all">
 													Surat legalitas:{" "}
 													<span className="font-medium text-foreground">
 														{claim.evidenceFileName}

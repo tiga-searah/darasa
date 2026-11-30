@@ -12,7 +12,8 @@ interface ExploreActiveChipsProps {
 	onUpdateFilters: (partial: Partial<ExploreFilters>) => void;
 	onClearDistrict: () => void;
 	onReset: () => void;
-	onViewModeChange: (mode: ExploreViewMode) => void;
+	onViewModeChange?: (mode: ExploreViewMode) => void;
+	showViewModeToggle?: boolean;
 }
 
 interface FilterChipItem {
@@ -31,6 +32,7 @@ export function ExploreActiveChips({
 	onClearDistrict,
 	onReset,
 	onViewModeChange,
+	showViewModeToggle = true,
 }: ExploreActiveChipsProps) {
 	const chips: FilterChipItem[] = [];
 
@@ -133,9 +135,14 @@ export function ExploreActiveChips({
 				) : null}
 			</div>
 
-			<div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex">
-				<ViewModeToggle value={filters.viewMode} onChange={onViewModeChange} />
-			</div>
+			{showViewModeToggle && onViewModeChange ? (
+				<div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex">
+					<ViewModeToggle
+						value={filters.viewMode}
+						onChange={onViewModeChange}
+					/>
+				</div>
+			) : null}
 		</div>
 	);
 }

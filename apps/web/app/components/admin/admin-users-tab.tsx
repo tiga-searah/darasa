@@ -148,7 +148,7 @@ export function AdminUsersTab({ currentAdminId }: AdminUsersTabProps) {
 	return (
 		<section className="space-y-5 pt-2" aria-label="Kelola pengguna Darasa">
 			<div className="flex flex-col gap-3 border-b border-border pb-4">
-				<div className="flex flex-wrap items-center gap-3">
+				<div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
 					<ClearableSearchInput
 						value={keyword}
 						onChange={setKeyword}
@@ -159,6 +159,7 @@ export function AdminUsersTab({ currentAdminId }: AdminUsersTabProps) {
 					<Button
 						type="button"
 						variant="outline"
+						className="w-full sm:w-auto"
 						onClick={handleRefresh}
 						disabled={isInitialLoading}
 					>

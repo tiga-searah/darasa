@@ -358,7 +358,11 @@ export function AdminEditUserForm({
 				</div>
 
 				<div className="flex flex-wrap justify-end gap-2 pt-2">
-					<Button type="submit" disabled={isSaving}>
+					<Button
+						type="submit"
+						className="w-full sm:w-auto"
+						disabled={isSaving}
+					>
 						<Save className="size-4" aria-hidden="true" />
 						{isSaving ? "Menyimpan..." : "Simpan Perubahan"}
 					</Button>
