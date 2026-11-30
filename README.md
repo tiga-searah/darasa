@@ -1,6 +1,6 @@
 # Darasa
 
-A community-curated culinary discovery web platform for Batang Regency, Central Java, Indonesia. Built for the **Seven X Software Development Competition (Web Category)** under the theme **SDG 8: Decent Work and Economic Growth (Solusi digital untuk mendukung pertumbuhan ekonomi dan lapangan kerja)**.
+A community-curated culinary discovery web platform for Batang Regency, Central Java, Indonesia. Built for the **Sevent X Software Development Competition (Web Category)** under the theme **SDG 8: Decent Work and Economic Growth (Solusi digital untuk mendukung pertumbuhan ekonomi dan lapangan kerja)**.
 
 Darasa connects residents, industrial-estate workers (including around KITB), and visitors with local culinary micro-enterprises, including small street stalls and home-based food businesses that have no online presence.
 
