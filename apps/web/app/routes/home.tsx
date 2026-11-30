@@ -34,9 +34,14 @@ export default function HomePage() {
 	} = useDarasa();
 	const navigate = useNavigate();
 
+	const publishedPlaces = useMemo(
+		() => places.filter((p) => p.status !== "archived"),
+		[places],
+	);
+
 	const popularSpotlightPlaces = useMemo(
 		() =>
-			[...places]
+			[...publishedPlaces]
 				.sort(
 					(a, b) =>
 						b.reviewCount - a.reviewCount ||
@@ -44,29 +49,29 @@ export default function HomePage() {
 						b.exploreScore - a.exploreScore,
 				)
 				.slice(0, 5),
-		[places],
+		[publishedPlaces],
 	);
 
 	const newestPlaces = useMemo(
 		() =>
-			[...places].sort(
+			[...publishedPlaces].sort(
 				(a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
 			),
-		[places],
+		[publishedPlaces],
 	);
 
 	const hiddenGemPlaces = useMemo(
 		() =>
-			[...places]
+			[...publishedPlaces]
 				.filter((p) => p.hiddenGemEligible)
 				.sort((a, b) => b.hiddenGemScore - a.hiddenGemScore),
-		[places],
+		[publishedPlaces],
 	);
 
 	const updateEntries = useMemo<UpdateFeedEntry[]>(() => {
 		const entries: UpdateFeedEntry[] = [];
 
-		for (const place of places) {
+		for (const place of publishedPlaces) {
 			const latestReview = place.reviews[0];
 			if (latestReview) {
 				entries.push({
@@ -94,7 +99,7 @@ export default function HomePage() {
 
 		entries.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
 		return entries.slice(0, 9);
-	}, [places]);
+	}, [publishedPlaces]);
 
 	const openExploreWith = useCallback(
 		(preset: Parameters<typeof setExploreFilters>[0]) => {
@@ -109,7 +114,7 @@ export default function HomePage() {
 		return <HomeSkeleton />;
 	}
 
-	if (!Array.isArray(places) || places.length === 0) {
+	if (publishedPlaces.length === 0) {
 		return <HomeEmptyState onRefresh={refreshData} />;
 	}
 
@@ -150,7 +155,7 @@ export default function HomePage() {
 			/>
 
 			<CategoryDistrictDirectory
-				places={places}
+				places={publishedPlaces}
 				onSelectFilter={openExploreWith}
 			/>
 		</div>

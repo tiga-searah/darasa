@@ -39,9 +39,10 @@ export function PlacePicker({
 	const listboxId = useId();
 
 	const filteredPlaces = useMemo(() => {
+		const published = places.filter((p) => p.status !== "archived");
 		const q = debouncedQuery.trim().toLowerCase();
-		if (!q) return places;
-		return places.filter((p) => {
+		if (!q) return published;
+		return published.filter((p) => {
 			const haystack =
 				`${p.name} ${p.district} ${p.category} ${p.address}`.toLowerCase();
 			return haystack.includes(q);

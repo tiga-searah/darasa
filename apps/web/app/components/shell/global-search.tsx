@@ -42,6 +42,7 @@ export function GlobalSearch({
 		if (!q) return [];
 		return places
 			.filter((place) => {
+				if (place.status === "archived") return false;
 				const haystack =
 					`${place.name} ${place.category} ${place.district} ${place.address}`.toLowerCase();
 				return haystack.includes(q);

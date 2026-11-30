@@ -167,6 +167,7 @@ function mapOwnerPlaceFallback(
 		submittedByUserId: ownerId,
 		submittedByName: "Pemilik Usaha",
 		createdAt: toIso(ownerPlace.createdAt),
+		status: ownerPlace.status,
 	};
 
 	return toPlaceWithMetricsFromBase(base, {
@@ -413,7 +414,11 @@ export function DarasaProvider({ children }: { children: ReactNode }) {
 			for (const op of ownerPlacesData) {
 				const existing = placesMap.get(op.id);
 				if (existing) {
-					placesMap.set(op.id, { ...existing, ownerId: apiUser.id });
+					placesMap.set(op.id, {
+						...existing,
+						ownerId: apiUser.id,
+						status: op.status,
+					});
 				} else {
 					placesMap.set(op.id, mapOwnerPlaceFallback(op, apiUser.id));
 				}
