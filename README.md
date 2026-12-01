@@ -42,14 +42,14 @@ Darasa supports **SDG 8 (Decent Work and Economic Growth)** by lowering digital 
 
 ## Tech Stack
 
-| Layer              | Technology                                                                    |
-| :----------------- | :---------------------------------------------------------------------------- |
-| Monorepo & Runtime | Turborepo, Bun (API & package manager), Node.js (Web SSR)                     |
-| Frontend           | React Router Framework v8, TypeScript, Tailwind CSS, Shadcn UI, Leaflet, GSAP |
-| Backend            | ElysiaJS, Drizzle ORM, TypeBox                                                |
-| Database & Storage | PostgreSQL 18, RustFS (S3-compatible object storage)                          |
-| API Client         | Eden Treaty (end-to-end type-safe)                                            |
-| Code Quality       | Biome (linter & formatter)                                                    |
+| Layer              | Technology                                                                                     |
+| :----------------- | :--------------------------------------------------------------------------------------------- |
+| Monorepo & Runtime | Turborepo, Bun (API & package manager), Node.js (Web SSR)                                      |
+| Frontend           | React Router Framework v8, TypeScript, Tailwind CSS, Shadcn UI, React Hook Form, Leaflet, GSAP |
+| Backend            | ElysiaJS, Drizzle ORM, TypeBox                                                                 |
+| Database & Storage | PostgreSQL 18, RustFS (S3-compatible object storage)                                           |
+| API Client         | Eden Treaty (end-to-end type-safe)                                                             |
+| Code Quality       | Biome (linter & formatter)                                                                     |
 
 ---
 
@@ -62,16 +62,18 @@ darasa/
 │   │   ├── src/
 │   │   │   ├── database/    # Database connection, relations, schema tables, and seed script
 │   │   │   ├── lib/         # Ranking scores, session auth, Google OAuth, S3 storage, XP
-│   │   │   ├── plugins/     # Auth/role guards and global error handler
+│   │   │   ├── plugins/     # Auth/role guards, request dependency helpers, and error handler
 │   │   │   └── routes/      # Feature modules (auth, places, reviews, claims, owner, admin, media)
 │   │   └── test/            # API integration and unit tests
 │   └── web/                 # React Router Framework v8 frontend
 │       ├── app/
-│       │   ├── components/  # Feature UI components and shared primitives
+│       │   ├── components/  # Shared UI primitives (ui/), app shell (shell/), and shared/ components
 │       │   ├── context/     # Centralized application state (darasa-store)
-│       │   ├── data/        # Filter options, Batang districts, and XP level config
-│       │   ├── lib/         # Eden Treaty client, API mappers, error localization, scoring
-│       │   └── routes/      # Route pages and routes.ts manifest
+│       │   ├── data/        # Declarative static metadata (filters, Batang districts, XP, nav)
+│       │   ├── features/    # Feature modules (admin, auth, contributions, home, owner, places)
+│       │   ├── hooks/       # Shared React hooks (debounced value, infinite list)
+│       │   ├── lib/         # Eden Treaty client, API mappers, validation, scoring, media helpers
+│       │   └── routes/      # Route entry modules and routes.ts manifest
 │       └── tests/           # Frontend unit tests
 ├── compose.yml              # Docker Compose stack (PostgreSQL, RustFS, migration, API, Web)
 ├── package.json             # Workspace scripts (dev, build, typecheck, test, lint, format, db)
