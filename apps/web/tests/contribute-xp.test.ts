@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { CONTRIBUTOR_LEVELS, XP_REWARDS } from "../app/data/contribute-xp";
 import {
-	CONTRIBUTOR_LEVELS,
 	calculateContributorXp,
 	getContributorLevel,
-	XP_REWARDS,
-} from "../app/data/contribute-xp";
+} from "../app/lib/contributor-xp";
 
 describe("calculateContributorXp", () => {
 	it("computes weighted XP with gradual per-contribution rewards", () => {

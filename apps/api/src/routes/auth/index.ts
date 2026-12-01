@@ -1,9 +1,9 @@
-import { Elysia, t } from "elysia";
-import { db } from "../../database";
+import { type Cookie, Elysia, t } from "elysia";
 import {
 	clearSessionCookie,
 	createSession,
 	destroySession,
+	extractSessionToken,
 	resolveSession,
 	SESSION_COOKIE,
 	setSessionCookie,
@@ -13,6 +13,7 @@ import { LoginBody, RegisterBody, UpdateMeBody, UserResponse } from "./model";
 import { oauthRoutes } from "./oauth";
 import {
 	authenticate,
+	getUserById,
 	publicUser,
 	registerUser,
 	updateProfile,
@@ -21,12 +22,20 @@ import {
 const unauthenticated = () =>
 	new ApiError("UNAUTHENTICATED", 401, "Not signed in");
 
-const tokenFrom = (
-	cookie: Record<string, { value?: unknown }>,
-): string | null => {
-	const value = cookie[SESSION_COOKIE]?.value;
-	return typeof value === "string" && value.length > 0 ? value : null;
-};
+async function requireSignedInSession(cookie: Record<string, Cookie>) {
+	const token = extractSessionToken(cookie);
+	if (!token) throw unauthenticated();
+	const session = await resolveSession(token);
+	if (!session) throw unauthenticated();
+	if (session.renewedToken) {
+		setSessionCookie(
+			cookie[SESSION_COOKIE],
+			session.renewedToken,
+			session.expiresAt,
+		);
+	}
+	return session;
+}
 
 export const authRoutes = new Elysia({ prefix: "/auth" })
 	.use(oauthRoutes)
@@ -52,7 +61,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 		},
 	)
 	.post("/logout", async ({ cookie }) => {
-		const token = tokenFrom(cookie);
+		const token = extractSessionToken(cookie);
 		if (token) await destroySession(token);
 		clearSessionCookie(cookie[SESSION_COOKIE]);
 		return new Response(null, { status: 204 });
@@ -61,19 +70,10 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 		"/me",
 		{ response: { 200: t.Object({ data: UserResponse }) } },
 		async ({ cookie }) => {
-			const token = tokenFrom(cookie);
-			if (!token) throw unauthenticated();
-			const session = await resolveSession(token);
-			if (!session) throw unauthenticated();
-			if (session.renewedToken)
-				setSessionCookie(
-					cookie[SESSION_COOKIE],
-					session.renewedToken,
-					session.expiresAt,
-				);
-			const user = await db.query.users.findFirst({
-				where: { id: session.user.id },
-			});
+			const session = await requireSignedInSession(
+				cookie as Record<string, Cookie>,
+			);
+			const user = await getUserById(session.user.id);
 			if (!user) throw unauthenticated();
 			return { data: await publicUser(user, session) };
 		},
@@ -82,17 +82,9 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 		"/me",
 		{ body: UpdateMeBody, response: { 200: t.Object({ data: UserResponse }) } },
 		async ({ body, cookie }) => {
-			const token = tokenFrom(cookie);
-			if (!token) throw unauthenticated();
-			const session = await resolveSession(token);
-			if (!session) throw unauthenticated();
-			if (session.renewedToken) {
-				setSessionCookie(
-					cookie[SESSION_COOKIE],
-					session.renewedToken,
-					session.expiresAt,
-				);
-			}
+			const session = await requireSignedInSession(
+				cookie as Record<string, Cookie>,
+			);
 			const updated = await updateProfile(session.user.id, body);
 			return { data: await publicUser(updated, session) };
 		},

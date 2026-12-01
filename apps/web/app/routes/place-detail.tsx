@@ -1,15 +1,15 @@
 import { ArrowLeft, Bookmark } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { BatangMapPreview } from "~/components/batang-map-preview";
-import { PlacePhotoGallery } from "~/components/place-detail/place-photo-gallery";
-import { PlaceRatingSummary } from "~/components/place-detail/place-rating-summary";
-import { PlaceReviewList } from "~/components/place-detail/place-review-list";
-import { PlaceSummaryInfo } from "~/components/place-detail/place-summary-info";
-import { WriteReviewDialog } from "~/components/place-detail/write-review-dialog";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { useDarasa } from "~/context/darasa-store";
+import { BatangMapPreview } from "~/features/places/components/batang-map-preview";
+import { PlacePhotoGallery } from "~/features/places/components/place-photo-gallery";
+import { PlaceRatingSummary } from "~/features/places/components/place-rating-summary";
+import { PlaceReviewList } from "~/features/places/components/place-review-list";
+import { PlaceSummaryInfo } from "~/features/places/components/place-summary-info";
+import { WriteReviewDialog } from "~/features/places/components/write-review-dialog";
 
 import { api } from "~/lib/api-client";
 import { mapApiPlaceDetail, mapApiReview } from "~/lib/api-mappers";

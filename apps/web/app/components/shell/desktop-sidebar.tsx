@@ -1,8 +1,9 @@
 import gsap from "gsap";
 import { ChevronLeft, ChevronRight, Keyboard } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { ThemeToggle } from "~/components/theme-toggle";
+import { isNavItemActive } from "~/components/shell/nav-helpers";
+import { ThemeToggle } from "~/components/shell/theme-toggle";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Image } from "~/components/ui/image";
@@ -16,11 +17,7 @@ import {
 	SidebarMenu,
 	SidebarMenuItem,
 } from "~/components/ui/sidebar";
-import {
-	GITHUB_REPO_URL,
-	isNavItemActive,
-	type NavItem,
-} from "~/data/nav-config";
+import { GITHUB_REPO_URL, type NavItem } from "~/data/nav-config";
 import { cn } from "~/lib/utils";
 import { GitHubMark } from "./github-mark";
 
@@ -45,6 +42,7 @@ export function DesktopSidebar({
 	const activeIndicatorRef = useRef<HTMLSpanElement>(null);
 	const hasMountedSidebarRef = useRef(false);
 	const hasPositionedPillRef = useRef(false);
+	const [pillReady, setPillReady] = useState(false);
 
 	const updateIndicator = useCallback((instant = false) => {
 		const reduced = window.matchMedia(
@@ -62,6 +60,7 @@ export function DesktopSidebar({
 
 		const navRect = nav.getBoundingClientRect();
 		const linkRect = activeLink.getBoundingClientRect();
+		if (linkRect.height <= 0) return;
 		const topOffset = linkRect.top - navRect.top + nav.scrollTop;
 
 		if (reduced || instant || !hasPositionedPillRef.current) {
@@ -70,7 +69,10 @@ export function DesktopSidebar({
 				height: linkRect.height,
 				opacity: 1,
 			});
-			hasPositionedPillRef.current = true;
+			if (!hasPositionedPillRef.current) {
+				hasPositionedPillRef.current = true;
+				setPillReady(true);
+			}
 		} else {
 			gsap.to(pill, {
 				y: topOffset,
@@ -155,7 +157,10 @@ export function DesktopSidebar({
 							className={cn(
 								"group relative z-10 flex min-h-11 items-center gap-3 overflow-hidden rounded-[10px] pl-4.5 pr-3 py-2 text-sm font-semibold transition-[color,transform,background-color] duration-200 active:scale-[0.98]",
 								isActive
-									? "text-primary-foreground"
+									? cn(
+											"text-primary-foreground",
+											!pillReady && "bg-primary shadow-xs",
+										)
 									: "text-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
 							)}
 						>

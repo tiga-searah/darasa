@@ -1,16 +1,12 @@
 import { type Cookie, Elysia } from "elysia";
 import {
+	extractSessionToken,
 	resolveSession,
 	SESSION_COOKIE,
 	type SessionUser,
 	setSessionCookie,
 } from "../lib/session";
 import { ApiError } from "../utils";
-
-const tokenFrom = (cookie: Record<string, { value?: unknown }>) => {
-	const value = cookie[SESSION_COOKIE]?.value;
-	return typeof value === "string" && value.length > 0 ? value : null;
-};
 
 /**
  * Never reuse or mutate a guard instance — one fresh instance per export.
@@ -20,7 +16,7 @@ const sessionPlugin = (name: string) =>
 	new Elysia({ name })
 		.derive("plugin", async ({ cookie }) => {
 			const cookies = cookie as Record<string, Cookie>;
-			const token = tokenFrom(cookies);
+			const token = extractSessionToken(cookies);
 			const resolved = token ? await resolveSession(token) : null;
 			// Keep the browser's Max-Age in step with the slid expiry. Emitting a
 			// Set-Cookie from derive is verified to reach the response.
@@ -57,7 +53,7 @@ export const optionalAuth = new Elysia({ name: "optional-auth" }).derive(
 	"plugin",
 	async ({ cookie }) => {
 		const cookies = cookie as Record<string, Cookie>;
-		const token = tokenFrom(cookies);
+		const token = extractSessionToken(cookies);
 		const resolved = token ? await resolveSession(token) : null;
 		if (resolved?.renewedToken)
 			setSessionCookie(

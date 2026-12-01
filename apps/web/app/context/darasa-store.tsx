@@ -8,7 +8,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { normalizeBatangDistrict } from "~/data/batang-places";
 import {
 	type ApiAdminPlaceItem,
 	type ApiAdminSummary,
@@ -30,6 +29,7 @@ import {
 	mapApiUserToAccount,
 	toIso,
 } from "~/lib/api-mappers";
+import { normalizeBatangDistrict } from "~/lib/batang-places";
 import { getErrorMessage } from "~/lib/error-messages";
 import { uploadMedia } from "~/lib/media-upload";
 import {

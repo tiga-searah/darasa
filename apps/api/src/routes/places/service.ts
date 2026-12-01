@@ -1175,7 +1175,7 @@ export async function suggestPlaceUpdate(
 			.from(schema.places)
 			.where(eq(schema.places.id, id))
 			.for("update");
-		if (!existing || existing.status !== "published") {
+		if (existing?.status !== "published") {
 			throw notFound("Place");
 		}
 

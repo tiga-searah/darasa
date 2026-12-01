@@ -276,14 +276,13 @@ export async function listAdminSuggestions(query: AdminSuggestionsQueryType) {
 	}
 	if (query.q?.trim()) {
 		const q = `%${query.q.trim()}%`;
-		conditions.push(
-			or(
-				ilike(schema.places.name, q),
-				ilike(schema.users.name, q),
-				ilike(schema.users.email, q),
-				ilike(schema.placeSuggestions.note, q),
-			)!,
+		const searchCondition = or(
+			ilike(schema.places.name, q),
+			ilike(schema.users.name, q),
+			ilike(schema.users.email, q),
+			ilike(schema.placeSuggestions.note, q),
 		);
+		if (searchCondition) conditions.push(searchCondition);
 	}
 	const where = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -511,9 +510,11 @@ export async function listAdminUsers(query: AdminUsersQueryType) {
 	}
 	if (query.q?.trim()) {
 		const q = `%${query.q.trim()}%`;
-		conditions.push(
-			or(ilike(schema.users.name, q), ilike(schema.users.email, q))!,
+		const searchCondition = or(
+			ilike(schema.users.name, q),
+			ilike(schema.users.email, q),
 		);
+		if (searchCondition) conditions.push(searchCondition);
 	}
 	const where = conditions.length > 0 ? and(...conditions) : undefined;
 

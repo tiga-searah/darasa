@@ -1,8 +1,8 @@
 import type { MetaArgs } from "react-router";
-import { ContributeSubpageShell } from "~/components/contribute/contribute-subpage-shell";
-import { UpdateInfoForm } from "~/components/contribute/update-info-form";
-import { useContributePlaceSelection } from "~/components/contribute/use-contribute-place";
 import { useDarasa } from "~/context/darasa-store";
+import { ContributeSubpageShell } from "~/features/contributions/components/contribute-subpage-shell";
+import { UpdateInfoForm } from "~/features/contributions/components/update-info-form";
+import { useContributePlaceSelection } from "~/features/contributions/hooks/use-contribute-place";
 
 export function meta(_args: MetaArgs) {
 	return [

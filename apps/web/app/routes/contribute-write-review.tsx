@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { MetaArgs } from "react-router";
-import { ContributeSubpageShell } from "~/components/contribute/contribute-subpage-shell";
-import { useContributePlaceSelection } from "~/components/contribute/use-contribute-place";
-import { WriteReviewForm } from "~/components/contribute/write-review-form";
 import { useDarasa } from "~/context/darasa-store";
+import { ContributeSubpageShell } from "~/features/contributions/components/contribute-subpage-shell";
+import { WriteReviewForm } from "~/features/contributions/components/write-review-form";
+import { useContributePlaceSelection } from "~/features/contributions/hooks/use-contribute-place";
 
 export function meta(_args: MetaArgs) {
 	return [

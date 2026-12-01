@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readCompressedImageFiles } from "../app/data/contribute";
 import {
 	calculateResizedDimensions,
 	DEFAULT_IMAGE_QUALITY,
@@ -8,6 +7,7 @@ import {
 	estimateDataUrlBytes,
 	isSupportedRasterImageFile,
 } from "../app/lib/image-compression";
+import { readCompressedImageFiles } from "../app/lib/media-files";
 
 describe("image-compression helpers", () => {
 	it("uses high-quality compression defaults to avoid visual blur", () => {

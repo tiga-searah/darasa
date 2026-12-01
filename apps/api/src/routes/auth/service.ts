@@ -89,6 +89,11 @@ export async function authenticate(input: {
 	return user;
 }
 
+export async function getUserById(userId: string): Promise<UserRow | null> {
+	const user = await db.query.users.findFirst({ where: { id: userId } });
+	return user ?? null;
+}
+
 export async function updateProfile(
 	userId: string,
 	input: {

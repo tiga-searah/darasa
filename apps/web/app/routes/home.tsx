@@ -1,14 +1,17 @@
 import { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { CategoryDistrictDirectory } from "~/components/home/category-district-directory";
-import { HomeEmptyState, HomeSkeleton } from "~/components/home/home-states";
-import { HorizontalPlaceShelf } from "~/components/home/horizontal-place-shelf";
+import { useDarasa } from "~/context/darasa-store";
+import { CategoryDistrictDirectory } from "~/features/home/components/category-district-directory";
+import {
+	HomeEmptyState,
+	HomeSkeleton,
+} from "~/features/home/components/home-states";
+import { HorizontalPlaceShelf } from "~/features/home/components/horizontal-place-shelf";
 import {
 	LatestUpdatesSection,
 	type UpdateFeedEntry,
-} from "~/components/home/latest-updates-section";
-import { PopularSpotlight } from "~/components/home/popular-spotlight";
-import { useDarasa } from "~/context/darasa-store";
+} from "~/features/home/components/latest-updates-section";
+import { PopularSpotlight } from "~/features/home/components/popular-spotlight";
 import type { Route } from "./+types/home";
 
 export function meta(_args: Route.MetaArgs) {

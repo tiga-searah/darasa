@@ -1,14 +1,21 @@
-import { BadgeCheck, GitPullRequest, Lock, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
-import { AdminClaimsTab } from "~/components/admin/admin-claims-tab";
-import { AdminPlacesTab } from "~/components/admin/admin-places-tab";
-import { EditSuggestionsSection } from "~/components/contribute/edit-suggestions-section";
-import { Button } from "~/components/ui/button";
+import { BadgeCheck, GitPullRequest, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
+import { Navigate, useSearchParams } from "react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useDarasa } from "~/context/darasa-store";
+import { AdminAccessGuard } from "~/features/admin/components/admin-access-guard";
+import { AdminClaimsTab } from "~/features/admin/components/admin-claims-tab";
+import { AdminPlacesTab } from "~/features/admin/components/admin-places-tab";
+import { EditSuggestionsSection } from "~/features/contributions/components/edit-suggestions-section";
 import { getErrorMessage } from "~/lib/error-messages";
 import type { Route } from "./+types/admin";
+
+type AdminTab = "claims" | "places" | "suggestions";
+
+function parseAdminTab(value: string | null): AdminTab {
+	if (value === "places" || value === "suggestions") return value;
+	return "claims";
+}
 
 export function meta(_args: Route.MetaArgs) {
 	return [
@@ -40,22 +47,7 @@ export default function AdminVerificationPage() {
 
 	const [searchParams, setSearchParams] = useSearchParams();
 	const tabParam = searchParams.get("tab");
-	const initialTab =
-		tabParam === "places" || tabParam === "suggestions" ? tabParam : "claims";
-
-	const [activeTab, setActiveTab] = useState<
-		"claims" | "places" | "suggestions"
-	>(initialTab);
-
-	useEffect(() => {
-		if (
-			tabParam === "claims" ||
-			tabParam === "places" ||
-			tabParam === "suggestions"
-		) {
-			setActiveTab(tabParam);
-		}
-	}, [tabParam]);
+	const activeTab = parseAdminTab(tabParam);
 
 	useEffect(() => {
 		if (!hydrated || currentUser.role !== "admin") return;
@@ -86,8 +78,8 @@ export default function AdminVerificationPage() {
 		);
 	}
 
-	const handleTabChange = (nextTab: "claims" | "places" | "suggestions") => {
-		setActiveTab(nextTab);
+	const handleTabChange = (nextValue: string) => {
+		const nextTab = parseAdminTab(nextValue);
 		setSearchParams(
 			(prev) => {
 				const next = new URLSearchParams(prev);
@@ -101,38 +93,11 @@ export default function AdminVerificationPage() {
 
 	if (currentUser.role !== "admin") {
 		return (
-			<div className="space-y-6 pb-8">
-				<header className="space-y-1 border-b border-border pb-5">
-					<h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-foreground leading-tight">
-						Halaman Khusus Administrator Kurasi
-					</h1>
-					<p className="max-w-2xl text-sm text-muted-foreground">
-						Peninjauan klaim bisnis dan verifikasi tempat hanya dapat diakses
-						oleh akun administrator.
-					</p>
-				</header>
-
-				<section className="max-w-2xl space-y-5 pt-2">
-					<div className="flex items-start gap-3.5">
-						<span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-secondary-red/30 bg-red-soft text-red-text">
-							<Lock className="size-5" aria-hidden="true" />
-						</span>
-						<div className="space-y-1">
-							<h2 className="text-base font-semibold text-foreground">
-								Akses Administrator Diperlukan
-							</h2>
-							<p className="text-sm text-muted-foreground">
-								Masuk menggunakan akun administrator untuk mengelola antrean
-								moderasi dan verifikasi tempat.
-							</p>
-						</div>
-					</div>
-
-					<Button asChild>
-						<Link to="/login?redirect=/admin">Masuk sebagai Administrator</Link>
-					</Button>
-				</section>
-			</div>
+			<AdminAccessGuard
+				headerDescription="Peninjauan klaim bisnis dan verifikasi tempat hanya dapat diakses oleh akun administrator."
+				bodyDescription="Masuk menggunakan akun administrator untuk mengelola antrean moderasi dan verifikasi tempat."
+				redirectTo="/admin"
+			/>
 		);
 	}
 
@@ -189,12 +154,7 @@ export default function AdminVerificationPage() {
 				</div>
 			</dl>
 
-			<Tabs
-				value={activeTab}
-				onValueChange={(val) =>
-					handleTabChange(val as "claims" | "places" | "suggestions")
-				}
-			>
+			<Tabs value={activeTab} onValueChange={handleTabChange}>
 				<TabsList
 					aria-label="Kategori peninjauan admin"
 					className="w-full justify-start"

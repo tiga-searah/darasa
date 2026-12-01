@@ -13,7 +13,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import type { PlaceWithMetrics } from "~/context/darasa-store";
-import { useDebouncedValue } from "~/lib/use-debounced-value";
+import { useDebouncedValue } from "~/hooks/use-debounced-value";
 import { cn } from "~/lib/utils";
 
 interface GlobalSearchProps {

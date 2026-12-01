@@ -9,7 +9,8 @@ import {
 	Save,
 	Trash2,
 } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Image } from "~/components/ui/image";
@@ -17,8 +18,8 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { PasswordInput } from "~/components/ui/password-input";
 import { useDarasa } from "~/context/darasa-store";
-import { readImageFiles } from "~/data/contribute";
 import { getErrorMessage } from "~/lib/error-messages";
+import { readImageFiles } from "~/lib/media-files";
 import type { Route } from "./+types/settings";
 
 export function meta(_args: Route.MetaArgs) {
@@ -45,26 +46,45 @@ function formatJoinedDate(iso?: string): string {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+interface ProfileFormValues {
+	name: string;
+	email: string;
+}
+
+interface PasswordFormValues {
+	currentPassword: string;
+	newPassword: string;
+	confirmPassword: string;
+}
+
 export default function SettingsPage() {
 	const { hydrated, currentUser, updateAccountProfile, updateAccountPassword } =
 		useDarasa();
 
-	const [name, setName] = useState(currentUser.name);
-	const [email, setEmail] = useState(currentUser.email);
 	const [avatarDraft, setAvatarDraft] = useState<string | null | undefined>(
 		undefined,
 	);
 	const [profileError, setProfileError] = useState<string | null>(null);
 	const [profileNotice, setProfileNotice] = useState<string | null>(null);
-	const [isSavingProfile, setIsSavingProfile] = useState(false);
-
-	const [currentPassword, setCurrentPassword] = useState("");
-	const [newPassword, setNewPassword] = useState("");
-	const [confirmPassword, setConfirmPassword] = useState("");
 	const [passwordError, setPasswordError] = useState<string | null>(null);
 	const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
-	const [isSavingPassword, setIsSavingPassword] = useState(false);
 
+	const profileForm = useForm<ProfileFormValues>({
+		defaultValues: {
+			name: currentUser.name,
+			email: currentUser.email,
+		},
+	});
+
+	const passwordForm = useForm<PasswordFormValues>({
+		defaultValues: {
+			currentPassword: "",
+			newPassword: "",
+			confirmPassword: "",
+		},
+	});
+
+	const watchedProfile = useWatch({ control: profileForm.control });
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const nameId = useId();
 	const emailId = useId();
@@ -72,11 +92,14 @@ export default function SettingsPage() {
 	const newPassId = useId();
 	const confirmPassId = useId();
 
+	const { reset: resetProfileForm } = profileForm;
 	useEffect(() => {
-		setName(currentUser.name);
-		setEmail(currentUser.email);
+		resetProfileForm({
+			name: currentUser.name,
+			email: currentUser.email,
+		});
 		setAvatarDraft(undefined);
-	}, [currentUser.name, currentUser.email]);
+	}, [currentUser.name, currentUser.email, resetProfileForm]);
 
 	if (!hydrated) {
 		return (
@@ -148,8 +171,8 @@ export default function SettingsPage() {
 			? avatarDraft || "/images/avatar-profile.svg"
 			: currentUser.avatarUrl || "/images/avatar-profile.svg";
 
-	const trimmedName = name.trim();
-	const trimmedEmail = email.trim();
+	const trimmedName = (watchedProfile.name ?? currentUser.name).trim();
+	const trimmedEmail = (watchedProfile.email ?? currentUser.email).trim();
 	const hasProfileChanges =
 		trimmedName !== currentUser.name ||
 		trimmedEmail !== currentUser.email ||
@@ -168,33 +191,34 @@ export default function SettingsPage() {
 	};
 
 	const handleResetProfile = () => {
-		setName(currentUser.name);
-		setEmail(currentUser.email);
+		profileForm.reset({
+			name: currentUser.name,
+			email: currentUser.email,
+		});
 		setAvatarDraft(undefined);
 		setProfileError(null);
 		setProfileNotice(null);
 	};
 
-	const handleSaveProfile = async (e: FormEvent) => {
-		e.preventDefault();
-		if (isSavingProfile) return;
+	const onSubmitProfile = profileForm.handleSubmit(async (values) => {
 		setProfileError(null);
 		setProfileNotice(null);
 
-		if (!trimmedName) {
+		const cleanName = values.name.trim();
+		const cleanEmail = values.email.trim();
+		if (!cleanName) {
 			setProfileError("Nama lengkap wajib diisi.");
 			return;
 		}
-		if (!EMAIL_PATTERN.test(trimmedEmail)) {
+		if (!EMAIL_PATTERN.test(cleanEmail)) {
 			setProfileError("Masukkan alamat email yang valid.");
 			return;
 		}
 
-		setIsSavingProfile(true);
 		try {
 			await updateAccountProfile({
-				name: trimmedName,
-				email: trimmedEmail,
+				name: cleanName,
+				email: cleanEmail,
 				...(avatarDraft !== undefined ? { avatarDataUrl: avatarDraft } : {}),
 			});
 			setAvatarDraft(undefined);
@@ -203,46 +227,41 @@ export default function SettingsPage() {
 			setProfileError(
 				getErrorMessage(err, "Gagal menyimpan perubahan profil."),
 			);
-		} finally {
-			setIsSavingProfile(false);
 		}
-	};
+	});
 
-	const handleSavePassword = async (e: FormEvent) => {
-		e.preventDefault();
-		if (isSavingPassword) return;
+	const onSubmitPassword = passwordForm.handleSubmit(async (values) => {
 		setPasswordError(null);
 		setPasswordNotice(null);
 
-		if (currentUser.hasPassword !== false && !currentPassword) {
+		if (currentUser.hasPassword !== false && !values.currentPassword) {
 			setPasswordError("Masukkan kata sandi saat ini terlebih dahulu.");
 			return;
 		}
-		if (newPassword.length < 6) {
+		if (values.newPassword.length < 6) {
 			setPasswordError("Kata sandi baru minimal 6 karakter.");
 			return;
 		}
-		if (newPassword !== confirmPassword) {
+		if (values.newPassword !== values.confirmPassword) {
 			setPasswordError("Konfirmasi kata sandi baru tidak cocok.");
 			return;
 		}
 
-		setIsSavingPassword(true);
 		try {
 			await updateAccountPassword({
-				currentPassword: currentPassword || undefined,
-				newPassword,
+				currentPassword: values.currentPassword || undefined,
+				newPassword: values.newPassword,
 			});
-			setCurrentPassword("");
-			setNewPassword("");
-			setConfirmPassword("");
+			passwordForm.reset({
+				currentPassword: "",
+				newPassword: "",
+				confirmPassword: "",
+			});
 			setPasswordNotice("Kata sandi akun berhasil diperbarui.");
 		} catch (err) {
 			setPasswordError(getErrorMessage(err, "Gagal memperbarui kata sandi."));
-		} finally {
-			setIsSavingPassword(false);
 		}
-	};
+	});
 
 	const providersLabel =
 		currentUser.linkedProviders && currentUser.linkedProviders.length > 0
@@ -250,6 +269,9 @@ export default function SettingsPage() {
 					.map((p) => (p === "google" ? "Google" : p))
 					.join(", ")
 			: "Email & Kata Sandi";
+
+	const isSavingProfile = profileForm.formState.isSubmitting;
+	const isSavingPassword = passwordForm.formState.isSubmitting;
 
 	return (
 		<div className="space-y-8 pb-10">
@@ -360,7 +382,7 @@ export default function SettingsPage() {
 						</div>
 					) : null}
 
-					<form onSubmit={handleSaveProfile} noValidate className="space-y-5">
+					<form onSubmit={onSubmitProfile} noValidate className="space-y-5">
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div className="space-y-1.5">
 								<Label htmlFor={nameId}>Nama Lengkap</Label>
@@ -371,9 +393,8 @@ export default function SettingsPage() {
 									aria-invalid={
 										profileError !== null && !trimmedName ? true : undefined
 									}
-									value={name}
-									onChange={(e) => setName(e.target.value)}
 									placeholder="Nama lengkap Anda"
+									{...profileForm.register("name")}
 								/>
 							</div>
 
@@ -388,9 +409,8 @@ export default function SettingsPage() {
 											? true
 											: undefined
 									}
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
 									placeholder="nama@email.com"
+									{...profileForm.register("email")}
 								/>
 							</div>
 						</div>
@@ -490,16 +510,15 @@ export default function SettingsPage() {
 						</div>
 					) : null}
 
-					<form onSubmit={handleSavePassword} noValidate className="space-y-4">
+					<form onSubmit={onSubmitPassword} noValidate className="space-y-4">
 						{currentUser.hasPassword !== false ? (
 							<div className="space-y-1.5">
 								<Label htmlFor={currentPassId}>Kata Sandi Saat Ini</Label>
 								<PasswordInput
 									id={currentPassId}
 									autoComplete="current-password"
-									value={currentPassword}
-									onChange={(e) => setCurrentPassword(e.target.value)}
 									placeholder="Masukkan kata sandi saat ini"
+									{...passwordForm.register("currentPassword")}
 								/>
 							</div>
 						) : null}
@@ -509,9 +528,8 @@ export default function SettingsPage() {
 							<PasswordInput
 								id={newPassId}
 								autoComplete="new-password"
-								value={newPassword}
-								onChange={(e) => setNewPassword(e.target.value)}
 								placeholder="Minimal 6 karakter"
+								{...passwordForm.register("newPassword")}
 							/>
 						</div>
 
@@ -520,9 +538,8 @@ export default function SettingsPage() {
 							<PasswordInput
 								id={confirmPassId}
 								autoComplete="new-password"
-								value={confirmPassword}
-								onChange={(e) => setConfirmPassword(e.target.value)}
 								placeholder="Ulangi kata sandi baru"
+								{...passwordForm.register("confirmPassword")}
 							/>
 						</div>
 

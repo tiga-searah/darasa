@@ -1,10 +1,11 @@
 import { MapPin, RotateCcw } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ActiveFilterChip } from "~/components/active-filter-chip";
-import { ClearableSearchInput } from "~/components/clearable-search-input";
-import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
-import { PlaceResultsList } from "~/components/place-results-list";
+import { ActiveFilterChip } from "~/components/shared/active-filter-chip";
+import { ClearableSearchInput } from "~/components/shared/clearable-search-input";
+import { PlaceInfiniteFooter } from "~/components/shared/place-infinite-footer";
+import { PlaceResultsList } from "~/components/shared/place-results-list";
+import { ViewModeToggle } from "~/components/shared/view-mode-toggle";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import {
@@ -14,15 +15,17 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "~/components/ui/select";
-import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { useDarasa } from "~/context/darasa-store";
 import { BATANG_DISTRICTS } from "~/data/batang-places";
 import { VERIFICATION_LABELS } from "~/data/explore-filters";
+import { useDebouncedValue } from "~/hooks/use-debounced-value";
+import {
+	useIncrementalReveal,
+	useInfiniteList,
+} from "~/hooks/use-infinite-list";
 import { api } from "~/lib/api-client";
 import { mapApiPlaceListItem, toCategorySlug } from "~/lib/api-mappers";
 import type { BatangDistrict } from "~/lib/types";
-import { useDebouncedValue } from "~/lib/use-debounced-value";
-import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/hidden-gem";
 

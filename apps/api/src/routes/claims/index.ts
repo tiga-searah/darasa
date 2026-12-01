@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import type { Storage } from "../../lib/ports";
+import { storageFrom } from "../../plugins/deps";
 import { requireAdmin, requireAuth } from "../../plugins/guard";
 import {
 	AdminClaimsQuery,
@@ -17,9 +17,6 @@ import {
 	rejectClaim,
 	submitClaim,
 } from "./service";
-
-const storageFrom = (ctx: unknown): Storage | undefined =>
-	(ctx as { deps?: { storage?: Storage } }).deps?.storage;
 
 export const claimRoutes = new Elysia()
 	.group("", (app) =>

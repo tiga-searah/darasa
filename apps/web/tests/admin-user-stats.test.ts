@@ -6,7 +6,7 @@ import {
 	findAdminUserById,
 	formatAdminUserDate,
 	ROLE_BADGE_VARIANT,
-} from "../app/lib/admin-user-stats";
+} from "../app/features/admin/utils/admin-user-stats";
 import type { ApiAdminUserItem } from "../app/lib/api-client";
 import type { BusinessClaim, PlaceEditSuggestion } from "../app/lib/types";
 

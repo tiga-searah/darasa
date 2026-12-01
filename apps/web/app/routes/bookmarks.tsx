@@ -1,16 +1,19 @@
 import { RotateCcw, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ClearableSearchInput } from "~/components/clearable-search-input";
-import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
-import { PlaceResultsList } from "~/components/place-results-list";
+import { ClearableSearchInput } from "~/components/shared/clearable-search-input";
+import { PlaceInfiniteFooter } from "~/components/shared/place-infinite-footer";
+import { PlaceResultsList } from "~/components/shared/place-results-list";
+import { ViewModeToggle } from "~/components/shared/view-mode-toggle";
 import { Button } from "~/components/ui/button";
-import { ViewModeToggle } from "~/components/view-mode-toggle";
 import { useDarasa } from "~/context/darasa-store";
+import { useDebouncedValue } from "~/hooks/use-debounced-value";
+import {
+	useIncrementalReveal,
+	useInfiniteList,
+} from "~/hooks/use-infinite-list";
 import { api } from "~/lib/api-client";
 import { mapApiPlaceListItem } from "~/lib/api-mappers";
-import { useDebouncedValue } from "~/lib/use-debounced-value";
-import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import type { Route } from "./+types/bookmarks";
 
 export function meta(_args: Route.MetaArgs) {

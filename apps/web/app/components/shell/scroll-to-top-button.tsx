@@ -1,7 +1,6 @@
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getScrollBehavior } from "~/components/home/carousel-dots";
-import { cn } from "~/lib/utils";
+import { cn, getScrollBehavior } from "~/lib/utils";
 
 export function ScrollToTopButton() {
 	const [visible, setVisible] = useState(false);

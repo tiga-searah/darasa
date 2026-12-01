@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
-import type { Storage } from "../../lib/ports";
 import type { SessionUser } from "../../lib/session";
+import { requireStorage } from "../../plugins/deps";
 import { requireAuth } from "../../plugins/guard";
 import {
 	CommitResponse,
@@ -15,16 +15,6 @@ import {
 	getMediaUrl,
 } from "./service";
 
-/**
- * `deps` is decorated on the root app and resolved there, so the child plugin only
- * has to read it; a per-request fallback would rebuild the S3 adapter every time.
- */
-const storageFrom = (ctx: unknown): Storage => {
-	const storage = (ctx as { deps?: { storage?: Storage } }).deps?.storage;
-	if (!storage) throw new Error("Storage dependency is missing");
-	return storage;
-};
-
 export const mediaRoutes = new Elysia({ prefix: "/media" }).group("", (app) =>
 	app
 		.use(requireAuth)
@@ -37,7 +27,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media" }).group("", (app) =>
 			async (ctx) => {
 				ctx.set.status = 201;
 				return {
-					data: await beginUpload(storageFrom(ctx), {
+					data: await beginUpload(requireStorage(ctx), {
 						userId: (ctx.sessionUser as SessionUser).id,
 						...ctx.body,
 					}),
@@ -51,7 +41,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media" }).group("", (app) =>
 				response: { 200: t.Object({ data: CommitResponse }) },
 			},
 			async (ctx) => ({
-				data: await commitUpload(storageFrom(ctx), {
+				data: await commitUpload(requireStorage(ctx), {
 					userId: (ctx.sessionUser as SessionUser).id,
 					id: ctx.params.id,
 				}),
@@ -66,7 +56,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media" }).group("", (app) =>
 			async (ctx) => {
 				const user = ctx.sessionUser as SessionUser;
 				return {
-					data: await getMediaUrl(storageFrom(ctx), {
+					data: await getMediaUrl(requireStorage(ctx), {
 						userId: user.id,
 						isAdmin: user.role === "admin",
 						id: ctx.params.id,
@@ -79,7 +69,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media" }).group("", (app) =>
 			{ params: t.Object({ id: t.String({ format: "uuid" }) }) },
 			async (ctx) => {
 				const user = ctx.sessionUser as SessionUser;
-				await deleteUpload(storageFrom(ctx), {
+				await deleteUpload(requireStorage(ctx), {
 					userId: user.id,
 					isAdmin: user.role === "admin",
 					id: ctx.params.id,

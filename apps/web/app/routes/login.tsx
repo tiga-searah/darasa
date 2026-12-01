@@ -1,12 +1,13 @@
 import { Eye, EyeOff, LogIn } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { useId, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { AuthSplitShell } from "~/components/auth/auth-split-shell";
-import { GoogleAuthButton } from "~/components/auth/google-auth-button";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { useDarasa } from "~/context/darasa-store";
+import { AuthSplitShell } from "~/features/auth/components/auth-split-shell";
+import { GoogleAuthButton } from "~/features/auth/components/google-auth-button";
 import type { Route } from "./+types/login";
 
 export function meta(_args: Route.MetaArgs) {
@@ -26,6 +27,11 @@ const OAUTH_ERRORS: Record<string, string> = {
 	oauth_exchange: "Gagal menghubungkan akun Google. Silakan coba lagi.",
 };
 
+interface LoginFormValues {
+	email: string;
+	password: string;
+}
+
 export default function LoginPage() {
 	const { loginWithCredentials } = useDarasa();
 	const navigate = useNavigate();
@@ -33,8 +39,6 @@ export default function LoginPage() {
 	const redirectTo = searchParams.get("redirect") || "/";
 	const oauthError = searchParams.get("error");
 
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [errorMsg, setErrorMsg] = useState<string | null>(
 		oauthError
@@ -42,12 +46,19 @@ export default function LoginPage() {
 			: null,
 	);
 
+	const {
+		register,
+		handleSubmit,
+		formState: { isSubmitting },
+	} = useForm<LoginFormValues>({
+		defaultValues: { email: "", password: "" },
+	});
+
 	const emailId = useId();
 	const passwordId = useId();
 	const errorId = useId();
 
-	const handleSubmit = async (e: FormEvent) => {
-		e.preventDefault();
+	const onSubmit = handleSubmit(async ({ email, password }) => {
 		const result = await loginWithCredentials(email, password);
 		if (!result.ok) {
 			setErrorMsg(result.error);
@@ -55,6 +66,10 @@ export default function LoginPage() {
 		}
 		setErrorMsg(null);
 		navigate(redirectTo);
+	});
+
+	const clearFormError = () => {
+		if (errorMsg) setErrorMsg(null);
 	};
 
 	return (
@@ -76,28 +91,23 @@ export default function LoginPage() {
 				</div>
 			) : null}
 
-			<form onSubmit={handleSubmit} noValidate className="space-y-4">
+			<form onSubmit={onSubmit} noValidate className="space-y-4">
 				<div className="space-y-1.5">
 					<Label htmlFor={emailId} className="sr-only">
 						Alamat email
 					</Label>
 					<Input
 						id={emailId}
-						name="email"
 						type="email"
 						autoComplete="username"
 						autoCorrect="off"
 						autoCapitalize="none"
 						spellCheck={false}
 						required
-						value={email}
-						onChange={(e) => {
-							setEmail(e.target.value);
-							if (errorMsg) setErrorMsg(null);
-						}}
 						aria-invalid={Boolean(errorMsg)}
 						aria-describedby={errorMsg ? errorId : undefined}
 						placeholder="Alamat email"
+						{...register("email", { onChange: clearFormError })}
 					/>
 				</div>
 
@@ -108,19 +118,14 @@ export default function LoginPage() {
 					<div className="relative">
 						<Input
 							id={passwordId}
-							name="password"
 							type={showPassword ? "text" : "password"}
 							autoComplete="current-password"
 							required
-							value={password}
-							onChange={(e) => {
-								setPassword(e.target.value);
-								if (errorMsg) setErrorMsg(null);
-							}}
 							aria-invalid={Boolean(errorMsg)}
 							aria-describedby={errorMsg ? errorId : undefined}
 							placeholder="Kata sandi"
 							className="pr-12"
+							{...register("password", { onChange: clearFormError })}
 						/>
 						<button
 							type="button"
@@ -140,9 +145,14 @@ export default function LoginPage() {
 					</div>
 				</div>
 
-				<Button type="submit" size="lg" className="w-full">
+				<Button
+					type="submit"
+					size="lg"
+					className="w-full"
+					disabled={isSubmitting}
+				>
 					<LogIn className="size-4" aria-hidden="true" />
-					Masuk
+					{isSubmitting ? "Memproses..." : "Masuk"}
 				</Button>
 			</form>
 

@@ -1,24 +1,26 @@
 import { useMemo } from "react";
 import { Link, type MetaArgs } from "react-router";
+import { useDarasa } from "~/context/darasa-store";
+import { CONTRIBUTE_ACTIONS } from "~/data/contribute";
+import { XP_REWARDS } from "~/data/contribute-xp";
 import {
 	ContributionHistorySection,
 	type TimelineEntry,
-} from "~/components/contribute/contribution-history-section";
-import { ContributorHeroCard } from "~/components/contribute/contributor-hero-card";
-import { EditSuggestionsSection } from "~/components/contribute/edit-suggestions-section";
+} from "~/features/contributions/components/contribution-history-section";
+import { ContributorHeroCard } from "~/features/contributions/components/contributor-hero-card";
+import { EditSuggestionsSection } from "~/features/contributions/components/edit-suggestions-section";
 import {
 	type MissingInfoSuggestion,
 	NeedContributionsSection,
-} from "~/components/contribute/need-contributions-section";
-import { useDarasa } from "~/context/darasa-store";
+} from "~/features/contributions/components/need-contributions-section";
 import {
-	CONTRIBUTE_ACTIONS,
-	calculateContributorXp,
 	formatRelativeContributionDate,
-	getContributorLevel,
 	getPlacePhotoCount,
-	XP_REWARDS,
-} from "~/data/contribute";
+} from "~/features/contributions/utils/contribution-helpers";
+import {
+	calculateContributorXp,
+	getContributorLevel,
+} from "~/lib/contributor-xp";
 
 export function meta(_args: MetaArgs) {
 	return [

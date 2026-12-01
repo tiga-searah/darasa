@@ -2,7 +2,7 @@ import type {
 	ContributionActivity,
 	PlaceWithMetrics,
 } from "~/context/darasa-types";
-import { normalizeBatangDistrict } from "~/data/batang-places";
+import { normalizeBatangDistrict } from "~/lib/batang-places";
 import type {
 	ApiAdminClaimItem,
 	ApiAdminPlaceItem,

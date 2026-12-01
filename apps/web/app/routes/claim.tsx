@@ -8,21 +8,25 @@ import {
 	MapPin,
 	XCircle,
 } from "lucide-react";
-import { type FormEvent, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
-import { LegalityDocumentField } from "~/components/legality-document-field";
-import { PlaceInfiniteFooter } from "~/components/place-infinite-footer";
+import { LegalityDocumentField } from "~/components/shared/legality-document-field";
+import { PlaceInfiniteFooter } from "~/components/shared/place-infinite-footer";
+import { WhatsappInputField } from "~/components/shared/whatsapp-input-field";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Image } from "~/components/ui/image";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { WhatsappInputField } from "~/components/whatsapp-input-field";
 import { useDarasa } from "~/context/darasa-store";
+import {
+	useIncrementalReveal,
+	useInfiniteList,
+} from "~/hooks/use-infinite-list";
 import { getErrorMessage } from "~/lib/error-messages";
 import type { ClaimStatus } from "~/lib/types";
-import { useIncrementalReveal, useInfiniteList } from "~/lib/use-infinite-list";
 import { toStoredWhatsappNumber, validateWhatsappNumber } from "~/lib/whatsapp";
 import type { Route } from "./+types/claim";
 
@@ -38,6 +42,14 @@ const CLAIM_STATUS_BADGE: Record<
 	rejected: { variant: "destructive", icon: XCircle, label: "Ditolak" },
 	pending: { variant: "yellow", icon: Clock, label: "Menunggu" },
 };
+
+interface ClaimFormValues {
+	businessRole: string;
+	whatsappSuffix: string;
+	evidenceSummary: string;
+	evidenceFileName: string;
+	evidenceFileUrl: string;
+}
 
 export function meta(_args: Route.MetaArgs) {
 	return [
@@ -69,16 +81,31 @@ export default function ClaimBusinessPage() {
 		? `/claim?placeId=${encodeURIComponent(requestedPlaceId)}`
 		: "/claim";
 
-	const [businessRole, setBusinessRole] = useState("Pemilik Usaha");
-	const [whatsappSuffix, setWhatsappSuffix] = useState("");
-	const [whatsappError, setWhatsappError] = useState<string | null>(null);
-	const [evidenceSummary, setEvidenceSummary] = useState("");
-	const [evidenceFileName, setEvidenceFileName] = useState("");
-	const [evidenceFileUrl, setEvidenceFileUrl] = useState("");
-	const [fileError, setFileError] = useState<string | null>(null);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
-	const [isSubmitting, setIsSubmitting] = useState(false);
+
+	const {
+		control,
+		register,
+		reset,
+		setValue,
+		setError,
+		clearErrors,
+		handleSubmit,
+		formState: { errors, isSubmitting },
+	} = useForm<ClaimFormValues>({
+		defaultValues: {
+			businessRole: "Pemilik Usaha",
+			whatsappSuffix: "",
+			evidenceSummary: "",
+			evidenceFileName: "",
+			evidenceFileUrl: "",
+		},
+	});
+
+	const evidenceFileName =
+		useWatch({ control, name: "evidenceFileName" }) ?? "";
+	const evidenceFileUrl = useWatch({ control, name: "evidenceFileUrl" }) ?? "";
 
 	const claimsListRef = useRef<HTMLUListElement>(null);
 	const roleInputId = useId();
@@ -108,54 +135,53 @@ export default function ClaimBusinessPage() {
 
 	useIncrementalReveal(claimsListRef, visibleClaims.length, claimsFilterKey);
 
-	const handleSubmit = async (e: FormEvent) => {
-		e.preventDefault();
-		if (isSubmitting) return;
+	const onSubmit = handleSubmit(async (values) => {
 		if (!targetPlace || targetPlace.ownerId) {
 			setFormError(
 				"Pilih profil tempat kuliner yang belum diklaim dari halaman detail tempat.",
 			);
 			return;
 		}
-		const fullWhatsapp = toStoredWhatsappNumber(whatsappSuffix);
+		const fullWhatsapp = toStoredWhatsappNumber(values.whatsappSuffix);
 		const waCheck = validateWhatsappNumber(fullWhatsapp);
 		if (!waCheck.valid) {
 			const message =
 				waCheck.error ?? "Masukkan nomor WhatsApp aktif yang valid.";
-			setWhatsappError(message);
+			setError("whatsappSuffix", { type: "manual", message });
 			setFormError(message);
 			return;
 		}
-		if (evidenceSummary.trim().length < 15) {
+		if (values.evidenceSummary.trim().length < 15) {
 			setFormError("Jelaskan bukti kepemilikan usaha minimal 15 karakter.");
 			return;
 		}
-		if (!evidenceFileName.trim()) {
+		if (!values.evidenceFileName.trim()) {
 			const message =
 				"Unggah surat legalitas usaha (NIB, SKU, SIUP, atau surat keterangan usaha) sebagai bukti klaim.";
-			setFileError(message);
+			setError("evidenceFileName", { type: "manual", message });
 			setFormError(message);
 			return;
 		}
 
-		setIsSubmitting(true);
 		try {
 			await submitClaim({
 				placeId: targetPlace.id,
-				businessRole,
+				businessRole: values.businessRole,
 				whatsappNumber: fullWhatsapp,
-				evidenceSummary,
-				evidenceFileName,
-				evidenceFileUrl,
+				evidenceSummary: values.evidenceSummary,
+				evidenceFileName: values.evidenceFileName,
+				evidenceFileUrl: values.evidenceFileUrl,
 			});
 
 			setFormError(null);
-			setWhatsappError(null);
-			setFileError(null);
-			setWhatsappSuffix("");
-			setEvidenceSummary("");
-			setEvidenceFileName("");
-			setEvidenceFileUrl("");
+			clearErrors();
+			reset({
+				businessRole: values.businessRole,
+				whatsappSuffix: "",
+				evidenceSummary: "",
+				evidenceFileName: "",
+				evidenceFileUrl: "",
+			});
 			setSubmittedNotice(
 				`Pengajuan klaim untuk "${targetPlace.name}" beserta surat legalitas berhasil dicatat dengan status Menunggu Tinjauan Admin.`,
 			);
@@ -166,10 +192,8 @@ export default function ClaimBusinessPage() {
 					"Gagal mengirim pengajuan klaim. Silakan coba lagi.",
 				),
 			);
-		} finally {
-			setIsSubmitting(false);
 		}
-	};
+	});
 
 	const renderClaimFormBody = () => {
 		if (!hydrated) {
@@ -245,7 +269,7 @@ export default function ClaimBusinessPage() {
 		}
 
 		return (
-			<form onSubmit={handleSubmit} noValidate className="space-y-4">
+			<form onSubmit={onSubmit} noValidate className="space-y-4">
 				{submittedNotice ? (
 					<div
 						role="status"
@@ -303,24 +327,45 @@ export default function ClaimBusinessPage() {
 							id={roleInputId}
 							type="text"
 							required
-							value={businessRole}
-							onChange={(e) => setBusinessRole(e.target.value)}
 							placeholder="Pemilik / Pengelola"
+							{...register("businessRole")}
 						/>
 					</div>
 
-					<WhatsappInputField
-						id={waInputId}
-						label="Nomor WhatsApp aktif usaha"
-						required
-						value={whatsappSuffix}
-						error={whatsappError}
-						onChange={(formatted, typingErr) => {
-							setWhatsappSuffix(formatted);
-							setWhatsappError(typingErr);
-							if (formError) setFormError(null);
-						}}
-						onBlurError={setWhatsappError}
+					<Controller
+						control={control}
+						name="whatsappSuffix"
+						render={({ field }) => (
+							<WhatsappInputField
+								id={waInputId}
+								label="Nomor WhatsApp aktif usaha"
+								required
+								value={field.value}
+								error={errors.whatsappSuffix?.message ?? null}
+								onChange={(formatted, typingErr) => {
+									field.onChange(formatted);
+									if (typingErr) {
+										setError("whatsappSuffix", {
+											type: "manual",
+											message: typingErr,
+										});
+									} else {
+										clearErrors("whatsappSuffix");
+									}
+									if (formError) setFormError(null);
+								}}
+								onBlurError={(blurErr) => {
+									if (blurErr) {
+										setError("whatsappSuffix", {
+											type: "manual",
+											message: blurErr,
+										});
+									} else {
+										clearErrors("whatsappSuffix");
+									}
+								}}
+							/>
+						)}
 					/>
 				</div>
 
@@ -330,9 +375,8 @@ export default function ClaimBusinessPage() {
 						id={evidenceId}
 						rows={3}
 						required
-						value={evidenceSummary}
-						onChange={(e) => setEvidenceSummary(e.target.value)}
 						placeholder="Contoh: Foto papan nama warung dari sisi dalam, akun WhatsApp usaha, atau surat keterangan domisili UMKM."
+						{...register("evidenceSummary")}
 					/>
 				</div>
 
@@ -343,13 +387,22 @@ export default function ClaimBusinessPage() {
 					helperText="Lampirkan NIB, SKU, SIUP, IUMK, atau surat keterangan usaha sebagai bukti kepemilikan."
 					fileName={evidenceFileName}
 					fileUrl={evidenceFileUrl}
-					error={fileError}
+					error={errors.evidenceFileName?.message ?? null}
 					onChangeFile={(file) => {
-						setEvidenceFileName(file?.fileName ?? "");
-						setEvidenceFileUrl(file?.fileUrl ?? "");
-						if (file) setFormError(null);
+						setValue("evidenceFileName", file?.fileName ?? "");
+						setValue("evidenceFileUrl", file?.fileUrl ?? "");
+						if (file) {
+							clearErrors("evidenceFileName");
+							setFormError(null);
+						}
 					}}
-					onError={setFileError}
+					onError={(err) => {
+						if (err) {
+							setError("evidenceFileName", { type: "manual", message: err });
+						} else {
+							clearErrors("evidenceFileName");
+						}
+					}}
 				/>
 
 				<Button

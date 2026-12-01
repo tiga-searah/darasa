@@ -61,3 +61,4 @@ yarn-error.log*
 !.agents/skills/
 .agents/skills/*
 !.agents/skills/react-router/
+.agents/skills/clean-code/

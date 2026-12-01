@@ -1,12 +1,13 @@
 import { Eye, EyeOff, UserPlus } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { useId, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { AuthSplitShell } from "~/components/auth/auth-split-shell";
-import { GoogleAuthButton } from "~/components/auth/google-auth-button";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { useDarasa } from "~/context/darasa-store";
+import { AuthSplitShell } from "~/features/auth/components/auth-split-shell";
+import { GoogleAuthButton } from "~/features/auth/components/google-auth-button";
 import type { Route } from "./+types/register";
 
 export function meta(_args: Route.MetaArgs) {
@@ -20,25 +21,35 @@ export function meta(_args: Route.MetaArgs) {
 	];
 }
 
+interface RegisterFormValues {
+	name: string;
+	email: string;
+	password: string;
+}
+
 export default function RegisterPage() {
 	const { registerAccount } = useDarasa();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const redirectTo = searchParams.get("redirect") || "/";
 
-	const [name, setName] = useState("");
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+	const {
+		register,
+		handleSubmit,
+		formState: { isSubmitting },
+	} = useForm<RegisterFormValues>({
+		defaultValues: { name: "", email: "", password: "" },
+	});
 
 	const nameId = useId();
 	const emailId = useId();
 	const passwordId = useId();
 	const errorId = useId();
 
-	const handleSubmit = async (e: FormEvent) => {
-		e.preventDefault();
+	const onSubmit = handleSubmit(async ({ name, email, password }) => {
 		const res = await registerAccount(name, email, password);
 		if (!res.ok) {
 			setErrorMsg(res.error);
@@ -46,6 +57,10 @@ export default function RegisterPage() {
 		}
 		setErrorMsg(null);
 		navigate(redirectTo);
+	});
+
+	const clearFormError = () => {
+		if (errorMsg) setErrorMsg(null);
 	};
 
 	return (
@@ -67,24 +82,19 @@ export default function RegisterPage() {
 				</div>
 			) : null}
 
-			<form onSubmit={handleSubmit} noValidate className="space-y-4">
+			<form onSubmit={onSubmit} noValidate className="space-y-4">
 				<div className="space-y-1.5">
 					<Label htmlFor={nameId} className="sr-only">
 						Nama lengkap
 					</Label>
 					<Input
 						id={nameId}
-						name="name"
 						type="text"
 						autoComplete="name"
 						required
-						value={name}
-						onChange={(e) => {
-							setName(e.target.value);
-							if (errorMsg) setErrorMsg(null);
-						}}
 						aria-invalid={Boolean(errorMsg)}
 						placeholder="Nama lengkap"
+						{...register("name", { onChange: clearFormError })}
 					/>
 				</div>
 
@@ -94,20 +104,15 @@ export default function RegisterPage() {
 					</Label>
 					<Input
 						id={emailId}
-						name="email"
 						type="email"
 						autoComplete="email"
 						autoCorrect="off"
 						autoCapitalize="none"
 						spellCheck={false}
 						required
-						value={email}
-						onChange={(e) => {
-							setEmail(e.target.value);
-							if (errorMsg) setErrorMsg(null);
-						}}
 						aria-invalid={Boolean(errorMsg)}
 						placeholder="Alamat email"
+						{...register("email", { onChange: clearFormError })}
 					/>
 				</div>
 
@@ -118,19 +123,14 @@ export default function RegisterPage() {
 					<div className="relative">
 						<Input
 							id={passwordId}
-							name="password"
 							type={showPassword ? "text" : "password"}
 							autoComplete="new-password"
 							minLength={6}
 							required
-							value={password}
-							onChange={(e) => {
-								setPassword(e.target.value);
-								if (errorMsg) setErrorMsg(null);
-							}}
 							aria-invalid={Boolean(errorMsg)}
 							placeholder="Kata sandi (min. 6 karakter)"
 							className="pr-12"
+							{...register("password", { onChange: clearFormError })}
 						/>
 						<button
 							type="button"
@@ -150,9 +150,14 @@ export default function RegisterPage() {
 					</div>
 				</div>
 
-				<Button type="submit" size="lg" className="w-full">
+				<Button
+					type="submit"
+					size="lg"
+					className="w-full"
+					disabled={isSubmitting}
+				>
 					<UserPlus className="size-4" aria-hidden="true" />
-					Daftar
+					{isSubmitting ? "Mendaftar..." : "Daftar"}
 				</Button>
 			</form>
 

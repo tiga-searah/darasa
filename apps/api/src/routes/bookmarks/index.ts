@@ -1,12 +1,9 @@
 import { Elysia, t } from "elysia";
-import type { Storage } from "../../lib/ports";
+import { storageFrom } from "../../plugins/deps";
 import { requireAuth } from "../../plugins/guard";
 import { PaginatedPlacesResponse } from "../places/model";
 import { BookmarkListQuery, BookmarkToggleResponse } from "./model";
 import { addBookmark, listBookmarks, removeBookmark } from "./service";
-
-const storageFrom = (ctx: unknown): Storage | undefined =>
-	(ctx as { deps?: { storage?: Storage } }).deps?.storage;
 
 export const bookmarkRoutes = new Elysia()
 	.use(requireAuth)

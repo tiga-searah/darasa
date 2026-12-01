@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import type { Storage } from "../../lib/ports";
+import { storageFrom } from "../../plugins/deps";
 import { optionalAuth, requireAdmin, requireAuth } from "../../plugins/guard";
 import {
 	ActivityFeedResponse,
@@ -28,9 +28,6 @@ import {
 	recordPlaceView,
 	suggestPlaceUpdate,
 } from "./service";
-
-const storageFrom = (ctx: unknown): Storage | undefined =>
-	(ctx as { deps?: { storage?: Storage } }).deps?.storage;
 
 export const activityRoutes = new Elysia().get(
 	"/activity",

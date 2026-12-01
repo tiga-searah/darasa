@@ -13,12 +13,12 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
-import { OwnerProfileForm } from "~/components/owner/owner-profile-form";
-import { OwnerReviewsPanel } from "~/components/owner/owner-reviews-panel";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Image } from "~/components/ui/image";
 import { type PlaceWithMetrics, useDarasa } from "~/context/darasa-store";
+import { OwnerProfileForm } from "~/features/owner/components/owner-profile-form";
+import { OwnerReviewsPanel } from "~/features/owner/components/owner-reviews-panel";
 import { api } from "~/lib/api-client";
 import { mapApiReview } from "~/lib/api-mappers";
 import type { BusinessClaim, ClaimStatus } from "~/lib/types";

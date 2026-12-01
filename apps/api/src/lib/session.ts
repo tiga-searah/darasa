@@ -112,6 +112,13 @@ export function setSessionCookie(
 	});
 }
 
+export function extractSessionToken(
+	cookie: Record<string, { value?: unknown }>,
+): string | null {
+	const value = cookie[SESSION_COOKIE]?.value;
+	return typeof value === "string" && value.length > 0 ? value : null;
+}
+
 export function clearSessionCookie(cookie: Cookie): void {
 	cookie.set({
 		value: "",

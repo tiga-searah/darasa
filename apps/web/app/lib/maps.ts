@@ -1,7 +1,4 @@
-import {
-	BATANG_LAT_BOUNDS,
-	BATANG_LNG_BOUNDS,
-} from "~/components/contribute/add-place-validation";
+import { BATANG_LAT_BOUNDS, BATANG_LNG_BOUNDS } from "~/data/batang-places";
 
 export interface ParsedMapsResult {
 	lat: string;

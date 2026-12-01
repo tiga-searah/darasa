@@ -151,15 +151,14 @@ export async function listAdminClaims(
 	}
 	if (query.q?.trim()) {
 		const q = `%${query.q.trim()}%`;
-		conditions.push(
-			or(
-				ilike(schema.users.name, q),
-				ilike(schema.users.email, q),
-				ilike(schema.places.name, q),
-				ilike(sql`${schema.businessClaims.evidence}->>'note'`, q),
-				ilike(sql`${schema.businessClaims.evidence}->>'businessRole'`, q),
-			)!,
+		const searchCondition = or(
+			ilike(schema.users.name, q),
+			ilike(schema.users.email, q),
+			ilike(schema.places.name, q),
+			ilike(sql`${schema.businessClaims.evidence}->>'note'`, q),
+			ilike(sql`${schema.businessClaims.evidence}->>'businessRole'`, q),
 		);
+		if (searchCondition) conditions.push(searchCondition);
 	}
 	const where = conditions.length > 0 ? and(...conditions) : undefined;
 

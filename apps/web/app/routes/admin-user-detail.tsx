@@ -6,7 +6,6 @@ import {
 	Calendar,
 	ExternalLink,
 	GitPullRequest,
-	Lock,
 	MapPin,
 	Pencil,
 	RefreshCw,
@@ -14,18 +13,19 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { AdminEditUserForm } from "~/components/admin/admin-edit-user-form";
+import { VerificationBadge } from "~/components/shared/verification-badge";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { VerificationBadge } from "~/components/verification-badge";
 import { useDarasa } from "~/context/darasa-store";
 import { ROLE_LABELS } from "~/data/nav-config";
+import { AdminAccessGuard } from "~/features/admin/components/admin-access-guard";
+import { AdminEditUserForm } from "~/features/admin/components/admin-edit-user-form";
 import {
 	computeAdminUserStats,
 	findAdminUserById,
 	formatAdminUserDate,
 	ROLE_BADGE_VARIANT,
-} from "~/lib/admin-user-stats";
+} from "~/features/admin/utils/admin-user-stats";
 import { type ApiAdminUserItem, api } from "~/lib/api-client";
 import { getErrorMessage } from "~/lib/error-messages";
 import type { ClaimStatus, EditSuggestionStatus } from "~/lib/types";
@@ -52,21 +52,30 @@ const MODERATION_STATUS_BADGE: Record<
 	pending: { variant: "yellow", label: "Menunggu Tinjauan" },
 };
 
+function isApiAdminUser(
+	value: unknown,
+	expectedId: string,
+): value is ApiAdminUserItem {
+	if (!value || typeof value !== "object") return false;
+	return (
+		"id" in value &&
+		value.id === expectedId &&
+		"name" in value &&
+		typeof value.name === "string" &&
+		"email" in value &&
+		typeof value.email === "string" &&
+		"role" in value &&
+		typeof value.role === "string"
+	);
+}
+
 function readRouteUserState(
 	state: unknown,
 	userId: string,
 ): ApiAdminUserItem | null {
 	if (!state || typeof state !== "object" || !("user" in state)) return null;
-	const candidate = (state as { user?: unknown }).user;
-	if (
-		candidate &&
-		typeof candidate === "object" &&
-		"id" in candidate &&
-		(candidate as { id?: unknown }).id === userId
-	) {
-		return candidate as ApiAdminUserItem;
-	}
-	return null;
+	const { user } = state;
+	return isApiAdminUser(user, userId) ? user : null;
 }
 
 export default function AdminUserDetailPage() {
@@ -159,41 +168,11 @@ export default function AdminUserDetailPage() {
 
 	if (currentUser.role !== "admin") {
 		return (
-			<div className="space-y-6 pb-10">
-				<header className="space-y-1 border-b border-border pb-5">
-					<h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-foreground leading-tight">
-						Halaman Khusus Administrator Kurasi
-					</h1>
-					<p className="max-w-2xl text-sm text-muted-foreground">
-						Data akun, penyuntingan, dan statistik pengguna hanya dapat diakses
-						oleh akun administrator.
-					</p>
-				</header>
-
-				<section className="max-w-2xl space-y-5 pt-2">
-					<div className="flex items-start gap-3.5">
-						<span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-secondary-red/30 bg-red-soft text-red-text">
-							<Lock className="size-5" aria-hidden="true" />
-						</span>
-						<div className="space-y-1">
-							<h2 className="text-base font-semibold text-foreground">
-								Akses Administrator Diperlukan
-							</h2>
-							<p className="text-sm text-muted-foreground">
-								Masuk menggunakan akun administrator untuk membuka halaman
-								pengguna ini.
-							</p>
-						</div>
-					</div>
-					<Button asChild>
-						<Link
-							to={`/login?redirect=${encodeURIComponent(`/admin/users/${userId}`)}`}
-						>
-							Masuk sebagai Administrator
-						</Link>
-					</Button>
-				</section>
-			</div>
+			<AdminAccessGuard
+				headerDescription="Data akun, penyuntingan, dan statistik pengguna hanya dapat diakses oleh akun administrator."
+				bodyDescription="Masuk menggunakan akun administrator untuk membuka halaman pengguna ini."
+				redirectTo={`/admin/users/${userId}`}
+			/>
 		);
 	}
 

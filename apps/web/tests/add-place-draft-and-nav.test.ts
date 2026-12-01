@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { isNavItemActive } from "../app/components/shell/nav-helpers";
 import {
 	ADD_PLACE_DRAFT_STORAGE_KEY,
 	clearAddPlaceDraft,
@@ -8,8 +9,7 @@ import {
 	loadAddPlaceDraft,
 	parseAddPlaceDraft,
 	saveAddPlaceDraft,
-} from "../app/components/contribute/add-place-draft-storage";
-import { isNavItemActive } from "../app/data/nav-config";
+} from "../app/features/contributions/utils/add-place-draft-storage";
 
 function createMemoryStorage(maxChars?: number) {
 	const map = new Map<string, string>();

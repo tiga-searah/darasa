@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type MetaArgs, useSearchParams } from "react-router";
+import { useDarasa } from "~/context/darasa-store";
+import {
+	type AddPlaceDraft,
+	AddPlaceForm,
+} from "~/features/contributions/components/add-place-form";
+import { ContributeSubpageShell } from "~/features/contributions/components/contribute-subpage-shell";
 import {
 	clearAddPlaceDraft,
 	createDefaultAddPlaceDraft,
 	loadAddPlaceDraft,
 	saveAddPlaceDraft,
-} from "~/components/contribute/add-place-draft-storage";
-import {
-	type AddPlaceDraft,
-	AddPlaceForm,
-} from "~/components/contribute/add-place-form";
-import { ContributeSubpageShell } from "~/components/contribute/contribute-subpage-shell";
-import { useDarasa } from "~/context/darasa-store";
+} from "~/features/contributions/utils/add-place-draft-storage";
 
 export function meta(_args: MetaArgs) {
 	return [
@@ -53,7 +53,9 @@ export default function ContributeAddPlacePage() {
 		if (!draftLoaded) return;
 		if (prefillName && prefillName !== lastPrefillRef.current) {
 			lastPrefillRef.current = prefillName;
-			setDraft((prev) => (prev.name ? prev : { ...prev, name: prefillName }));
+			setDraft((prev: AddPlaceDraft) =>
+				prev.name ? prev : { ...prev, name: prefillName },
+			);
 			return;
 		}
 		lastPrefillRef.current = prefillName;

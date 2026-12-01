@@ -2,10 +2,11 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Bookmark, LayoutDashboard, ShieldAlert, Users, X } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { GitHubMark } from "~/components/shell/github-mark";
-import { ThemeMenuOptions } from "~/components/theme-toggle";
+import { isNavItemActive } from "~/components/shell/nav-helpers";
+import { ThemeMenuOptions } from "~/components/shell/theme-toggle";
 import { Badge } from "~/components/ui/badge";
 import { Separator } from "~/components/ui/separator";
-import { GITHUB_REPO_URL, isNavItemActive } from "~/data/nav-config";
+import { GITHUB_REPO_URL } from "~/data/nav-config";
 import type { UserAccount } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
