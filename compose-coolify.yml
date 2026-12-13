@@ -34,6 +34,7 @@ services:
       dockerfile: apps/api/Dockerfile
       target: migration
     restart: "no"
+    exclude_from_hc: true
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-darasa}
     depends_on:
