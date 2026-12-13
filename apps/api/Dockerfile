@@ -12,14 +12,6 @@ RUN bun install --frozen-lockfile
 COPY apps/api/src apps/api/src
 COPY apps/api/tsconfig.json apps/api/tsconfig.json
 
-FROM build AS migration
-
-COPY apps/api/drizzle.config.ts apps/api/drizzle.config.ts
-COPY apps/api/scripts/push.ts apps/api/scripts/push.ts
-WORKDIR /app/apps/api
-
-CMD ["bun", "run", "scripts/push.ts"]
-
 FROM build AS compile
 
 ENV NODE_ENV=production
@@ -31,7 +23,13 @@ RUN bun build \
   --outfile server \
   apps/api/src/index.ts
 
-FROM gcr.io/distroless/base AS runtime
+FROM compile AS migration
+
+COPY apps/api/drizzle.config.ts apps/api/drizzle.config.ts
+COPY apps/api/scripts/push.ts apps/api/scripts/push.ts
+WORKDIR /app/apps/api
+
+FROM migration AS runtime
 
 WORKDIR /app
 
@@ -40,4 +38,4 @@ COPY --from=compile /app/server server
 ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD ["./server"]
+CMD ["sh", "-c", "cd /app/apps/api && bun run scripts/push.ts && exec /app/server"]

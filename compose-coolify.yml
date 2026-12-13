@@ -28,19 +28,6 @@ services:
     volumes:
       - /data/data/darasa/rustfs:/data
 
-  migration:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-      target: migration
-    restart: "no"
-    exclude_from_hc: true
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-darasa}
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   api:
     build:
       context: .
@@ -67,8 +54,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      migration:
-        condition: service_completed_successfully
       rustfs:
         condition: service_started
 
