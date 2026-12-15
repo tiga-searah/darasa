@@ -13,6 +13,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - coolify
 
   rustfs:
     image: rustfs/rustfs:latest
@@ -83,3 +85,7 @@ services:
     depends_on:
       api:
         condition: service_started
+
+networks:
+  coolify:
+    external: true
