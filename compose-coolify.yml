@@ -89,5 +89,5 @@ services:
         condition: service_started
 
 networks:
-  coolify:
+  drizzle-net:
     external: true
